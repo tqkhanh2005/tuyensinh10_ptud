@@ -31,6 +31,7 @@ $data = [
     'phone' => $existing['phone'] ?? '',
     'email' => $existing['email'] ?? '',
     'staff_role' => $existing['staff_role'],
+    'teaching_subject_code' => $existing['teaching_subject_code'] ?? '',
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -63,7 +64,8 @@ $activePage = 'staff';
 
 admin_layout_start('Sửa cán bộ - giáo viên', 'staff', ['Quản lý giáo viên' => url('/staff/index.php'), 'Sửa giáo viên' => '']);
 ?>
-  <div class="row justify-content-center">
+<link rel="stylesheet" href="<?=e(url('/staff/staff.css'))?>">
+  <div class="row justify-content-center staff-editor">
     <div class="col-lg-8">
       <div class="bg-white rounded-4 shadow-sm p-4 p-md-5">
         <h1 class="h3 fw-bold mb-4">Sửa cán bộ - giáo viên</h1>
@@ -75,6 +77,7 @@ admin_layout_start('Sửa cán bộ - giáo viên', 'staff', ['Quản lý giáo 
           </div>
         <?php endif; ?>
         <form method="post">
+          <input type="hidden" name="school_id" value="<?= (int)($existing['school_id'] ?? 0) ?>">
           <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
           <div class="row g-3">
             <div class="col-md-6">
@@ -93,7 +96,15 @@ admin_layout_start('Sửa cán bộ - giáo viên', 'staff', ['Quản lý giáo 
               <label class="form-label" for="email">Email</label>
               <input class="form-control" type="email" id="email" name="email" value="<?= e($data['email']) ?>">
             </div>
-            <div class="col-12">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="teaching_subject_code">Môn giảng dạy *</label>
+              <select class="form-select <?= isset($errors['teaching_subject_code'])?'is-invalid':'' ?>" id="teaching_subject_code" name="teaching_subject_code" required aria-describedby="teaching-subject-help">
+                <option value="">-- Chọn một môn --</option>
+                <?php foreach(teaching_subjects() as $code=>$label):?><option value="<?=e($code)?>" <?=($data['teaching_subject_code']??'')===$code?'selected':''?>><?=e($label)?></option><?php endforeach;?>
+              </select>
+              <div id="teaching-subject-help" class="form-text">Mỗi giáo viên chỉ dạy một môn. Dùng để chọn thành viên hội đồng ra đề.</div>
+            </div>
+            <div class="col-md-6">
               <label class="form-label" for="staff_role">Vai trò *</label>
               <input class="form-control" id="staff_role" name="staff_role" value="<?= e($data['staff_role']) ?>" required>
             </div>

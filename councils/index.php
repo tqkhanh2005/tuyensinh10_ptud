@@ -14,7 +14,7 @@ try{
     $memberGroups=[];
     if($councils){
         $ids=array_column($councils,'id');
-        $query=$pdo->prepare('SELECT cm.*,s.full_name,s.workplace FROM council_members cm JOIN staff s ON s.id=cm.staff_id WHERE cm.council_id IN ('.implode(',',array_fill(0,count($ids),'?')).') ORDER BY cm.id');
+        $query=$pdo->prepare('SELECT cm.*,s.full_name,s.workplace,s.teaching_subject_code FROM council_members cm JOIN staff s ON s.id=cm.staff_id WHERE cm.council_id IN ('.implode(',',array_fill(0,count($ids),'?')).') ORDER BY cm.id');
         $query->execute($ids);
         foreach($query as $member)$memberGroups[(int)$member['council_id']][]=$member;
     }
@@ -61,11 +61,11 @@ admin_layout_start('Quản lý hội đồng thi', 'councils', ['Quản lý kỳ
       <?php foreach ($councils as $c): ?>
         <tr>
           <td><span class="badge bg-primary bg-opacity-10 text-primary rounded-pill"><?= e(council_type_label($c['council_type'])) ?></span></td>
-          <td class="fw-semibold text-dark"><?= e($c['name']) ?><details class="mt-2"><summary>Phân công (<?=count($memberGroups[(int)$c['id']]??[])?> thành viên)</summary><ul class="mt-2 mb-0"><?php foreach($memberGroups[(int)$c['id']]??[] as $member):?><li><?=e($member['full_name'])?> · <?=e($member['role_name']?:'Chưa phân vai')?><?php if($member['task_name']):?> — <?=e($member['task_name'])?><?php endif;?></li><?php endforeach;?></ul><?php if($c['location']):?><p class="small mt-2">Địa điểm: <?=e($c['location'])?></p><?php endif;?></details></td>
+          <td class="fw-semibold text-dark"><?= e($c['name']) ?><details class="mt-2"><summary>Phân công (<?=count($memberGroups[(int)$c['id']]??[])?> thành viên)</summary><ul class="mt-2 mb-0"><?php foreach($memberGroups[(int)$c['id']]??[] as $member):?><li><?=e($member['full_name'])?> · <?=e(teaching_subject_label($member['teaching_subject_code']??null))?> · <?=e($member['role_name']?:'Chưa phân vai')?><?php if($member['task_name']):?> — <?=e($member['task_name'])?><?php endif;?></li><?php endforeach;?></ul><?php if($c['location']):?><p class="small mt-2">Địa điểm: <?=e($c['location'])?></p><?php endif;?></details></td>
           <td class="text-muted"><?= e($c['site_name'] ?? 'Chưa cập nhật') ?></td>
           <td class="text-muted"><?= e($c['subjects'] ?? 'Chưa cập nhật') ?></td>
           <td class="text-muted small"><?= e(trim(($c['start_at'] ?? '') . ' - ' . ($c['end_at'] ?? ''), ' -') ?: 'Chưa cập nhật') ?></td>
-          <td><span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill"><?= e(['draft'=>'Bản nháp','established'=>'Đã thành lập','cancelled'=>'Đã hủy'][$c['status']]??$c['status']) ?></span></td><td><?php if($c['status']!=='cancelled'):?><a class="btn btn-outline-danger btn-sm" href="<?=e(url('/councils/cancel.php?id='.(int)$c['id']))?>">Hủy hội đồng</a><?php else:?><span class="text-muted">Đã hủy</span><?php endif;?></td>
+          <td><span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill"><?= e(['draft'=>'Bản nháp','established'=>'Đã thành lập','cancelled'=>'Đã hủy'][$c['status']]??$c['status']) ?></span></td><td><a class="btn btn-outline-primary btn-sm mb-2" href="<?=e(url('/councils/view.php?id='.(int)$c['id']))?>">Chi tiết / In</a><br><?php if($c['status']!=='cancelled'):?><a class="btn btn-outline-danger btn-sm" href="<?=e(url('/councils/cancel.php?id='.(int)$c['id']))?>">Hủy hội đồng</a><?php else:?><span class="text-muted">Đã hủy</span><?php endif;?></td>
         </tr>
       <?php endforeach; ?>
       <?php if (!$councils): ?>

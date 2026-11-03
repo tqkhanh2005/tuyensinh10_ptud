@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/teaching_subjects.php';
 
 const COUNCIL_TYPES = ['invigilation', 'grading', 'appeal', 'question'];
 
@@ -36,7 +37,7 @@ function council_list(PDO $pdo, int $periodId, ?string $type = null): array
 
 function council_staff(PDO $pdo): array
 {
-    return $pdo->query('SELECT id,full_name,workplace,staff_role,active FROM staff ORDER BY active DESC,full_name,id')->fetchAll();
+    return $pdo->query('SELECT id,full_name,workplace,staff_role,teaching_subject_code,active FROM staff ORDER BY active DESC,full_name,id')->fetchAll();
 }
 
 function council_subjects(PDO $pdo, int $periodId): array
@@ -101,7 +102,7 @@ function council_datetime(string $value): ?string {
     throw new InvalidArgumentException('Ngày giờ không hợp lệ. Vui lòng chọn lại thời gian.');
 }
 
-function council_create(PDO $pdo, array $data): int
+function council_create(PDO $pdo, array $data, ?int $actor = null): int
 {
     $periodId=(int)($data['admission_period_id']??0);
     $type=trim((string)($data['council_type']??''));
@@ -141,6 +142,17 @@ function council_create(PDO $pdo, array $data): int
             if($valid!==$expected) throw new InvalidArgumentException('Có môn thi không thuộc kỳ tuyển sinh hiện tại.');
         }
 
+        if($type==='question'){
+            $subject=$pdo->prepare('SELECT subject_code FROM exam_subjects WHERE id=? AND admission_period_id=?');
+            $subject->execute([$subjectIds[0],$periodId]);
+            $subjectCode=teaching_subject_require($subject->fetchColumn());
+            $check=$pdo->prepare('SELECT teaching_subject_code FROM staff WHERE id=? FOR UPDATE');
+            foreach($members as $member){
+                $check->execute([$member['staff_id']]);
+                if($check->fetchColumn()!==$subjectCode)throw new InvalidArgumentException('Thành viên hội đồng ra đề phải đang giảng dạy đúng môn '.teaching_subject_label($subjectCode).'. Giáo viên chưa cập nhật môn không được chọn.');
+            }
+        }
+
         $q=$pdo->prepare('INSERT INTO councils(admission_period_id,council_type,name,exam_site_id,start_at,end_at,location,status) VALUES(:p,:t,:n,:site,:start,:end,:location,"established")');
         $q->execute(['p'=>$periodId,'t'=>$type,'n'=>$name,'site'=>$siteId>0?$siteId:null,'start'=>$start,'end'=>$end,'location'=>trim((string)($data['location']??''))?:null]);
         $councilId=(int)$pdo->lastInsertId();
@@ -150,6 +162,7 @@ function council_create(PDO $pdo, array $data): int
         }
         $ins=$pdo->prepare('INSERT INTO council_members(council_id,staff_id,role_name,task_name) VALUES(:c,:s,:r,:task)');
         foreach($members as $m)$ins->execute(['c'=>$councilId,'s'=>$m['staff_id'],'r'=>$m['role_name'],'task'=>$m['task_name']]);
+        council_record_event($pdo,$councilId,'created',$actor,['name'=>$name,'subject_ids'=>$subjectIds,'members'=>council_find($pdo,$councilId)['members']]);
         $pdo->commit(); return $councilId;
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
@@ -157,7 +170,7 @@ function council_create(PDO $pdo, array $data): int
 function council_find(PDO $pdo,int $id):?array
 {
     $q=$pdo->prepare('SELECT * FROM councils WHERE id=:id LIMIT 1');$q->execute(['id'=>$id]);$c=$q->fetch(); if(!$c)return null;
-    $q=$pdo->prepare('SELECT cm.*,s.full_name,s.workplace,s.staff_role FROM council_members cm JOIN staff s ON s.id=cm.staff_id WHERE cm.council_id=:c ORDER BY cm.id');$q->execute(['c'=>$id]);$c['members']=$q->fetchAll();
+    $q=$pdo->prepare('SELECT cm.*,s.full_name,s.workplace,s.staff_role,s.teaching_subject_code FROM council_members cm JOIN staff s ON s.id=cm.staff_id WHERE cm.council_id=:c ORDER BY cm.id');$q->execute(['c'=>$id]);$c['members']=$q->fetchAll();
     $q=$pdo->prepare('SELECT exam_subject_id FROM council_subjects WHERE council_id=:c ORDER BY exam_subject_id');$q->execute(['c'=>$id]);$c['subject_ids']=array_map('intval',$q->fetchAll(PDO::FETCH_COLUMN));
     return $c;
 }
@@ -171,7 +184,9 @@ function invigilator_context(PDO $pdo,int $roomId,int $subjectId):array
 }
 
 /** Cancel without deleting members or subject history; serialize with assignment writers. */
-function council_cancel(PDO $pdo,int $id): int {
+function council_cancel(PDO $pdo,int $id,?int $actor=null,string $reason=''): int {
+    $reason=trim($reason);
+    if(mb_strlen($reason)<10 || mb_strlen($reason)>1000)throw new InvalidArgumentException('Lý do hủy cần từ 10 đến 1.000 ký tự.');
     $pdo->beginTransaction();
     try {
         $q=$pdo->prepare('SELECT admission_period_id FROM councils WHERE id=?');$q->execute([$id]);$period=$q->fetchColumn();
@@ -191,6 +206,22 @@ function council_cancel(PDO $pdo,int $id): int {
             if($q->fetchColumn())throw new InvalidArgumentException('Thành viên hội đồng đang được phân công coi thi tại điểm thi này. Cần xử lý phân công trước khi hủy.');
         }
         $pdo->prepare('UPDATE councils SET status="cancelled" WHERE id=?')->execute([$id]);
+        council_record_event($pdo,$id,'cancelled',$actor,['reason'=>$reason]);
         $pdo->commit();return (int)$period;
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+}
+
+/** Caller owns the transaction: audit failure rolls back the business operation. */
+function council_record_event(PDO $pdo,int $council,string $action,?int $actor,array $detail): void {
+    $name=null;
+    if($actor!==null){
+        $q=$pdo->prepare('SELECT full_name FROM users WHERE id=? AND active=1');$q->execute([$actor]);$name=$q->fetchColumn();
+        if($name===false)throw new RuntimeException('Tài khoản thực hiện không còn hoạt động.');
+    }
+    $q=$pdo->prepare('INSERT INTO council_events(council_id,action,actor_user_id,actor_name,detail,created_at) VALUES(?,?,?,?,?,?)');
+    $q->execute([$council,$action,$actor,$name,json_encode($detail,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),(new DateTimeImmutable('now',new DateTimeZone('Asia/Ho_Chi_Minh')))->format('Y-m-d H:i:s')]);
+}
+function council_history(PDO $pdo,int $council): array {
+    $q=$pdo->prepare('SELECT * FROM council_events WHERE council_id=? ORDER BY id DESC');$q->execute([$council]);
+    return $q->fetchAll();
 }

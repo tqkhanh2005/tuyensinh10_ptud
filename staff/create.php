@@ -13,6 +13,7 @@ $data = [
     'phone' => '',
     'email' => '',
     'staff_role' => '',
+    'teaching_subject_code' => '',
     'create_account' => false,
     'username' => '',
     'password' => '',
@@ -70,7 +71,8 @@ $activePage = 'staff';
 
 admin_layout_start('Thêm cán bộ - giáo viên', 'staff', ['Quản lý giáo viên' => url('/staff/index.php'), 'Thêm giáo viên' => '']);
 ?>
-  <div class="row justify-content-center">
+<link rel="stylesheet" href="<?=e(url('/staff/staff.css'))?>">
+  <div class="row justify-content-center staff-editor">
     <div class="col-lg-8">
       <div class="bg-white rounded-4 shadow-sm p-4 p-md-5">
         <div class="d-flex align-items-center justify-content-between mb-4">
@@ -124,7 +126,15 @@ admin_layout_start('Thêm cán bộ - giáo viên', 'staff', ['Quản lý giáo 
               <input class="form-control" type="email" id="email" name="email" value="<?= e($data['email']) ?>" placeholder="Ví dụ: giaovien@truong.edu.vn">
             </div>
 
-            <div class="col-12">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="teaching_subject_code">Môn giảng dạy *</label>
+              <select class="form-select <?= isset($errors['teaching_subject_code'])?'is-invalid':'' ?>" id="teaching_subject_code" name="teaching_subject_code" required aria-describedby="teaching-subject-help">
+                <option value="">-- Chọn một môn --</option>
+                <?php foreach(teaching_subjects() as $code=>$label):?><option value="<?=e($code)?>" <?=($data['teaching_subject_code']??'')===$code?'selected':''?>><?=e($label)?></option><?php endforeach;?>
+              </select>
+              <div id="teaching-subject-help" class="form-text">Mỗi giáo viên chỉ dạy một môn. Dùng để chọn thành viên hội đồng ra đề.</div>
+            </div>
+            <div class="col-md-6">
               <label class="form-label fw-semibold" for="staff_role">Vai trò nghiệp vụ *</label>
               <input class="form-control" id="staff_role" name="staff_role" value="<?= e($data['staff_role']) ?>" required placeholder="Ví dụ: Giáo viên, Giáo viên chủ nhiệm, Cán bộ khảo thí">
             </div>

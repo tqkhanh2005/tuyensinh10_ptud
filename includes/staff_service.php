@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/teaching_subjects.php';
 require_once __DIR__ . '/auth.php';
 
 function staff_active_schools(): array
@@ -31,6 +32,8 @@ function staff_validate(array $input): array
     ];
 
     $errors = [];
+    $data['teaching_subject_code']=is_string($input['teaching_subject_code']??null)?trim($input['teaching_subject_code']):'';
+    try{$data['teaching_subject_code']=teaching_subject_require($input['teaching_subject_code']??null);}catch(InvalidArgumentException $e){$errors['teaching_subject_code']=$e->getMessage();}
 
     if ($data['full_name'] === '') $errors['full_name'] = 'Họ tên không được để trống.';
 
@@ -99,9 +102,9 @@ function staff_find(int $id): ?array
     return $row ?: null;
 }
 
-function staff_list(): array
+function staff_list(string $search = '', string $subject = ''): array
 {
-    $stmt = db()->query('
+    $sql = '
         SELECT s.*, u.username,
                (
                    SELECT 1
@@ -112,8 +115,16 @@ function staff_list(): array
                ) AS is_teacher
         FROM staff s
         LEFT JOIN users u ON u.id = s.user_id
-        ORDER BY s.active DESC, s.full_name ASC, s.id ASC
-    ');
+        WHERE 1=1';
+    $params=[];
+    if($search!==''){
+        $sql.=' AND (s.full_name LIKE :name OR s.workplace LIKE :workplace)';
+        $params['name']=$params['workplace']='%'.$search.'%';
+    }
+    if($subject==='unclassified')$sql.=' AND s.teaching_subject_code IS NULL';
+    elseif(isset(teaching_subjects()[$subject])){$sql.=' AND s.teaching_subject_code=:subject';$params['subject']=$subject;}
+    $stmt=db()->prepare($sql.' ORDER BY s.active DESC,s.full_name,s.id');
+    $stmt->execute($params);
     return $stmt->fetchAll();
 }
 
@@ -144,13 +155,14 @@ function staff_has_duplicate(array $data, ?int $excludeId = null): bool
 
 function staff_create(array $data): int
 {
+    $data['teaching_subject_code']=teaching_subject_require($data['teaching_subject_code']??null);
     $pdo = db();
     $pdo->beginTransaction();
     try {
         if (staff_has_duplicate($data)) throw new RuntimeException('Cán bộ - giáo viên đã tồn tại.');
         $stmt = $pdo->prepare(
-            'INSERT INTO staff (full_name, workplace, school_id, phone, email, staff_role, active)
-             VALUES (:full_name, :workplace, :school_id, :phone, :email, :staff_role, 1)'
+            'INSERT INTO staff (full_name, workplace, school_id, phone, email, staff_role, teaching_subject_code, active)
+             VALUES (:full_name, :workplace, :school_id, :phone, :email, :staff_role, :teaching_subject_code, 1)'
         );
         $stmt->execute([
             'full_name' => $data['full_name'],
@@ -159,6 +171,7 @@ function staff_create(array $data): int
             'phone' => ($data['phone'] ?? '') !== '' ? $data['phone'] : null,
             'email' => ($data['email'] ?? '') !== '' ? $data['email'] : null,
             'staff_role' => $data['staff_role'],
+            'teaching_subject_code' => $data['teaching_subject_code'],
         ]);
         $id = (int)$pdo->lastInsertId();
         $pdo->commit();
@@ -171,6 +184,7 @@ function staff_create(array $data): int
 
 function staff_create_with_account(array $staffData, array $accountData): int
 {
+    $staffData['teaching_subject_code']=teaching_subject_require($staffData['teaching_subject_code']??null);
     $pdo = db();
 
     // 1. Validate school_id
@@ -238,8 +252,8 @@ function staff_create_with_account(array $staffData, array $accountData): int
 
         // Tạo staff liên kết user_id và school_id
         $staffStmt = $pdo->prepare(
-            'INSERT INTO staff (user_id, school_id, full_name, workplace, phone, email, staff_role, active, created_at, updated_at)
-             VALUES (:user_id, :school_id, :full_name, :workplace, :phone, :email, :staff_role, 1, NOW(), NOW())'
+            'INSERT INTO staff (user_id, school_id, full_name, workplace, phone, email, staff_role, teaching_subject_code, active, created_at, updated_at)
+             VALUES (:user_id, :school_id, :full_name, :workplace, :phone, :email, :staff_role, :teaching_subject_code, 1, NOW(), NOW())'
         );
         $staffStmt->execute([
             'user_id' => $userId,
@@ -249,6 +263,7 @@ function staff_create_with_account(array $staffData, array $accountData): int
             'phone' => ($staffData['phone'] ?? '') !== '' ? $staffData['phone'] : null,
             'email' => ($staffData['email'] ?? '') !== '' ? $staffData['email'] : null,
             'staff_role' => $staffData['staff_role'],
+            'teaching_subject_code' => $staffData['teaching_subject_code'],
         ]);
         $staffId = (int)$pdo->lastInsertId();
 
@@ -266,12 +281,20 @@ function staff_create_with_account(array $staffData, array $accountData): int
 
 function staff_update(int $id, array $data): bool
 {
+    $data['teaching_subject_code']=teaching_subject_require($data['teaching_subject_code']??null);
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        $find = $pdo->prepare('SELECT id FROM staff WHERE id = :id FOR UPDATE');
+        $find = $pdo->prepare('SELECT id,teaching_subject_code FROM staff WHERE id = :id FOR UPDATE');
         $find->execute(['id' => $id]);
-        if (!$find->fetchColumn()) throw new RuntimeException('Không tìm thấy cán bộ - giáo viên.');
+        $current=$find->fetch();
+        if (!$current) throw new RuntimeException('Không tìm thấy cán bộ - giáo viên.');
+        if($current['teaching_subject_code']!==$data['teaching_subject_code']){
+            $conflict=$pdo->prepare('SELECT c.name FROM council_members cm JOIN councils c ON c.id=cm.council_id AND c.council_type="question" AND c.status<>"cancelled" JOIN council_subjects cs ON cs.council_id=c.id JOIN exam_subjects es ON es.id=cs.exam_subject_id WHERE cm.staff_id=? AND es.subject_code<>? LIMIT 1');
+            $conflict->execute([$id,$data['teaching_subject_code']]);
+            $councilName=$conflict->fetchColumn();
+            if($councilName!==false)throw new RuntimeException('Không thể đổi môn vì giáo viên đang thuộc hội đồng ra đề “'.$councilName.'”. Hãy xử lý phân công hoặc hủy hội đồng trước.');
+        }
         if (staff_has_duplicate($data, $id)) throw new RuntimeException('Cán bộ - giáo viên đã tồn tại.');
 
         $stmt = $pdo->prepare(
@@ -281,7 +304,8 @@ function staff_update(int $id, array $data): bool
                  school_id = :school_id,
                  phone = :phone,
                  email = :email,
-                 staff_role = :staff_role
+                 staff_role = :staff_role,
+                 teaching_subject_code = :teaching_subject_code
              WHERE id = :id'
         );
         $ok = $stmt->execute([
@@ -291,6 +315,7 @@ function staff_update(int $id, array $data): bool
             'phone' => ($data['phone'] ?? '') !== '' ? $data['phone'] : null,
             'email' => ($data['email'] ?? '') !== '' ? $data['email'] : null,
             'staff_role' => $data['staff_role'],
+            'teaching_subject_code' => $data['teaching_subject_code'],
             'id' => $id,
         ]);
         if (!$ok) throw new RuntimeException('Không thể cập nhật cán bộ - giáo viên.');

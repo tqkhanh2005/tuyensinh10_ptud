@@ -4,10 +4,13 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/staff_service.php';
 require_permission('staff.manage');
 
+$search=is_string($_GET['q']??null)?trim($_GET['q']):'';
+$subjectFilter=is_string($_GET['subject']??null)?$_GET['subject']:'';
+if($subjectFilter!=='unclassified' && !isset(teaching_subjects()[$subjectFilter]))$subjectFilter='';
 $staff = [];
 $error = '';
 try {
-    $staff = staff_list();
+    $staff = staff_list($search,$subjectFilter);
 } catch (Throwable $e) {
     error_log('Staff list error: ' . $e->getMessage());
     $error = 'Không thể tải danh sách cán bộ - giáo viên. Vui lòng thử lại sau.';
@@ -66,16 +69,23 @@ admin_layout_start('Quản lý cán bộ - giáo viên', 'staff', ['Quản lý g
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
     </div>
   <?php endif; ?>
+  <link rel="stylesheet" href="<?=e(url('/staff/staff.css'))?>">
+  <form method="get" class="staff-filters mb-3" role="search">
+    <div><label class="form-label" for="staff-search">Tên hoặc đơn vị công tác</label><input class="form-control" type="search" id="staff-search" name="q" value="<?=e($search)?>" placeholder="Nhập tên giáo viên hoặc trường"></div>
+    <div><label class="form-label" for="staff-subject-filter">Môn giảng dạy</label><select class="form-select" name="subject" id="staff-subject-filter"><option value="">Tất cả môn</option><?php foreach(teaching_subjects()+['unclassified'=>'Chưa cập nhật'] as $code=>$label):?><option value="<?=e($code)?>" <?=$subjectFilter===$code?'selected':''?>><?=e($label)?></option><?php endforeach;?></select></div>
+    <div class="staff-filter-actions"><button class="btn btn-primary">Tìm kiếm</button><a class="btn btn-outline-secondary" href="<?=e(url('/staff/index.php'))?>">Đặt lại</a></div>
+  </form>
+  <p class="small text-muted" role="status"><?=count($staff)?> cán bộ - giáo viên trong danh sách.</p>
   <div class="table-responsive bg-white rounded-4 shadow-sm border">
-    <table class="table table-hover align-middle mb-0 portal-data-table" style="min-width: 900px;">
+    <table class="table table-hover align-middle mb-0 portal-data-table" style="min-width: 1100px;">
       <thead class="table-light text-secondary small text-uppercase">
         <tr>
-          <th style="width: 23%;">Họ tên</th>
-          <th style="width: 23%;">Trường/Đơn vị công tác</th>
-          <th style="width: 12%;">Vai trò</th>
-          <th style="width: 14%;">Tài khoản</th>
+          <th style="width: 20%;">Họ tên</th>
+          <th style="width: 20%;">Trường/Đơn vị công tác</th>
+          <th style="width: 12%;">Môn giảng dạy</th><th style="width: 12%;">Vai trò</th>
+          <th style="width: 12%;">Tài khoản</th>
           <th style="width: 10%;">Trạng thái</th>
-          <th class="text-end" style="width: 18%;">Thao tác</th>
+          <th class="text-end" style="width: 16%;">Thao tác</th>
         </tr>
       </thead>
       <tbody>
@@ -101,6 +111,7 @@ admin_layout_start('Quản lý cán bộ - giáo viên', 'staff', ['Quản lý g
               <?= e($row['workplace']) ?>
             </div>
           </td>
+          <td><span class="<?=empty($row['teaching_subject_code'])?'text-muted':'fw-medium'?>"><?=e(teaching_subject_label($row['teaching_subject_code']??null))?></span></td>
           <td class="text-break">
             <div class="text-dark text-break" title="<?= e($row['staff_role']) ?>">
               <?= e($row['staff_role']) ?>
@@ -141,7 +152,7 @@ admin_layout_start('Quản lý cán bộ - giáo viên', 'staff', ['Quản lý g
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$staff): ?><tr><td colspan="6" class="text-center py-5 text-muted">Chưa có cán bộ - giáo viên.</td></tr><?php endif; ?>
+      <?php if (!$staff): ?><tr><td colspan="7" class="text-center py-5 text-muted">Không có cán bộ - giáo viên phù hợp.</td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>

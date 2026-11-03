@@ -16,10 +16,22 @@
   function addMember(data = {}) {
     const row = document.createElement('div'); row.className = 'member-row';
     const person = document.createElement('select'); person.name = 'staff_id[]'; person.required = true;
-    person.add(new Option('-- Chọn cán bộ --', ''));
-    staff.filter(s => s.active === 1 || String(s.id) === String(data.staff_id)).forEach(s => person.add(new Option(s.name + (s.active ? '' : ' (ngừng hoạt động)'), String(s.id))));
-    if (data.staff_id && !staff.some(s => String(s.id) === String(data.staff_id))) person.add(new Option(`Cán bộ không còn tồn tại (#${data.staff_id})`, String(data.staff_id)));
-    person.value = String(data.staff_id || ''); field(row, 'Cán bộ', person);
+    field(row, 'Cán bộ', person);
+    person.dataset.savedId = String(data.staff_id || '');
+    row.syncPerson = () => {
+      const before = person.value || person.dataset.savedId || '';
+      person.dataset.savedId = '';
+      const question = type.value === 'question';
+      const subjectCode = selectedTeachingSubject();
+      const choices = staff.filter(s => s.active === 1 && (!question || (subjectCode && s.teaching_subject_code === subjectCode)));
+      person.replaceChildren(new Option(question && !subjectCode ? '-- Chọn môn thi trước --' : (choices.length ? '-- Chọn cán bộ --' : 'Chưa có giáo viên phù hợp'), ''));
+      choices.forEach(s => person.add(new Option(s.name, String(s.id))));
+      person.value = choices.some(s => String(s.id) === before) ? before : '';
+      person.disabled = question && (!subjectCode || choices.length === 0);
+      const removed = Boolean(before && !person.value);
+      if (removed) person.dataset.cleared = '1';
+      return removed;
+    };
     const roleBox = document.createElement('div'); roleBox.className = 'col-md-3';
     const label = document.createElement('label'); label.className = 'form-label'; label.textContent = 'Vai trò';
     const text = document.createElement('input'); text.className = 'form-control'; text.maxLength = 100; text.value = data.role_name || '';
@@ -40,7 +52,30 @@
       choice.hidden = !question; choice.disabled = !question; choice.required = question; choice.name = question ? 'role_name[]' : '';
       label.htmlFor = question ? choice.id : text.id;
     };
-    box.append(row); row.syncRole(); person.focus();
+    box.append(row); row.syncRole(); row.syncPerson();
+    if (!person.disabled) person.focus();
+  }
+  function selectedTeachingSubject() {
+    const select = form.querySelector('[name="exam_subject_ids[]"]');
+    return select.selectedOptions[0]?.dataset.subjectCode || '';
+  }
+  function syncPeople() {
+    let cleared = false;
+    [...box.children].forEach(row => {
+      const removed = row.syncPerson();
+      const person = row.querySelector('[name="staff_id[]"]');
+      if (removed || person.dataset.cleared === '1') cleared = true;
+      person.dataset.cleared = '';
+    });
+    const question = type.value === 'question', subject = selectedTeachingSubject();
+    const eligible = staff.filter(s => s.active === 1 && s.teaching_subject_code === subject);
+    const notice = document.getElementById('council-subject-notice');
+    notice.hidden = !question && !cleared;
+    notice.textContent = (cleared ? 'Đã bỏ chọn giáo viên không còn phù hợp. Vui lòng chọn lại. ' : '') +
+      (question ? (!subject ? 'Chọn môn thi phụ trách trước khi chọn thành viên hội đồng ra đề.' :
+        (eligible.length ? `Có ${eligible.length} giáo viên đang hoạt động dạy đúng môn. Giáo viên chưa cập nhật môn không xuất hiện trong danh sách.` : 'Chưa có giáo viên đang hoạt động dạy môn này. Hãy cập nhật Môn giảng dạy trong Quản lý giáo viên, rồi tải lại trang.')) : '');
+    const subjects = form.querySelector('[name="exam_subject_ids[]"]');
+    form.querySelector('button[type="submit"]').disabled = (type.value !== 'invigilation' && subjects.dataset.hasSubjects === '0') || (question && (!subject || !eligible.length));
   }
   function sync() {
     const invigilation = type.value === 'invigilation';
@@ -54,10 +89,12 @@
     if (!multiple && subjects.selectedOptions.length > 1) subjects.value = '';
     subjects.multiple = multiple; subjects.size = multiple ? 4 : 1;
     [...box.children].forEach(row => row.syncRole());
+    syncPeople();
   }
   (saved.length ? saved : [{}]).forEach(addMember); sync();
   document.getElementById('add_member').addEventListener('click', () => { addMember(); dirty = true; });
   type.addEventListener('change', sync);
+  form.querySelector('[name="exam_subject_ids[]"]').addEventListener('change', syncPeople);
   form.addEventListener('input', () => { dirty = true; });
   form.addEventListener('change', () => { dirty = true; });
   form.addEventListener('submit', event => {

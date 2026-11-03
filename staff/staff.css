@@ -1,0 +1,10 @@
+.staff-editor .row.g-3 > div { min-width: 0; }
+.staff-editor .form-label { display: block; margin-bottom: 8px; font-weight: 600; }
+.staff-editor :is(input.form-control,select.form-select) { height: 46px; min-height: 46px; width: 100%; margin-bottom: 0; box-sizing: border-box; }
+.staff-editor .form-text { line-height: 1.5; }
+
+.staff-filters { display:grid; grid-template-columns:minmax(0,2fr) minmax(180px,1fr) auto; gap:16px; align-items:end; }
+.staff-filters .form-label { display:block; margin:0 0 8px; font-weight:600; }
+.staff-filters :is(.form-control,.form-select,.btn) { height:46px; margin:0!important; }
+.staff-filter-actions { display:flex; gap:8px; }
+@media(max-width:767px){.staff-filters{grid-template-columns:minmax(0,1fr)}.staff-filter-actions .btn{flex:1}}

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/teaching_subjects.php';
 require_once __DIR__ . '/auth.php';
 
 const STAFF_IMPORT_HEADERS = [
@@ -11,6 +12,7 @@ const STAFF_IMPORT_HEADERS = [
     'phone',
     'email',
     'staff_role',
+    'teaching_subject_code',
     'active',
 ];
 
@@ -154,6 +156,8 @@ function staff_import_validate_batch(PDO $pdo, array $rawRows): array
         $phone = trim((string)($row['phone'] ?? ''));
         $email = trim((string)($row['email'] ?? ''));
         $staffRole = trim((string)($row['staff_role'] ?? ''));
+        $subjectCode=is_string($row['teaching_subject_code']??null)?trim($row['teaching_subject_code']):'';
+        try{$subjectCode=teaching_subject_require($subjectCode);}catch(InvalidArgumentException $e){$errors[]=['line'=>$line,'column'=>'teaching_subject_code','value'=>$subjectCode,'reason'=>$e->getMessage()];$lineHasError=true;}
         $activeStr = trim((string)($row['active'] ?? ''));
 
         // 1. Kiểm tra full_name
@@ -315,6 +319,7 @@ function staff_import_validate_batch(PDO $pdo, array $rawRows): array
             'phone' => $phone !== '' ? $phone : null,
             'email' => $email !== '' ? $email : null,
             'staff_role' => $staffRole,
+            'teaching_subject_code' => $subjectCode,
             'active' => (int)$activeStr,
             'is_valid' => !$lineHasError,
         ];
@@ -347,8 +352,8 @@ function staff_import_execute(PDO $pdo, array $normalizedRows): int
     }
 
     $stmt = $pdo->prepare(
-        'INSERT INTO staff (full_name, workplace, phone, email, staff_role, active, created_at, updated_at)
-         VALUES (:full_name, :workplace, :phone, :email, :staff_role, :active, NOW(), NOW())'
+        'INSERT INTO staff (full_name, workplace, phone, email, staff_role, teaching_subject_code, active, created_at, updated_at)
+         VALUES (:full_name, :workplace, :phone, :email, :staff_role, :teaching_subject_code, :active, NOW(), NOW())'
     );
 
     $importedCount = 0;
@@ -362,6 +367,7 @@ function staff_import_execute(PDO $pdo, array $normalizedRows): int
                 'phone' => $row['phone'],
                 'email' => $row['email'],
                 'staff_role' => $row['staff_role'],
+                'teaching_subject_code' => teaching_subject_require($row['teaching_subject_code']??null),
                 'active' => $row['active'],
             ]);
             $importedCount++;

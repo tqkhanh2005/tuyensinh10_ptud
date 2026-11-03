@@ -132,8 +132,8 @@ admin_layout_start('Nhập danh sách cán bộ - giáo viên', 'staff', ['Quả
           <ul class="mb-0 ps-3 text-secondary">
             <li class="mb-1"><strong>Định dạng chấp nhận:</strong> Tệp bảng tính <code>.csv</code> (mã hóa UTF-8).</li>
             <li class="mb-1"><strong>Giới hạn:</strong> Dung lượng tối đa <strong>10 MB</strong>, tối đa <strong>5.000 dòng</strong> dữ liệu mỗi lần nhập.</li>
-            <li class="mb-1"><strong>Dòng tiêu đề (Header):</strong> Dòng đầu tiên bắt buộc phải chứa đúng 6 cột theo thứ tự:
-              <br><code class="text-primary">full_name, workplace, phone, email, staff_role, active</code>
+            <li class="mb-1"><strong>Dòng tiêu đề (Header):</strong> Dòng đầu tiên bắt buộc phải chứa đúng 7 cột theo thứ tự:
+              <br><code class="text-primary">full_name, workplace, phone, email, staff_role, teaching_subject_code, active</code>
             </li>
             <li class="mb-1"><strong>full_name (Bắt buộc):</strong> Họ và tên đầy đủ của cán bộ - giáo viên.</li>
             <li class="mb-1"><strong>workplace (Bắt buộc):</strong> Đơn vị công tác (trường học, phòng GD, sở GD,...).</li>
@@ -144,6 +144,7 @@ admin_layout_start('Nhập danh sách cán bộ - giáo viên', 'staff', ['Quả
             <li class="mb-1"><strong>phone:</strong> Số điện thoại liên hệ (7-30 ký tự số/dấu hợp lệ, không trùng với cán bộ đang hoạt động).</li>
             <li class="mb-1"><strong>email:</strong> Địa chỉ email hợp lệ (không trùng với cán bộ đang hoạt động).</li>
             <li class="mb-1"><strong>staff_role (Bắt buộc):</strong> Vai trò nhiệm vụ trong kỳ thi (ví dụ: Cán bộ coi thi, Giám khảo, Thư ký,...).</li>
+            <li class="mb-1"><strong>teaching_subject_code (Bắt buộc):</strong> Một mã môn: VAN (Ngữ văn), TOAN (Toán), NN (Ngoại ngữ). Hãy tải lại mẫu mới nếu file cũ chỉ có 6 cột.</li>
             <li class="mb-1"><strong>active (Bắt buộc):</strong> Trạng thái hoạt động, chỉ nhận giá trị <code>1</code> (Hoạt động) hoặc <code>0</code> (Không hoạt động).</li>
             <li class="mb-1"><strong>Nguyên tắc giao dịch:</strong> Quá trình nhập thực hiện trong 1 giao dịch an toàn (Transaction), nếu có bất kỳ lỗi nào sẽ hoàn tác toàn bộ dữ liệu.</li>
           </ul>
@@ -259,7 +260,7 @@ admin_layout_start('Nhập danh sách cán bộ - giáo viên', 'staff', ['Quả
                 <th>Đơn vị công tác</th>
                 <th>Điện thoại</th>
                 <th>Email</th>
-                <th>Vai trò</th>
+                <th>Vai trò</th><th>Môn giảng dạy</th>
                 <th>Trạng thái</th>
                 <th class="text-center">Kiểm tra</th>
               </tr>
@@ -272,7 +273,7 @@ admin_layout_start('Nhập danh sách cán bộ - giáo viên', 'staff', ['Quả
                   <td><?= e($pRow['workplace']) ?></td>
                   <td class="font-monospace"><?= e($pRow['phone'] ?? '-') ?></td>
                   <td><?= e($pRow['email'] ?? '-') ?></td>
-                  <td><span class="badge bg-light text-dark border"><?= e($pRow['staff_role']) ?></span></td>
+                  <td><span class="badge bg-light text-dark border"><?= e($pRow['staff_role']) ?></span></td><td><?=e(teaching_subject_label($pRow['teaching_subject_code']??null))?></td>
                   <td><?= (int)$pRow['active'] === 1 ? '<span class="badge bg-success">Hoạt động</span>' : '<span class="badge bg-secondary">Không HĐ</span>' ?></td>
                   <td class="text-center">
                     <?php if ($pRow['is_valid']): ?>
