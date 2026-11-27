@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/db.php';
+require_once __DIR__.'/testing.php';
 
 function admission_policy(): array {
     return json_decode((string)file_get_contents(__DIR__.'/../data/admission_policy_hcm_2026.json'),true,512,JSON_THROW_ON_ERROR);
@@ -95,13 +96,15 @@ function period_configuration_save(PDO $pdo,int $id,array $input,int $actor,int 
 }
 function period_publication_errors(PDO $pdo,int $id,array $data): array {
     $errors=[];
-    foreach(['registration'=>'đăng ký ban đầu','adjustment'=>'điều chỉnh','appeal'=>'phúc khảo','enrollment'=>'nhập học'] as $stage=>$label) if (empty($data[$stage.'_start']) || empty($data[$stage.'_end'])) $errors[]='Chưa đủ thời hạn '.$label.'.';
+    if (!ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS) {
+        foreach(['registration'=>'đăng ký ban đầu','adjustment'=>'điều chỉnh','appeal'=>'phúc khảo','enrollment'=>'nhập học'] as $stage=>$label) if (empty($data[$stage.'_start']) || empty($data[$stage.'_end'])) $errors[]='Chưa đủ thời hạn '.$label.'.';
+    }
     $q=$pdo->prepare('SELECT COUNT(*) FROM admission_quotas aq JOIN schools s ON s.id=aq.school_id AND s.active=1 AND s.level="THPT" WHERE aq.admission_period_id=? AND aq.status="set" AND aq.quota>0'); $q->execute([$id]);
     if (!(int)$q->fetchColumn()) $errors[]='Chưa có trường THPT được thiết lập chỉ tiêu.';
     if ($data['mode']==='official') {
         if ($data['academic_year']!==admission_policy()['academic_year']) $errors[]='Bộ quy tắc đã đối chiếu chỉ áp dụng năm 2026-2027.';
         foreach(['source_url'=>'kế hoạch','schedule_source_url'=>'lịch đăng ký','quota_source_url'=>'chỉ tiêu','appeal_source_url'=>'phúc khảo','enrollment_source_url'=>'nhập học'] as $field=>$label) if (empty($data[$field])) $errors[]='Thiếu nguồn văn bản: '.$label.'.';
-        if (empty($data['reviewed'])) $errors[]='Chưa xác nhận đối chiếu văn bản và chỉ tiêu chính thức.';
+        if (!ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS && empty($data['reviewed'])) $errors[]='Chưa xác nhận đối chiếu văn bản và chỉ tiêu chính thức.';
     }
     return $errors;
 }
@@ -134,6 +137,7 @@ function period_registration_error(PDO $pdo,int $id,int $candidateId,?DateTimeIm
     $now=$now ?? new DateTimeImmutable('now'); $d=$cfg['settings'];
     $q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=?');$q->execute([$id]);
     if($q->fetchColumn()!=='published') return 'Kỳ tuyển sinh chưa mở hoặc đã đóng.';
+    if(ADMISSION_BYPASS_TIME_LIMITS) return null;
     $in=static fn(string $stage):bool => !empty($d[$stage.'_start']) && !empty($d[$stage.'_end']) && $now>=new DateTimeImmutable($d[$stage.'_start']) && $now<=new DateTimeImmutable($d[$stage.'_end']);
     if($in('registration')) return null;
     if($in('adjustment')) {

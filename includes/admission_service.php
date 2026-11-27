@@ -46,7 +46,7 @@ function admission_check_prerequisites(PDO $pdo, int $periodId): array
         $errors[] = 'Chưa cấu hình thời hạn phúc khảo.';
     else {
         $now = new DateTimeImmutable('now');
-        if (new DateTimeImmutable($w['end_at']) >= $now)
+        if (!ADMISSION_BYPASS_TIME_LIMITS && new DateTimeImmutable($w['end_at']) >= $now)
             $errors[] = 'Chưa kết thúc thời hạn phúc khảo.';
         $pending = $pdo->prepare('SELECT COUNT(*) FROM appeal_requests WHERE admission_period_id=:p AND status IN ("pending","grading")');
         $pending->execute(['p' => $periodId]);
@@ -181,7 +181,7 @@ function enrollment_confirm(PDO $pdo, int $candidateId, int $periodId, ?int $act
         if (empty($period['enrollment_start']) || empty($period['enrollment_end']))
             throw new RuntimeException('[MISSING SPECIFICATION] Chưa cấu hình thời gian xác nhận nhập học.');
         $now = new DateTimeImmutable('now');
-        if ($now < new DateTimeImmutable($period['enrollment_start']) || $now > new DateTimeImmutable($period['enrollment_end']))
+        if (!ADMISSION_BYPASS_TIME_LIMITS && ($now < new DateTimeImmutable($period['enrollment_start']) || $now > new DateTimeImmutable($period['enrollment_end'])))
             throw new RuntimeException('Thời gian xác nhận nhập học đã hết hoặc chưa bắt đầu.');
         $existing = $pdo->prepare('SELECT id FROM enrollment_confirmations WHERE candidate_id=:c LIMIT 1 FOR UPDATE');
         $existing->execute(['c' => $candidateId]);

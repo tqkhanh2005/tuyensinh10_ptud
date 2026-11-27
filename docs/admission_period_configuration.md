@@ -8,7 +8,9 @@ Bộ tham chiếu hiện áp dụng cho lớp 10 thường THPT công lập TP.H
 
 Tham số được lưu trong `data/admission_policy_hcm_2026.json`. Hàm `admission_policy_score()` hỗ trợ kiểm tra phép tính tham chiếu; hồ sơ hưởng chính sách và điều kiện dự tuyển vẫn phải được đối chiếu minh chứng. Không sử dụng phép tính này thay quyết định tuyển sinh.
 
-Đồng điểm tại ranh giới chỉ tiêu dừng để rà soát; chưa có quy tắc phân xử được xác nhận trong các nguồn đã đọc. Bộ máy xét tuyển cũ tiếp tục phục vụ mô phỏng, bị chặn chạy với kỳ chính thức cho đến khi nghiệm thu đầy đủ ở giai đoạn hoàn thiện xét tuyển.
+Kỳ chính thức có thể chạy bằng bộ máy xét tuyển hiện tại khi dùng đúng năm học/bộ quy tắc, có đủ nguồn HTTPS đã đối chiếu, đã khóa điểm, đã công bố điểm thi và đã kết thúc thời hạn phúc khảo. Hệ thống vẫn yêu cầu xem trước, xác nhận lưu, duyệt lượt và đối chiếu lại dữ liệu trước khi công bố. Việc mở chức năng chạy không tự chứng nhận bộ máy phù hợp với mọi quyết định tuyển sinh; người có thẩm quyền phải rà soát kết quả theo căn cứ chính thức của kỳ.
+
+Đồng điểm tại ranh giới chỉ tiêu chặn lưu cho đến khi có rà soát và biên bản phù hợp. Không tự phân xử bằng mã học sinh.
 
 ## Thời hạn và chỉ tiêu
 

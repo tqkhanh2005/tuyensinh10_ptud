@@ -17,13 +17,21 @@ $assert(!$resolved['tie'] && isset($resolved['assigned'][5]) && !isset($resolved
 $inactive=$small;$inactive['candidates'][4]['user_active']=0;$inactive['candidates'][4]['exam_number']=null;$inactive['papers']=array_values(array_filter($inactive['papers'],static fn($p)=>(int)$p['candidate_id']!==5));$inactivePlan=selection_plan($inactive);
 $assert(!$inactivePlan['errors'] && !$inactivePlan['candidates'][5]['eligible_selection'],'Inactive profiles without exam allocations are excluded without blocking the cohort');
 $missing=$small;$missing['papers'][9]['original_score']=null;
-$assert((bool)selection_plan($missing)['errors'],'A missing score for an otherwise eligible candidate blocks calculation');
+$missingPlan=selection_plan($missing);
+$assert(!$missingPlan['errors'] && count(array_filter($missingPlan['candidates'],static fn($c)=>!$c['eligible_selection']))>0,'A missing score excludes the affected candidate without blocking calculation');
 $reject(fn()=>admission_calculate($pdo,$period,$actor),'Open appeal phase prevents selection');
 // Fixture-only post-appeal phase; no official dates are copied into the real period.
 $settings=period_configuration($pdo,$period)['settings'];$settings['appeal_end']=(new DateTimeImmutable('now'))->modify('-1 minute')->format('Y-m-d H:i:s');$settings['appeal_start']=(new DateTimeImmutable('now'))->modify('-2 hours')->format('Y-m-d H:i:s');
 $pdo->prepare('UPDATE admission_period_configs SET settings=? WHERE admission_period_id=?')->execute([selection_json($settings),$period]);
 $pdo->prepare('UPDATE appeal_windows SET start_at=?,end_at=?,status="closed" WHERE admission_period_id=?')->execute([$settings['appeal_start'],$settings['appeal_end'],$period]);
 $assert(!selection_prerequisites($pdo,$period),'Published, reviewed, post-appeal cohort is ready');
+$official=$settings;$official['mode']='official';$official['reviewed']=true;foreach(['source_url','schedule_source_url','quota_source_url','appeal_source_url','enrollment_source_url'] as $field)$official[$field]=admission_policy()['source_urls'][0];
+$pdo->prepare('UPDATE admission_period_configs SET settings=? WHERE admission_period_id=?')->execute([selection_json($official),$period]);
+$assert(!selection_prerequisites($pdo,$period),'Official selection is ready when the reviewed policy sources and workflow prerequisites are present');
+$pdo->beginTransaction();try{selection_lock($pdo,$period);}finally{$pdo->rollBack();}
+$official['reviewed']=false;$pdo->prepare('UPDATE admission_period_configs SET settings=? WHERE admission_period_id=?')->execute([selection_json($official),$period]);
+$assert((bool)array_filter(selection_prerequisites($pdo,$period),static fn($issue)=>str_contains($issue,'Chưa xác nhận đối chiếu')),'Official selection remains blocked until source review is confirmed');
+$pdo->prepare('UPDATE admission_period_configs SET settings=? WHERE admission_period_id=?')->execute([selection_json($settings),$period]);
 $connection=new PDO('mysql:host='.(getenv('DB_HOST') ?: '127.0.0.1').';port='.(getenv('DB_PORT') ?: '3306').';dbname='.getenv('DB_NAME').';charset=utf8mb4',getenv('DB_USER') ?: 'root',getenv('DB_PASS') ?: '',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$connection->exec('SET innodb_lock_wait_timeout=1');
 $pdo->beginTransaction();try{selection_lock($pdo,$period);selection_inputs($pdo,$period);$blocked=false;try{$connection->prepare('UPDATE candidates SET eligible=eligible WHERE id=?')->execute([$a['id']]);}catch(PDOException $e){$blocked=(int)($e->errorInfo[1] ?? 0)===1205;}$assert($blocked,'A concurrent candidate writer cannot change the locked selection input');}finally{$pdo->rollBack();}
 $profiles=$pdo->query('SELECT * FROM candidates ORDER BY id')->fetchAll();
@@ -108,14 +116,14 @@ try {
     $assert($page['status']===200 && str_contains($page['body'],'MÔ PHỎNG') && str_contains($page['body'],'Trang 1 / 44') && !preg_match('/Warning:|Fatal error/',$page['body']),'Selection console renders a paginated simulation review without PHP errors');
     $assert($http('/admission/calculate.php?period_id='.$period,$student)['status']===403,'Student cannot run or review selection');
     $assert($http('/admission/export.php?run_id='.$run,$student)['status']===403,'Student cannot download the full selection list');
-    $assert($http('/admission/calculate.php?period_id='.$period,$admin,['csrf_token'=>'bad','action'=>'review','run_id'=>$run])['status']===400,'Selection actions reject invalid CSRF');
+    $assert($http('/admission/selection_review.php?period_id='.$period,$admin,['csrf_token'=>'bad','action'=>'review','run_id'=>$run])['status']===400,'Selection actions reject invalid CSRF');
     $page=$http('/admission/results.php?period_id='.$period,$student);
     $assert($page['status']===200 && !str_contains($page['body'],'Danh sách nguyện vọng & Kết quả'),'Candidate HTTP page hides unpublished calculation results');
     $page=$http('/teacher/admitted.php?period_id='.$period,$teacher);
     $assert($page['status']===200 && !str_contains($page['body'],$a['national_id']),'School teacher page hides all unpublished selection previews');
     $page=$http('/admission/export.php?run_id='.$run,$admin);$lines=array_values(array_filter(explode("\n",trim($page['body']))));
     $assert($page['status']===200 && count($lines)===2161 && str_contains($page['body'],'MÔ PHỎNG'),'CSV contains all 2160 aspiration results and a simulation label');
-    $page=$http('/admission/calculate.php?period_id='.$period,$admin,['csrf_token'=>$admin['csrf'],'action'=>'review','run_id'=>$run]);
+    $page=$http('/admission/selection_review.php?period_id='.$period,$admin,['csrf_token'=>$admin['csrf'],'action'=>'review','run_id'=>$run]);
     $assert($page['status']===302,'Administrator can approve the current run through HTTP');
     $page=$http('/publication/index.php?period_id='.$period,$admin,['csrf'=>$admin['csrf'],'period_id'=>$period,'type'=>'admission']);
     $assert($page['status']===200 && str_contains($page['body'],'Công bố thành công'),'Administrator publishes the approved current run through HTTP');

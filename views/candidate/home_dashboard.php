@@ -80,7 +80,7 @@ $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration
     </div>
 
     <!-- Quick Navigation Hub -->
-    <div class="tw-grid tw-grid-cols-2 sm:tw-grid-cols-4 tw-gap-3 sm:tw-gap-4">
+    <div class="tw-grid tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-3 sm:tw-gap-4">
       
       <!-- 1. Nguyện vọng -->
       <a href="<?= e(url('/aspirations/index.php')) ?>" class="tw-bg-white hover:tw-bg-blue-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
@@ -108,7 +108,21 @@ $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration
         </div>
       </a>
 
-      <!-- 3. Điểm thi & Kết quả -->
+      <a href="<?= e(url('/results/exam.php')) ?>" class="tw-bg-white hover:tw-bg-blue-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
+        <div class="tw-flex tw-items-center tw-gap-3">
+          <div class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-blue-100 tw-text-primary tw-flex tw-items-center tw-justify-center tw-shrink-0"><span class="material-symbols-outlined tw-text-xl">grading</span></div>
+          <div class="tw-min-w-0"><div class="tw-font-bold tw-text-slate-800 tw-text-sm">Xem điểm thi</div><div class="tw-text-xs tw-text-slate-500">Điểm từng môn đã công bố</div></div>
+        </div>
+      </a>
+
+      <a href="<?= e(url('/appeals/register.php')) ?>" class="tw-bg-white hover:tw-bg-blue-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
+        <div class="tw-flex tw-items-center tw-gap-3">
+          <div class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-blue-100 tw-text-primary tw-flex tw-items-center tw-justify-center tw-shrink-0"><span class="material-symbols-outlined tw-text-xl">rate_review</span></div>
+          <div class="tw-min-w-0"><div class="tw-font-bold tw-text-slate-800 tw-text-sm">Đăng ký phúc khảo</div><div class="tw-text-xs tw-text-slate-500">Gửi yêu cầu sau công bố điểm</div></div>
+        </div>
+      </a>
+
+      <!-- Kết quả xét tuyển -->
       <a href="<?= e(url('/admission/results.php')) ?>" class="tw-bg-white hover:tw-bg-amber-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
         <div class="tw-flex tw-items-center tw-gap-3">
           <div class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-amber-100 tw-text-amber-800 tw-flex tw-items-center tw-justify-center tw-shrink-0 group-hover:tw-scale-110 tw-transition-transform">
@@ -116,7 +130,7 @@ $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration
           </div>
           <div class="tw-min-w-0">
             <div class="tw-font-bold tw-text-slate-800 tw-text-sm group-hover:tw-text-amber-800 tw-transition-colors">Kết quả tuyển sinh</div>
-            <div class="tw-text-xs tw-text-slate-500 tw-truncate">Xem điểm & trúng tuyển</div>
+            <div class="tw-text-xs tw-text-slate-500 tw-truncate">Trúng tuyển theo nguyện vọng</div>
           </div>
         </div>
       </a>

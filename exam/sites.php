@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/exam_service.php';
 require_permission('exam.manage');
 $pdo = db();
-$periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
+$periodId = (int)($_POST['period_id'] ?? $_GET['period_id'] ?? $pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
@@ -35,9 +35,6 @@ admin_layout_start('Quản lý điểm thi', 'councils', [
     <h1 class="h3 fw-bold mb-1">Quản lý điểm thi</h1>
     <p class="text-muted mb-0">Thiết lập địa điểm tổ chức thi tuyển sinh theo kỳ tuyển sinh.</p>
   </div>
-  <a class="btn btn-outline-secondary" href="<?= e(url('/exam/organization.php?period_id=' . $periodId)) ?>">
-    Tổ chức thi
-  </a>
 </div>
 
 <?php if ($error): ?>

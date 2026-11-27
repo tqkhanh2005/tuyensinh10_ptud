@@ -8,7 +8,7 @@ Bản đối chiếu phạm vi hiện thực ngày 22/10/2026: [38 use case, ki�
 
 Dự án tuyển sinh lớp 10 thường THPT công lập TP.HCM. Dữ liệu chuẩn bị có 720 hồ sơ giả lập, 360 học sinh mỗi trường THCS Nguyễn Du và Lê Quý Đôn, cùng hai tài khoản giáo viên liên kết trường. Không hiển thị mật khẩu trong báo cáo hay buổi trình diễn.
 
-Kỳ đang lưu trong CSDL nguồn là bản nháp mô phỏng, không tự đặt lịch, chỉ tiêu hoặc công bố kết quả. Bộ máy xét tuyển chính thức vẫn bị chặn đến khi được nghiệm thu đầy đủ. Các thông báo mô phỏng phải giữ nguyên nhãn trên trang và tệp xuất.
+Kỳ đang lưu trong CSDL nguồn là bản nháp mô phỏng, không tự đặt lịch, chỉ tiêu hoặc công bố kết quả. Kỳ chính thức chỉ được chạy khi đủ căn cứ đã đối chiếu và các điều kiện điểm/phúc khảo/chỉ tiêu; bộ máy hiện tại vẫn cần người có thẩm quyền rà soát kết quả trước khi duyệt/công bố. Các thông báo mô phỏng phải giữ nguyên nhãn trên trang và tệp xuất.
 
 ## Theo từng vai trò
 

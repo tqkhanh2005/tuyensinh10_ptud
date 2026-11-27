@@ -6,6 +6,8 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/exam_service.php';
 require_once __DIR__ . '/../includes/excel_service.php';
 require_permission('paper.manage');
+$paperTask='workflow';
+$paperPath='/exam/papers.php';
 /**
  * Xuất .xlsx với MỌI ô là chuỗi văn bản (inlineStr) để Excel không bỏ số 0 đầu của số phách (vd 077804).
  * Không phụ thuộc extension zip của PHP.
@@ -54,7 +56,7 @@ $pdo = db();
  * 1. NGỮ CẢNH ĐÃ CHỌN: Kỳ -> Địa điểm -> Phòng -> Môn
  * ==================================================================== */
 $periods = $pdo->query('SELECT id,name FROM admission_periods ORDER BY id DESC')->fetchAll();
-$periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
+$periodId = (int)($_POST['period_id'] ?? $_GET['period_id'] ?? 0);
 if (!in_array($periodId, array_map('intval', array_column($periods, 'id')), true)) {
     $periodId = (int)($periods[0]['id'] ?? 0);
 }
@@ -62,13 +64,18 @@ if (!in_array($periodId, array_map('intval', array_column($periods, 'id')), true
 $sites = exam_sites($pdo, $periodId);
 $siteMap = [];
 foreach ($sites as $s) $siteMap[(int)$s['id']] = $s;
-$siteId = (int)($_GET['site_id'] ?? $_POST['site_id'] ?? 0);
+$siteId = (int)($_POST['site_id'] ?? $_GET['site_id'] ?? 0);
+$requestedRoomId = (int)($_POST['room_id'] ?? $_GET['room_id'] ?? 0);
+if(!$siteId && $requestedRoomId){
+    $q=$pdo->prepare('SELECT r.exam_site_id FROM exam_rooms r JOIN exam_sites s ON s.id=r.exam_site_id WHERE r.id=? AND s.admission_period_id=?');
+    $q->execute([$requestedRoomId,$periodId]);$siteId=(int)$q->fetchColumn();
+}
 if (!isset($siteMap[$siteId])) $siteId = 0;
 
 $rooms = $siteId ? exam_rooms($pdo, $siteId) : [];
 $roomMap = [];
 foreach ($rooms as $r) $roomMap[(int)$r['id']] = $r;
-$roomId = (int)($_GET['room_id'] ?? $_POST['room_id'] ?? 0);
+$roomId = $requestedRoomId;
 if (!isset($roomMap[$roomId])) $roomId = 0;
 
 $sq = $pdo->prepare('SELECT id,name,subject_code,exam_date,start_time,end_time
@@ -77,15 +84,18 @@ $sq->execute([$periodId]);
 $subjects = $sq->fetchAll();
 $subjectMap = [];
 foreach ($subjects as $s) $subjectMap[(int)$s['id']] = $s;
-$subjectId = (int)($_GET['subject_id'] ?? $_POST['subject_id'] ?? 0);
+$subjectId = (int)($_POST['subject_id'] ?? $_GET['subject_id'] ?? 0);
 if (!isset($subjectMap[$subjectId])) $subjectId = 0;
 
 /** Tạo URL của trang với ngữ cảnh hiện tại; $o ghi đè/bỏ bớt tham số (đặt 0 để bỏ). */
-$ph_url = function (array $o = []) use (&$periodId, &$siteId, &$roomId, &$subjectId): string {
+$ph_url = function (array $o = []) use (&$periodId, &$siteId, &$roomId, &$subjectId, $paperPath): string {
     $q = ['period_id' => $periodId, 'site_id' => $siteId, 'room_id' => $roomId, 'subject_id' => $subjectId];
     foreach ($o as $k => $v) $q[$k] = $v;
     $q = array_filter($q, static fn($v) => $v !== 0 && $v !== '' && $v !== null);
-    return url('/exam/papers.php?' . http_build_query($q));
+    $path=$paperPath;
+    if(isset($o['step']) && (int)$o['step']===4)$path='/exam/papers.php';
+    if(isset($o['step']) && (int)$o['step']>=5)$path='/exam/papers.php';
+    return url($path.'?' . http_build_query($q));
 };
 
 /* ======================================================================
@@ -121,6 +131,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new InvalidArgumentException('Chưa chọn đủ địa điểm thi, phòng thi và môn thi.');
         }
         $action = (string)($_POST['action'] ?? '');
+        $allowed=['generate_papers','attendance','random_preview','manual_preview','random_save','manual_save'];
+        if(!in_array($action,$allowed,true))throw new InvalidArgumentException('Thao tác không thuộc chức năng đang mở.');
         if ($action === 'generate_papers') {
             $n = generate_exam_papers($pdo, $periodId, $subjectId, $roomId);
             $go(['step' => 4, 'ok' => 'generated', 'n' => $n]);
@@ -158,14 +170,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
  * 4. DỮ LIỆU BÀI THI CỦA PHÒNG/MÔN ĐANG CHỌN
  * ==================================================================== */
 $rows = [];
+$assignedCandidates = [];
 if ($siteId && $roomId && $subjectId) {
     try {
+        $q=$pdo->prepare('SELECT c.candidate_code,c.full_name FROM room_assignments ra JOIN candidates c ON c.id=ra.candidate_id WHERE ra.admission_period_id=? AND ra.exam_site_id=? AND ra.exam_room_id=? ORDER BY c.candidate_code,c.id');
+        $q->execute([$periodId,$siteId,$roomId]);$assignedCandidates=$q->fetchAll();
         $rows = paper_rows($pdo, $periodId, $subjectId, $roomId);
-        if (!$rows) {
-            // Hệ thống tự lập danh sách bài thi từ danh sách thí sinh của phòng (cán bộ không cần thao tác)
-            generate_exam_papers($pdo, $periodId, $subjectId, $roomId);
-            $rows = paper_rows($pdo, $periodId, $subjectId, $roomId);
-        }
+
     } catch (Throwable $e) {
         $error = $error ?: $e->getMessage();
     }
@@ -197,11 +208,14 @@ $attLocked = $coded > 0;
 $maxStep = !$siteId ? 1 : (!$roomId ? 2 : (!$subjectId ? 3 : 6));
 $step = (int)($_GET['step'] ?? $_POST['step'] ?? 0);
 if ($step < 1) $step = min($maxStep, 4);
+if($paperTask==='attendance' && $step>4)$step=4;
 if ($step > $maxStep) $step = $maxStep;
 if ($step >= 5 && $total === 0) $step = 4;
 if ($step === 6 && $eligibleCoded === 0) $step = 5;
 
 $stepNames = [1 => 'Địa điểm thi', 2 => 'Phòng thi', 3 => 'Môn thi', 4 => 'Điểm danh & xử phạt', 5 => 'Phát sinh phách', 6 => 'Xác nhận & lưu'];
+if($paperTask==='attendance')$stepNames=array_slice($stepNames,0,4,true);
+
 $siteName = $siteId ? (string)$siteMap[$siteId]['name'] : '';
 $roomName = $roomId ? (string)$roomMap[$roomId]['name'] : '';
 $subjectName = $subjectId ? (string)$subjectMap[$subjectId]['name'] : '';
@@ -316,7 +330,7 @@ table.ph-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 <div class="ph-app">
 
   <div class="ph-top">
-    <div><span class="mark">PHÁCH</span><h2>Đánh phách bài thi</h2></div>
+    <div><span class="mark">PHÁCH</span><h2>Điểm danh và đánh phách bài thi</h2></div>
     <form method="get">
       <select name="period_id" onchange="this.form.submit()" aria-label="Kỳ tuyển sinh">
         <?php foreach ($periods as $p): ?>
@@ -412,14 +426,21 @@ table.ph-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
     </div>
 
 <?php /* ================= BƯỚC 4: ĐIỂM DANH & XỬ PHẠT ================= */ ?>
+<?php elseif ($step === 4 && $paperTask==='codes'): ?>
+<div class="ph-alert warn">Chưa có danh sách bài thi. Hãy lập danh sách và hoàn tất điểm danh trước khi đánh phách.</div>
+<a class="ph-btn acc" href="<?=e($ph_url(['step'=>4]))?>">Mở chức năng điểm danh</a>
 <?php elseif ($step === 4): ?>
+<?php if(!$rows && $assignedCandidates):?><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="generate_papers"><input type="hidden" name="period_id" value="<?=$periodId?>"><input type="hidden" name="site_id" value="<?=$siteId?>"><input type="hidden" name="room_id" value="<?=$roomId?>"><input type="hidden" name="subject_id" value="<?=$subjectId?>"><button class="ph-btn acc">Lập danh sách và bắt đầu điểm danh (<?=count($assignedCandidates)?> thí sinh)</button></form><?php endif;?>
     <div class="ph-head"><div><h3>Điểm danh &amp; xử phạt</h3><p>Đối chiếu danh sách ký tên và biên bản xử phạt, cập nhật trạng thái cho từng thí sinh.</p></div><div class="ph-crumb"><?= e($siteName . ' · ' . $roomName . ' · ' . $subjectName) ?></div></div>
 
     <?php if ($attLocked): ?>
       <div class="ph-alert ok">Phòng/môn này đã đánh phách nên điểm danh và xử phạt đã được chốt, không thể thay đổi. Thí sinh vắng mặt có lý do chính đáng sẽ được xử lý bằng đợt thi bổ sung (ngoài chức năng này).</div>
     <?php endif; ?>
     <?php if (!$rows): ?>
-      <div class="ph-alert warn">Phòng này chưa có thí sinh nào được xếp cho môn đã chọn nên chưa thể điểm danh. Vui lòng kiểm tra lại phân phòng thi.</div>
+      <?php if($assignedCandidates):?>
+      <div class="ph-alert warn">Phòng đã có <?=count($assignedCandidates)?> thí sinh, nhưng chưa lập bài thi môn <?=e($subjectName)?>. Bấm “Lập danh sách và bắt đầu điểm danh” ở trên, sau đó lưu điểm danh để chuyển sang tạo phách.</div>
+      <div class="ph-wrap"><table class="ph-tbl"><thead><tr><th>STT</th><th>Mã thí sinh</th><th>Họ tên</th></tr></thead><tbody><?php foreach($assignedCandidates as $i=>$candidate):?><tr><td><?=$i+1?></td><td><?=e($candidate['candidate_code'])?></td><td><?=e($candidate['full_name'])?></td></tr><?php endforeach;?></tbody></table></div>
+      <?php else:?><div class="ph-alert warn">Phòng chưa có thí sinh được xếp trong kỳ đang chọn. Kiểm tra kỳ tuyển sinh và danh sách xếp phòng.</div><?php endif;?>
     <?php else: ?>
       <form method="post" id="ph-att-form">
         <?= csrf_field() ?>
@@ -509,7 +530,7 @@ table.ph-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
     <div class="ph-head"><div><h3>Phát sinh phách</h3><p>Sinh số phách cho bài thi của thí sinh có mặt (không áp dụng cho thí sinh vắng mặt).</p></div><div class="ph-crumb"><?= count($eligible) ?> bài thi cần đánh phách</div></div>
 
     <?php if ($cnt['pending'] > 0): ?>
-      <div class="ph-alert warn">Còn <?= $cnt['pending'] ?> thí sinh chưa được điểm danh. Vui lòng quay lại bước 4 để hoàn tất trước khi đánh phách.</div>
+      <div class="ph-alert warn">Còn <?= $cnt['pending'] ?> thí sinh chưa được điểm danh. <a href="<?=e($ph_url(['step'=>4]))?>">Mở chức năng điểm danh</a> để hoàn tất trước khi đánh phách.</div>
     <?php endif; ?>
 
     <?php if ($codePreview !== null): ?>

@@ -23,14 +23,13 @@ echo "\xEF\xBB\xBF";
 
 $output = fopen('php://output', 'w');
 
-// Header chính xác 7 cột
+// Header chính xác 6 cột
 fputcsv($output, [
     'full_name',
     'workplace',
     'phone',
     'email',
     'staff_role',
-    'teaching_subject_code',
     'active',
 ]);
 
@@ -41,7 +40,6 @@ fputcsv($output, [
     '0901234567',
     'nvhung@example.com',
     'Cán bộ coi thi',
-    'VAN',
     '1',
 ]);
 
@@ -52,7 +50,6 @@ fputcsv($output, [
     '0909876543',
     'ltcuc@example.com',
     'Giám khảo',
-    'TOAN',
     '1',
 ]);
 

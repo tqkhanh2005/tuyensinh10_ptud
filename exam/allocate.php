@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/exam_service.php';
 require_permission('exam.allocate');
 $pdo = db();
-$periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
+$periodId = (int)($_POST['period_id'] ?? $_GET['period_id'] ?? $pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());
 $error = '';
 $message = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -22,9 +22,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $candidates = candidate_rows($pdo, $periodId);
 $sites = exam_sites($pdo, $periodId);
+$periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY id DESC')->fetchAll();
+$candidateTotal=(int)$pdo->query('SELECT COUNT(*) FROM candidates')->fetchColumn();
 ?>
 <?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Phân bố thí sinh', 'exam'); ?>
     <h1>Phân bố thí sinh vào điểm thi</h1><?php if ($message): ?><p><?= e($message) ?></p><?php endif; ?><?php if ($error): ?><p><?= e($error) ?></p><?php endif; ?>
+    <form method="get" class="mb-3"><label class="form-label">Kỳ tuyển sinh<select class="form-select" name="period_id"><?php foreach($periods as $period):?><option value="<?=(int)$period['id']?>" <?=(int)$period['id']===$periodId?'selected':''?>><?=e($period['name'])?></option><?php endforeach;?></select></label> <button class="btn btn-outline-primary">Xem</button></form>
+    <p class="alert alert-info">Có <?=$candidateTotal?> hồ sơ trong quản lý thí sinh; <?=count($candidates)?> thí sinh đủ điều kiện thuộc kỳ đang chọn. Danh sách phân điểm lấy học sinh đã đăng ký nguyện vọng trong kỳ hoặc đã được phân điểm ở kỳ này. Tạo kỳ mới không tự chuyển hồ sơ từ kỳ khác; thí sinh cần đăng ký nguyện vọng cho kỳ mới.</p>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="period_id" value="<?= $periodId ?>">
         <button name="mode" value="auto">Phân bố tự động</button>
         <table border="1">

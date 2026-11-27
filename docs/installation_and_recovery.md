@@ -62,11 +62,3 @@ Kiểm tra bố cục tự động tùy chọn: với Node và Playwright đã c
 Sử dụng Apache/Nginx và HTTPS; cấu hình cookie secure qua kết nối HTTPS thực tế. Tắt `display_errors`, bật `log_errors`, lưu log và phiên ngoài web. Dùng tài khoản CSDL có quyền cần thiết, không dùng root mặc định; chỉ công cụ bảo trì riêng mới có quyền tạo/xóa CSDL. Cấu hình firewall, chống dò đăng nhập tại máy chủ và giám sát theo hạ tầng triển khai thực tế. Kiểm tra lại chặn tệp, tải nhập file, gửi biểu mẫu và phân quyền trên chính máy đích. Bản bàn giao cục bộ không tự thiết lập hạ tầng Internet.
 
 Quy tắc chính thức, xử phạt/làm tròn và đồng điểm vẫn cần được đối chiếu/nghiệm thu cho đúng năm trước khi dùng để quyết định kết quả tuyển sinh thật.
-
-## Bổ sung môn giảng dạy
-
-Nếu dùng backup cũ chưa có `staff.teaching_subject_code`, áp dụng riêng migration 020 một lần sau khi chọn đúng database. Backup đã có cột này không chạy lại migration. Xem [hướng dẫn môn giảng dạy](staff_teaching_subject.md).
-
-## Nhật ký hội đồng
-
-Nếu chưa có bảng `council_events`, áp dụng riêng migration 021 một lần sau 020. Xem [quản lý hội đồng](council_management.md).

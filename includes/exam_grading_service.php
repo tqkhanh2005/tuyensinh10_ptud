@@ -22,7 +22,7 @@ function grading_editable(PDO $pdo,int $period,?int $subject=null,string $phase=
     if($subject && in_array($phase,['attendance','codes','scores'],true)){
         $q=$pdo->prepare('SELECT exam_date,start_time,end_time FROM exam_subjects WHERE admission_period_id=? AND id=?');$q->execute([$period,$subject]);$s=$q->fetch();
         $edge=$phase==='attendance'?'start_time':'end_time';
-        if(!$s || !$s['exam_date'] || !$s[$edge] || $s['exam_date'].' '.$s[$edge]>date('Y-m-d H:i:s'))throw new RuntimeException($phase==='attendance'?'Chưa đến giờ thi để điểm danh.':'Môn thi chưa kết thúc.');
+        if(!$s || !$s['exam_date'] || !$s[$edge] || (!ADMISSION_BYPASS_TIME_LIMITS && $s['exam_date'].' '.$s[$edge]>date('Y-m-d H:i:s')))throw new RuntimeException($phase==='attendance'?'Chưa đến giờ thi để điểm danh.':'Môn thi chưa kết thúc.');
     }
 }
 function grading_score_valid(PDO $pdo,int $period,float $value): bool {
@@ -45,7 +45,7 @@ function grading_readiness(PDO $pdo,int $period): array {
     $q=$pdo->prepare('SELECT COUNT(*) FROM room_assignments WHERE admission_period_id=?');$q->execute([$period]);$students=(int)$q->fetchColumn();
     if(!$students || count($subjects)!==3)$errors[]='Cần đủ học sinh xếp phòng và ba môn thi.';
     foreach($subjects as $s){
-        if(!$s['exam_date'] || !$s['end_time'] || $s['exam_date'].' '.$s['end_time']>date('Y-m-d H:i:s'))$errors[]='Chưa kết thúc tất cả môn thi.';
+        if(!$s['exam_date'] || !$s['end_time'] || (!ADMISSION_BYPASS_TIME_LIMITS && $s['exam_date'].' '.$s['end_time']>date('Y-m-d H:i:s')))$errors[]='Chưa kết thúc tất cả môn thi.';
         if((int)$s['papers']!==$students || (int)$s['present']+(int)$s['absent']!==$students)$errors[]='Chưa đủ danh sách bài thi hoặc điểm danh.';
         if((int)$s['present']!==(int)$s['scored'] || (int)$s['present']!==(int)$s['matched'] || (int)$s['graders']<(int)$s['present'])$errors[]='Bài thi có mặt phải đủ phách, người chấm, điểm và ghép phách.';
     }

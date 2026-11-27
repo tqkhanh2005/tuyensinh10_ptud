@@ -5,7 +5,7 @@ require_once __DIR__.'/admission_selection_service.php';
 function enrollment_schema(PDO $pdo): bool {return (bool)$pdo->query("SHOW COLUMNS FROM enrollment_confirmations LIKE 'receipt_code'")->fetch();}
 function enrollment_state_label(string $status,?string $end=null): string {
     if($status==='confirmed')return 'Đã xác nhận';
-    return $end && $end<date('Y-m-d H:i:s')?'Quá hạn chưa xác nhận':'Chưa xác nhận';
+    return !ADMISSION_BYPASS_TIME_LIMITS && $end && $end<date('Y-m-d H:i:s')?'Quá hạn chưa xác nhận':'Chưa xác nhận';
 }
 function enrollment_periods_for_candidate(PDO $pdo,int $candidate): array {
     $q=$pdo->prepare('SELECT DISTINCT p.id,p.name,p.academic_year FROM admission_periods p JOIN admission_results ar ON ar.admission_period_id=p.id WHERE ar.candidate_id=? AND EXISTS(SELECT 1 FROM publication_events pe WHERE pe.admission_period_id=p.id AND pe.publication_type="admission_results" AND pe.status="published") ORDER BY p.id DESC');$q->execute([$candidate]);return $q->fetchAll();
@@ -31,8 +31,8 @@ function enrollment_context(PDO $pdo,int $candidate,int $period): array {
                     elseif(!$result['school_active'] || $result['school_level']!=='THPT')$error='Trường trúng tuyển không còn hoạt động; cần liên hệ quản trị.';
                     elseif(empty($p['enrollment_start']) || empty($p['enrollment_end']))$error='Chưa thiết lập thời hạn xác nhận nhập học.';
                     elseif($cfg && (($cfg['settings']['enrollment_start'] ?? null)!==$p['enrollment_start'] || ($cfg['settings']['enrollment_end'] ?? null)!==$p['enrollment_end']))$error='Thời hạn chưa khớp kế hoạch của kỳ; cần liên hệ quản trị.';
-                    elseif(date('Y-m-d H:i:s')<$p['enrollment_start'])$error='Chưa đến thời gian xác nhận nhập học.';
-                    elseif(date('Y-m-d H:i:s')>$p['enrollment_end'])$error='Đã hết thời gian xác nhận nhập học.';
+                    elseif(!ADMISSION_BYPASS_TIME_LIMITS && date('Y-m-d H:i:s')<$p['enrollment_start'])$error='Chưa đến thời gian xác nhận nhập học.';
+                    elseif(!ADMISSION_BYPASS_TIME_LIMITS && date('Y-m-d H:i:s')>$p['enrollment_end'])$error='Đã hết thời gian xác nhận nhập học.';
                     elseif(!enrollment_schema($pdo))$error='Chưa cập nhật cấu trúc xác nhận nhập học.';
                 }
             }

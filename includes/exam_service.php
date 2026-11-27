@@ -723,7 +723,6 @@ function validate_score_rows(PDO $pdo, int $periodId, int $subjectId, array $inp
         $paper = $papers[$code];
         if ($paper['attendance_status'] === 'absent') { $errors[] = ['code' => $code, 'error' => 'Bài thi vắng mặt không được nhập điểm.']; continue; }
         if ($paper['paper_status'] !== 'coded') { $errors[] = ['code' => $code, 'error' => 'Bài thi chưa ở trạng thái đã đánh phách hoặc đã được nhập điểm.']; continue; }
-        if ($subject['component_count'] > 2) { $errors[] = ['code' => $code, 'error' => '[MISSING SPECIFICATION] Schema hiện tại chỉ có score_1/score_2 cho môn nhiều phần.']; continue; }
         $data = is_array($value) ? $value : ['total_score' => $value];
         $has1 = array_key_exists('score_1', $data) && $data['score_1'] !== '';
         $has2 = array_key_exists('score_2', $data) && $data['score_2'] !== '';
@@ -732,7 +731,10 @@ function validate_score_rows(PDO $pdo, int $periodId, int $subjectId, array $inp
         $s2 = $has2 && is_numeric($data['score_2']) ? (float)$data['score_2'] : null;
         $total = $hasTotal && is_numeric($data['total_score']) ? (float)$data['total_score'] : null;
         if (($has1 && $s1 === null) || ($has2 && $s2 === null) || ($hasTotal && $total === null)) { $errors[] = ['code' => $code, 'error' => 'Điểm phải là số.']; continue; }
-        if ($subject['component_count'] === 1) {
+        if ($total !== null && $s2 === null && ($s1 === null || abs($s1-$total)<0.00001)) {
+            // Tổng điểm là dữ liệu nhập chính; giữ score_1 tương thích dữ liệu cũ.
+            $s1 = $total;
+        } elseif ((int)$subject['component_count'] === 1) {
             if ($total === null && $s1 !== null) $total = $s1;
             if ($s1 === null && $total !== null) $s1 = $total;
             if ($total === null) { $errors[] = ['code' => $code, 'error' => 'Thiếu điểm.']; continue; }
@@ -743,7 +745,8 @@ function validate_score_rows(PDO $pdo, int $periodId, int $subjectId, array $inp
         if ($s1 !== null && !validate_score_value($s1, (float)$paper['max_score'])) { $errors[] = ['code' => $code, 'error' => 'Điểm thành phần nằm ngoài thang điểm cho phép.']; continue; }
         if ($s2 !== null && !validate_score_value($s2, (float)$paper['max_score'])) { $errors[] = ['code' => $code, 'error' => 'Điểm thành phần nằm ngoài thang điểm cho phép.']; continue; }
         if (!validate_score_value((float)$total, (float)$paper['max_score'])) { $errors[] = ['code' => $code, 'error' => 'Tổng điểm nằm ngoài thang điểm cho phép.']; continue; }
-        if(period_configuration($pdo,$periodId) && (!grading_score_valid($pdo,$periodId,(float)$total) || ($subject['component_count']===1 && ($s2!==null || abs((float)$s1-(float)$total)>0.00001)))){$errors[]=['code'=>$code,'error'=>'Điểm phải theo bước 0,25; môn một phần cần điểm thành phần khớp tổng và không có phần 2.'];continue;}
+        if(period_configuration($pdo,$periodId) && !grading_score_valid($pdo,$periodId,(float)$total)){$errors[]=['code'=>$code,'error'=>'Tổng điểm phải theo bước 0,25 (ví dụ: 7; 7,25; 7,5; 7,75).'];continue;}
+        if((int)$subject['component_count']===1 && ($s2!==null || abs((float)$s1-(float)$total)>0.00001)){$errors[]=['code'=>$code,'error'=>'Chỉ nhập tổng điểm của bài thi, không nhập điểm thành phần.'];continue;}
         $valid[] = ['paper_id' => (int)$paper['id'], 'code' => $code, 'score_1' => $s1, 'score_2' => $s2, 'total_score' => $total];
     }
     return ['valid' => $valid, 'errors' => $errors];

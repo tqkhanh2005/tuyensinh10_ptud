@@ -2,6 +2,7 @@
 declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: ''))exit(2);
 date_default_timezone_set('Asia/Ho_Chi_Minh');
+define('ADMISSION_BYPASS_CARD_RELEASE_CHECKS', false);
 require_once __DIR__.'/../includes/exam_service.php';
 require_once __DIR__.'/../includes/council_service.php';
 require_once __DIR__.'/../includes/school_admission_service.php';
@@ -115,10 +116,10 @@ try {
     $lines=array_values(array_filter(explode("\n",trim($page['body']))));
     $assert($page['status']===200 && count($lines)===721 && str_contains($page['headers'],'text/csv'),'Admin CSV has one header and all 720 students');
     $assert(str_contains($page['body'],'MÔ PHỎNG'),'CSV explicitly identifies simulated data');
-    $assert($http('/exam/organization.php?period_id='.$period,$admin,['csrf_token'=>'bad','action'=>'number'])['status']===400,'Organization endpoint rejects bad CSRF');
-    $page=$http('/exam/organization.php?period_id=375',$admin,['csrf_token'=>$admin['csrf'],'action'=>'schedule','subject_code'=>'VAN','exam_date'=>$date,'start_time'=>'08:00']);
+    $assert($http('/exam/organization_number.php?period_id='.$period,$admin,['csrf_token'=>'bad','action'=>'number'])['status']===400,'Organization endpoint rejects bad CSRF');
+    $page=$http('/exam/organization_schedule.php?period_id=375',$admin,['csrf_token'=>$admin['csrf'],'action'=>'schedule','subject_code'=>'VAN','exam_date'=>$date,'start_time'=>'08:00']);
     $assert($page['status']===302,'HTTP saves a valid draft schedule and redirects');
-    $page=$http('/exam/organization.php?period_id='.$period,$admin,['csrf_token'=>$admin['csrf'],'action'=>'number','prefix'=>'SIM26']);
+    $page=$http('/exam/organization_number.php?period_id='.$period,$admin,['csrf_token'=>$admin['csrf'],'action'=>'number','prefix'=>'SIM26']);
     $assert($page['status']===200 && str_contains($page['body'],'được khóa'),'HTTP writer explains the release lock');
     $page=$http('/admission/manage.php?id='.$period,$admin);
     $assert($page['status']===200 && !preg_match('/Warning:|Fatal error/',$page['body']),'New exam audit events render in the period history');

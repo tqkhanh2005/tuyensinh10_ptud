@@ -8,6 +8,11 @@ require_once __DIR__ . '/../includes/excel_service.php';
 require_once __DIR__.'/../includes/portal_helper.php';
 require_auth();if(!auth_has_permission('appeal.manage'))require_teacher_access();
 $pdo = db();
+$appealMode=$appealMode ?? 'manual';
+if(in_array($appealMode,['manual','import'],true))$appealMode='manual';
+$appealTitles=['manual'=>'Cập nhật kết quả phúc khảo','import'=>'Nhập kết quả phúc khảo từ tệp','assign'=>'Phân công chấm phúc khảo','list'=>'Danh sách đơn phúc khảo'];
+$appealPaths=['manual'=>'/appeals/update_result.php','import'=>'/appeals/import.php','assign'=>'/appeals/assignments.php','list'=>'/appeals/requests.php'];
+if($appealMode==='assign')require_permission('council.manage');
 $currentUser = auth_user();
 $currentUserId = (int)$currentUser['user_id'];
 $periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
@@ -58,6 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         require_csrf();
         $action = (string)($_POST['action'] ?? '');
+        $allowed=['manual'=>['start_grading','complete','download_template','download_template_csv','upload_preview','download_errors','confirm_import'],'import'=>['download_template','download_template_csv','upload_preview','download_errors','confirm_import'],'assign'=>['assign'],'list'=>[]];
+        if(!in_array($action,$allowed[$appealMode],true))throw new InvalidArgumentException('Thao tác không thuộc chức năng đang mở.');
         $appealId = (int)($_POST['appeal_id'] ?? 0);
 
         if ($action === 'assign') {
@@ -128,13 +135,13 @@ require_once __DIR__ . '/../includes/workflow_layout.php';
 $pageTitle = 'Quản lý phúc khảo';
 $activePage = 'appeals';
 
-workflow_layout_start('Quản lý phúc khảo','appeals');
+workflow_layout_start($appealTitles[$appealMode],'appeals');
 grading_filters($context);
 if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='simulation')echo '<div class="alert alert-warning">MÔ PHỎNG — Kết quả phúc khảo phục vụ dự án.</div>';
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1">Cập nhật kết quả phúc khảo</h1>
+    <h1 class="h3 fw-bold mb-1"><?=e($appealTitles[$appealMode])?></h1>
     <p class="text-muted mb-0">Theo dõi, phân công cán bộ và cập nhật điểm phúc khảo theo quy trình kiểm tra số phách.</p>
   </div>
 </div>
@@ -153,35 +160,7 @@ if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='si
   </div>
 <?php endif; ?>
 
-<!-- Bộ lọc kỳ & môn -->
-<div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
-  <div class="card-body p-4">
-    <form method="get" class="row g-3 align-items-end">
-      <div class="col-md-5">
-        <label class="form-label small fw-semibold text-secondary">Kỳ tuyển sinh *</label>
-        <input type="number" class="form-control" name="period_id" value="<?= e((string)$periodId) ?>" placeholder="Nhập ID kỳ tuyển sinh" required>
-      </div>
-      <div class="col-md-5">
-        <label class="form-label small fw-semibold text-secondary">Môn thi</label>
-        <select class="form-select" name="subject_id">
-          <option value="0">Tất cả môn thi</option>
-          <?php foreach ($subjects as $s): ?>
-            <option value="<?= $s['id'] ?>" <?= ($subjectId === (int)$s['id'] ? 'selected' : '') ?>>
-              <?= e($s['subject_code'] . ' - ' . $s['name'] . ' (' . $s['pending_count'] . ')') ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-      <div class="col-md-2">
-        <button type="submit" class="btn btn-primary w-100 fw-semibold">
-          Lọc đơn
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<?php if ($periodId > 0 && $subjectId > 0): ?>
+<?php if (in_array($appealMode,['manual','import'],true) && $periodId > 0 && $subjectId > 0): ?>
   <!-- Thao tác Import / Tải file mẫu -->
   <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
     <div class="card-header bg-white border-bottom py-3 px-4">
@@ -221,7 +200,7 @@ if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='si
   </div>
 <?php endif; ?>
 
-<?php if (is_array($previewState) && (int)($previewState['period_id'] ?? 0) === $periodId && (int)($previewState['subject_id'] ?? 0) === $subjectId && (int)($previewState['user_id'] ?? 0) === $currentUserId): ?>
+<?php if (in_array($appealMode,['manual','import'],true) && is_array($previewState) && (int)($previewState['period_id'] ?? 0) === $periodId && (int)($previewState['subject_id'] ?? 0) === $subjectId && (int)($previewState['user_id'] ?? 0) === $currentUserId): ?>
   <!-- Card Preview -->
   <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white border-start border-4 border-info">
     <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
@@ -299,8 +278,8 @@ if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='si
             <td>
               <?php if ($r['assigned_grader_name']): ?>
                 <span class="text-dark fw-semibold"><?= e($r['assigned_grader_name'] . ' (' . ($r['assigned_grader_username'] ?? '') . ')') ?></span>
-              <?php else: ?>
-                <form method="post" class="d-flex gap-1">
+              <?php elseif($appealMode==='assign' && auth_has_permission('council.manage')): ?>
+                <form method="post" class="d-flex flex-wrap gap-2">
                   <?= csrf_field() ?>
                   <input type="hidden" name="period_id" value="<?= $periodId ?>">
                   <input type="hidden" name="subject_id" value="<?= $subjectId ?>">
@@ -316,30 +295,30 @@ if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='si
                 </form>
               <?php endif; ?>
             </td>
-            <td><span class="badge bg-light text-secondary border rounded-pill"><?= e(appeal_status_label($r['status'])) ?></span></td>
+            <td><span class="badge bg-light text-secondary border rounded-pill"><?= e($r['status']==='pending' && !empty($r['assigned_grader_user_id'])?'Đã phân công · Chờ kết quả':appeal_status_label($r['status'])) ?></span></td>
             <td>
-              <?php if ($r['status'] === 'pending' && $r['assigned_grader_user_id']): ?>
-                <form method="post">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="period_id" value="<?= $periodId ?>">
-                  <input type="hidden" name="subject_id" value="<?= $subjectId ?>">
-                  <input type="hidden" name="appeal_id" value="<?= $r['id'] ?>">
-                  <input type="hidden" name="action" value="start_grading">
-                  <button class="btn btn-sm btn-outline-primary">Chuyển Đang chấm</button>
-                </form>
-              <?php elseif ($r['status'] === 'grading' && (int)$r['assigned_grader_user_id'] === $currentUserId): ?>
-                <form method="post" class="d-flex gap-1">
+              <?php if ($appealMode==='manual' && in_array($r['status'],['pending','grading'],true) && (int)$r['assigned_grader_user_id'] === $currentUserId): ?>
+                <form method="post" class="d-flex flex-wrap gap-2">
                   <?= csrf_field() ?>
                   <input type="hidden" name="period_id" value="<?= $periodId ?>">
                   <input type="hidden" name="subject_id" value="<?= $subjectId ?>">
                   <input type="hidden" name="appeal_id" value="<?= $r['id'] ?>">
                   <input type="hidden" name="action" value="complete">
-                  <input name="new_score" type="number" min="0" max="<?= e((string)$r['max_score']) ?>" step="0.01" value="<?= e((string)$r['original_score']) ?>" class="form-control form-control-sm" style="width: 80px;" required>
-                  <input name="reason" class="form-control form-control-sm" placeholder="Lý do" required style="width: 100px;">
-                  <button class="btn btn-sm btn-success py-0 px-2">Lưu</button>
+                  <?php $retry=$error!=='' && (int)($_POST['appeal_id'] ?? 0)===(int)$r['id']; ?>
+                  <label class="form-label">Điểm phúc khảo<input name="new_score" type="number" min="0" max="<?=e((string)$r['max_score'])?>" step="<?=period_configuration($pdo,$periodId)?'0.25':'0.01'?>" value="<?=e((string)($retry?($_POST['new_score'] ?? ''):''))?>" class="form-control form-control-sm" required></label>
+                  <label class="form-label w-100">Lý do / biên bản thay đổi<textarea name="reason" class="form-control form-control-sm" rows="2" required><?=e($retry?(string)($_POST['reason'] ?? ''):'')?></textarea></label>
+                  <button class="btn btn-sm btn-success" type="submit">Lưu điểm và lý do</button>
                 </form>
               <?php elseif ($r['status'] === 'completed'): ?>
                 <span class="badge bg-success bg-opacity-10 text-success rounded-pill">Điểm mới: <?= e((string)$r['new_score']) ?></span>
+              <?php elseif ($r['status'] === 'cancelled'): ?>
+                <span class="text-muted small">Đơn đã hủy</span>
+              <?php elseif (!empty($r['assigned_grader_user_id'])): ?>
+                <?php if((int)$r['assigned_grader_user_id']===$currentUserId):?>
+                  <a class="btn btn-sm btn-primary" href="<?=e(url('/appeals/update_result.php?period_id='.$periodId.'&subject_id='.$subjectId))?>">Nhập điểm và lý do</a>
+                <?php else:?>
+                  <span class="text-muted small">Chờ <?=e($r['assigned_grader_name'])?> nhập điểm và lý do bằng tài khoản <?=e($r['assigned_grader_username'] ?? '')?>.</span>
+                <?php endif;?>
               <?php else: ?>
                 <span class="text-muted small">Chờ phân công</span>
               <?php endif; ?>
@@ -356,4 +335,4 @@ if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='si
   </div>
 </div>
 <?php
-$pagePath='/appeals/update_result.php';require __DIR__.'/../includes/list_pagination.php';workflow_layout_end();
+$pagePath=$appealPaths[$appealMode];require __DIR__.'/../includes/list_pagination.php';workflow_layout_end();

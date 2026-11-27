@@ -49,9 +49,6 @@ admin_layout_start(
     <p class="text-muted mb-0">Quản lý các kỳ tuyển sinh, phân bổ chỉ tiêu và tiến trình xét tuyển vào lớp 10.</p>
   </div>
   <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-outline-primary fw-semibold" href="<?= e(url('/admission/calculate.php')) ?>">
-      <i class="fas fa-play me-1"></i> Chạy xét tuyển
-    </a>
     <a class="btn btn-primary fw-semibold" href="<?= e(url('/admission/create.php')) ?>">
       <i class="fas fa-plus me-1"></i> Tạo kỳ/kế hoạch mới
     </a>
@@ -186,7 +183,7 @@ admin_layout_start(
             </td>
             <td class="text-end">
               <div class="d-inline-flex gap-1.5 flex-wrap justify-content-end">
-                <a class="btn btn-sm btn-outline-secondary" href="<?=e(url('/admission/manage.php?id='.(int)$p['id']))?>">Cấu hình / trạng thái</a>
+                <a class="btn btn-sm btn-outline-secondary" href="<?=e(url('/admission/manage.php?id='.(int)$p['id']))?>">Thông tin kế hoạch</a>
                 <a class="btn btn-sm btn-outline-primary px-2.5 fw-semibold"
                    href="<?= e(url('/quotas/index.php?period_id=' . (int)$p['id'])) ?>"
                    title="Quản lý chỉ tiêu cho kỳ này">

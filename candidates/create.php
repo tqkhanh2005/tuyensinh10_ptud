@@ -10,9 +10,13 @@ require_permission('candidate.create');
 
 $errors = [];
 $data = $_POST;
+$middleSchools = middle_schools_active_list();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     [$data, $errors] = candidate_validate($_POST);
+    if ($data['middle_school_id'] > 0 && !in_array($data['middle_school_id'], array_map('intval', array_column($middleSchools, 'id')), true)) {
+        $errors['middle_school_id'] = 'Vui lòng chọn một trường THCS đang hoạt động trong danh sách.';
+    }
     if (!$errors && candidate_duplicate($data['national_id'])) {
         $errors['national_id'] = 'Thí sinh đã tồn tại trong hệ thống.';
     }
@@ -23,7 +27,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         } catch (Throwable $e) {
             error_log('Candidate create error: ' . $e->getMessage());
-            $errors['general'] = 'Không thể lưu dữ liệu, vui lòng kiểm tra lại thông tin.';
+            if ($e instanceof InvalidArgumentException) {
+                $errors['general'] = $e->getMessage();
+            } elseif (in_array($e->getMessage(), ['Thí sinh/Học sinh đã tồn tại trong hệ thống.', 'Tên tài khoản thí sinh đã tồn tại trong hệ thống.'], true)) {
+                $errors['national_id'] = $e->getMessage();
+            } else {
+                $errors['general'] = 'Không thể lưu dữ liệu. Vui lòng thử lại hoặc liên hệ quản trị để kiểm tra nhật ký lỗi.';
+            }
         }
     }
 }
@@ -75,8 +85,15 @@ admin_layout_start('Thêm thí sinh', 'candidates', ['Quản lý thí sinh' => u
                 <input class="form-control" id="gender" name="gender" value="<?= e($data['gender'] ?? '') ?>">
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold" for="middle_school_id">Mã trường THCS</label>
-                <input class="form-control" id="middle_school_id" type="number" name="middle_school_id" min="0" value="<?= e((string) ($data['middle_school_id'] ?? '')) ?>">
+                <label class="form-label fw-semibold" for="middle_school_id">Trường THCS</label>
+                <select class="form-select <?= isset($errors['middle_school_id']) ? 'is-invalid' : '' ?>" id="middle_school_id" name="middle_school_id">
+                  <option value="0">Chưa chọn trường</option>
+                  <?php foreach ($middleSchools as $school): ?>
+                    <option value="<?=(int)$school['id']?>" <?=(int)($data['middle_school_id'] ?? 0)===(int)$school['id']?'selected':''?>><?=e($school['school_code'].' — '.$school['name'])?></option>
+                  <?php endforeach; ?>
+                </select>
+                <?php if(isset($errors['middle_school_id'])):?><div class="invalid-feedback"><?=e($errors['middle_school_id'])?></div><?php endif;?>
+                <?php if(!$middleSchools):?><div class="form-text">Chưa có trường THCS đang hoạt động. Bạn có thể bổ sung trường tại Quản lý trường học.</div><?php endif;?>
               </div>
               <div class="col-md-6">
                 <label class="form-label fw-semibold" for="phone">Điện thoại</label>

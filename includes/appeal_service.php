@@ -16,11 +16,16 @@ function appeal_window(PDO $pdo, int $periodId): ?array
 function appeal_window_open(PDO $pdo, int $periodId): array
 {
     require_once __DIR__.'/admission_period_configuration.php';
+    appeal_require_published_scores($pdo, $periodId);
     if(period_configuration($pdo,$periodId)) {
         $q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=?');$q->execute([$periodId]);
         if($q->fetchColumn()!=='published') throw new RuntimeException('Kỳ tuyển sinh đã đóng hoặc chưa công bố.');
     }
     $window = appeal_window($pdo, $periodId);
+    if (ADMISSION_BYPASS_TIME_LIMITS) {
+        // Chỉ bỏ điều kiện thời hạn khi chạy thử; không ghi lịch giả vào CSDL.
+        return $window ?? ['admission_period_id'=>$periodId,'start_at'=>null,'end_at'=>null,'status'=>'open','fee_amount'=>null];
+    }
     if (!$window) {
         throw new RuntimeException('Chưa cấu hình thời hạn đăng ký phúc khảo.');
     }
@@ -28,7 +33,7 @@ function appeal_window_open(PDO $pdo, int $periodId): array
     $now = new DateTimeImmutable('now');
     $start = new DateTimeImmutable($window['start_at']);
     $end = new DateTimeImmutable($window['end_at']);
-    if ($window['status'] !== 'open' || $now < $start || $now > $end) {
+    if ($window['status'] !== 'open' || (!ADMISSION_BYPASS_TIME_LIMITS && ($now < $start || $now > $end))) {
         throw new RuntimeException('Đã hết thời hạn đăng ký phúc khảo.');
     }
     return $window;
@@ -41,8 +46,17 @@ function candidate_for_current_user(PDO $pdo, int $userId): ?array
     return $q->fetch() ?: null;
 }
 
+/** Publication is required even when the testing flag bypasses calendar limits. */
+function appeal_require_published_scores(PDO $pdo, int $periodId): void
+{
+    $q=$pdo->prepare('SELECT 1 FROM publication_events WHERE admission_period_id=? AND publication_type="exam_results" AND status="published"');
+    $q->execute([$periodId]);
+    if(!$q->fetchColumn())throw new RuntimeException('Điểm thi chưa được công bố. Chỉ đăng ký phúc khảo sau khi Sở GD&ĐT công bố điểm.');
+}
+
 function appeal_eligible_subjects(PDO $pdo, int $candidateId, int $periodId): array
 {
+    appeal_require_published_scores($pdo, $periodId);
     $q = $pdo->prepare(
         'SELECT s.id, s.subject_code, s.name, s.max_score,
                 p.id AS exam_paper_id, sc.total_score,
@@ -54,6 +68,7 @@ function appeal_eligible_subjects(PDO $pdo, int $candidateId, int $periodId): ar
          WHERE p.admission_period_id = :period
            AND p.candidate_id = :candidate
            AND p.attendance_status IN ("present", "present_penalty")
+           AND p.paper_status = "matched" AND sc.total_score IS NOT NULL
          ORDER BY s.name'
     );
     $q->execute(['period' => $periodId, 'candidate' => $candidateId]);
@@ -82,6 +97,7 @@ function create_appeal(PDO $pdo, int $candidateId, int $periodId, int $subjectId
                AND p.exam_subject_id = :subject
                AND s.id = :subject2
                AND p.attendance_status IN ("present", "present_penalty")
+               AND p.paper_status = "matched" AND sc.total_score IS NOT NULL
              FOR UPDATE'
         );
         $q->execute([
@@ -341,7 +357,7 @@ function validate_appeal_result(PDO $pdo, int $appealId, $newScore, string $reas
 
     if (!$appeal) return ['ok' => false, 'error' => 'Không tìm thấy đơn phúc khảo.'];
     if ($appeal['status'] === 'completed') return ['ok' => false, 'error' => 'Đơn đã có kết quả, không thể cập nhật lại.'];
-    if ($appeal['status'] !== 'grading') return ['ok' => false, 'error' => 'Đơn phúc khảo phải ở trạng thái Đang chấm.'];
+    if (!in_array($appeal['status'],['pending','grading'],true)) return ['ok' => false, 'error' => 'Đơn phúc khảo không còn cho phép cập nhật.'];
     if ($currentUserId !== null && (int)$appeal['assigned_user_id'] !== $currentUserId) return ['ok' => false, 'error' => 'Bạn chưa được phân công cho đơn phúc khảo này.'];
     if (empty($appeal['council_member_id'])) return ['ok' => false, 'error' => 'Chưa có phân công cán bộ chấm phúc khảo.'];
     if (empty($appeal['initial_grader_assignment_id'])) return ['ok' => false, 'error' => '[MISSING SPECIFICATION / DATA DEPENDENCY] Chưa xác định người chấm bài ban đầu.'];
@@ -469,7 +485,7 @@ function complete_appeal(PDO $pdo, int $appealId, float $newScore, string $reaso
         if (!$appeal) throw new RuntimeException('Không tìm thấy đơn phúc khảo.');
         $overlay=grading_appeal_guard($pdo,(int)$appeal['admission_period_id'],$graderUserId,(int)$appeal['council_member_id'],$newScore);
         if(!is_finite($newScore))throw new InvalidArgumentException('Điểm mới phải hữu hạn.');
-        if ($appeal['status'] !== 'grading') throw new RuntimeException('Đơn phúc khảo phải ở trạng thái Đang chấm.');
+        if (!in_array($appeal['status'],['pending','grading'],true)) throw new RuntimeException('Đơn phúc khảo không còn cho phép cập nhật.');
         if (empty($appeal['initial_grader_assignment_id'])) throw new RuntimeException('[MISSING SPECIFICATION / DATA DEPENDENCY] Chưa xác định người chấm bài ban đầu.');
         if ((int)$appeal['initial_grader_user_id'] === $graderUserId) throw new RuntimeException('Người chấm bài ban đầu không được chấm phúc khảo chính bài thi đó.');
         if ((int)$appeal['assigned_user_id'] !== $graderUserId) throw new RuntimeException('Bạn chưa được phân công cho đơn phúc khảo này.');
@@ -508,8 +524,8 @@ function complete_appeal(PDO $pdo, int $appealId, float $newScore, string $reaso
         );
         $ins->execute(['a' => $appealId, 'old' => $oldScore, 'new' => $newScore, 'u' => $graderUserId, 'reason' => $reason]);
 
-        $updAppeal = $pdo->prepare('UPDATE appeal_requests SET status = "completed", completed_at = CURRENT_TIMESTAMP WHERE id = :id AND status = "grading"');
-        $updAppeal->execute(['id' => $appealId]);
+        $updAppeal = $pdo->prepare('UPDATE appeal_requests SET status = "completed", completed_at = CURRENT_TIMESTAMP WHERE id = :id AND status = :previous_status');
+        $updAppeal->execute(['id' => $appealId, 'previous_status' => $appeal['status']]);
         if ($updAppeal->rowCount() !== 1) throw new RuntimeException('Đơn phúc khảo đã được xử lý bởi phiên khác.');
 
         if ($changed) {

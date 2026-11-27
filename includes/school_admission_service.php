@@ -312,7 +312,7 @@ function quota_edit_block_reason(PDO $pdo, int $periodId): string
         if ($subject['status'] === 'completed') return 'Kỳ thi đã diễn ra, không thể thay đổi chỉ tiêu.';
         if ($subject['exam_date'] !== null) {
             $start = new DateTimeImmutable($subject['exam_date'] . ' ' . ($subject['start_time'] ?: '00:00:00'), new DateTimeZone('Asia/Ho_Chi_Minh'));
-            if ($now >= $start) return 'Kỳ thi đã bắt đầu, không thể thay đổi chỉ tiêu.';
+            if (!ADMISSION_BYPASS_TIME_LIMITS && $now >= $start) return 'Kỳ thi đã bắt đầu, không thể thay đổi chỉ tiêu.';
         }
     }
     return '';

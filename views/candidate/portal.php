@@ -8,6 +8,7 @@
  * - Bảo mật: Escape toàn bộ output, không lộ SQL/Stack trace
  */
 declare(strict_types=1);
+require __DIR__.'/../../includes/candidate_portal_data.php';
 
 $pageTitle = 'Cổng thông tin Thí sinh - TUYỂN SINH LỚP 10';
 $activePage = 'candidate-portal';
@@ -18,6 +19,9 @@ require __DIR__ . '/../../includes/navbar.php';
 ?>
 
 <main class="container py-4 py-md-5" style="margin-top: 5rem;">
+  <?php if($portalError):?><div class="alert alert-warning" role="alert"><?=e($portalError)?></div><?php endif;?>
+  <?php if($portalConfig && $portalConfig['settings']['mode']==='simulation'):?><div class="alert alert-warning">MÔ PHỎNG — Thông tin của kỳ này không phải kết quả tuyển sinh chính thức.</div><?php endif;?>
+  <?php if($portalPeriods):?><form method="get" class="mb-3"><label class="form-label">Kỳ tuyển sinh<select class="form-select" name="period_id"><?php foreach($portalPeriods as $period):?><option value="<?=(int)$period['id']?>" <?=(int)$period['id']===$portalPeriodId?'selected':''?>><?=e($period['name'])?></option><?php endforeach;?></select></label> <button class="btn btn-outline-primary">Xem thông tin</button></form><?php endif;?>
 
   <!-- Breadcrumb & Welcome Banner -->
   <nav aria-label="breadcrumb" class="mb-3">
@@ -91,6 +95,8 @@ require __DIR__ . '/../../includes/navbar.php';
               <span class="badge bg-info text-white px-2.5 py-1 rounded-pill fw-bold">
                 <i class="fas fa-school me-1"></i>Đã nhập học
               </span>
+            <?php elseif ($admStatus === 'not_admitted'): ?>
+              <span class="badge bg-secondary">Không trúng tuyển</span>
             <?php else: ?>
               <span class="badge bg-light text-secondary border px-2.5 py-1 rounded-pill">
                 Chưa xét tuyển
@@ -111,7 +117,7 @@ require __DIR__ . '/../../includes/navbar.php';
   <!-- Quick Actions Grid -->
   <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-      <a href="<?= e(url('/aspirations/index.php')) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
+      <a href="<?= e(url('/aspirations/index.php?period_id='.$portalPeriodId)) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
         <div class="d-flex align-items-center gap-3">
           <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
             <i class="fas fa-list-ol fs-5"></i>
@@ -125,7 +131,7 @@ require __DIR__ . '/../../includes/navbar.php';
     </div>
 
     <div class="col-6 col-md-3">
-      <a href="<?= e(url('/exam/card.php')) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
+      <a href="<?= e(url('/exam/card.php?period_id='.$portalPeriodId)) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
         <div class="d-flex align-items-center gap-3">
           <div class="rounded-3 bg-success bg-opacity-10 text-success p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
             <i class="fas fa-id-card fs-5"></i>
@@ -139,7 +145,7 @@ require __DIR__ . '/../../includes/navbar.php';
     </div>
 
     <div class="col-6 col-md-3">
-      <a href="<?= e(url('/admission/results.php')) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
+      <a href="<?= e(url('/admission/results.php?period_id='.$portalPeriodId)) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
         <div class="d-flex align-items-center gap-3">
           <div class="rounded-3 bg-warning bg-opacity-10 text-warning p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
             <i class="fas fa-award fs-5"></i>
@@ -229,7 +235,7 @@ require __DIR__ . '/../../includes/navbar.php';
           <h5 class="mb-0 fw-bold text-dark fs-6">
             <i class="fas fa-ticket-alt text-success me-2"></i>Thông tin Dự thi
           </h5>
-          <a href="<?= e(url('/exam/card.php')) ?>" class="btn btn-outline-success btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+          <a href="<?= e(url('/exam/card.php?period_id='.$portalPeriodId)) ?>" class="btn btn-outline-success btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
             <i class="fas fa-print me-1"></i>Xem thẻ
           </a>
         </div>
@@ -273,7 +279,7 @@ require __DIR__ . '/../../includes/navbar.php';
           <h5 class="mb-0 fw-bold text-dark fs-6">
             <i class="fas fa-list-check text-primary me-2"></i>Nguyện vọng đã đăng ký
           </h5>
-          <a href="<?= e(url('/aspirations/index.php')) ?>" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+          <a href="<?= e(url('/aspirations/index.php?period_id='.$portalPeriodId)) ?>" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
             <i class="fas fa-cog me-1"></i>Quản lý NV
           </a>
         </div>
@@ -310,7 +316,7 @@ require __DIR__ . '/../../includes/navbar.php';
               <i class="fas fa-clipboard-list fa-2x text-slate-300 mb-2 d-block"></i>
               Bạn chưa đăng ký nguyện vọng xét tuyển nào.
               <div class="mt-2">
-                <a href="<?= e(url('/aspirations/index.php')) ?>" class="btn btn-primary btn-sm rounded-pill px-3">
+                <a href="<?= e(url('/aspirations/index.php?period_id='.$portalPeriodId)) ?>" class="btn btn-primary btn-sm rounded-pill px-3">
                   Đăng ký nguyện vọng ngay
                 </a>
               </div>
@@ -326,10 +332,10 @@ require __DIR__ . '/../../includes/navbar.php';
             <i class="fas fa-graduation-cap text-warning me-2"></i>Điểm thi & Kết quả xét tuyển
           </h5>
           <div class="d-flex gap-2">
-            <a href="<?= e(url('/results/exam.php')) ?>" class="btn btn-outline-secondary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+            <a href="<?= e(url('/results/exam.php?period_id='.$portalPeriodId)) ?>" class="btn btn-outline-secondary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
               Xem điểm thi
             </a>
-            <a href="<?= e(url('/admission/results.php')) ?>" class="btn btn-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+            <a href="<?= e(url('/admission/results.php?period_id='.$portalPeriodId)) ?>" class="btn btn-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
               Xem kết quả
             </a>
           </div>
@@ -388,7 +394,7 @@ require __DIR__ . '/../../includes/navbar.php';
                   <div class="fw-bold text-success small"><i class="fas fa-award me-1"></i>Chúc mừng! Bạn đã trúng tuyển nguyện vọng.</div>
                   <div class="text-muted small">Vui lòng hoàn tất xác nhận nhập học trực tuyến theo quy định.</div>
                 </div>
-                <a href="<?= e(url('/enrollment/confirm.php')) ?>" class="btn btn-success btn-sm rounded-pill px-3 fw-bold">
+                <a href="<?= e(url('/enrollment/confirm.php?period_id='.$portalPeriodId)) ?>" class="btn btn-success btn-sm rounded-pill px-3 fw-bold">
                   Xác nhận nhập học ngay
                 </a>
               </div>
@@ -408,14 +414,14 @@ require __DIR__ . '/../../includes/navbar.php';
                 <tbody>
                   <tr class="fw-bold font-monospace text-primary fs-6">
                     <?php foreach ($examScores as $sc): ?>
-                      <td><?= is_numeric($sc['total_score']) ? number_format((float)$sc['total_score'], 2) : e((string)$sc['total_score']) ?></td>
+                      <td><?= ($sc['attendance_status'] ?? '')==='absent'?'Vắng thi':(is_numeric($sc['total_score']) ? number_format((float)$sc['total_score'], 2) : 'Chưa có điểm') ?></td>
                     <?php endforeach; ?>
                   </tr>
                 </tbody>
               </table>
             </div>
             <div class="text-end mt-2">
-              <a href="<?= e(url('/appeals/register.php')) ?>" class="text-muted small text-decoration-none hover:text-primary">
+              <a href="<?= e(url('/appeals/register.php?period_id='.$portalPeriodId)) ?>" class="text-muted small text-decoration-none hover:text-primary">
                 <i class="fas fa-file-signature me-1"></i>Đăng ký phúc khảo môn thi
               </a>
             </div>

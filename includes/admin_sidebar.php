@@ -12,6 +12,7 @@ $roleLabel = auth_has_role('so_gdtd') ? 'Cán bộ Sở GD&ĐT' : (auth_has_role
 $roleCode = auth_has_role('so_gdtd') ? 'Sở GD&ĐT' : (auth_has_role('admin') ? 'Admin' : 'Quản trị');
 $reqUri = (string)($_SERVER['REQUEST_URI'] ?? '');
 
+require_once __DIR__.'/admin_use_cases.php';
 $menuGroups = [
     [
         'title' => 'TỔNG QUAN',
@@ -57,65 +58,7 @@ $menuGroups = [
             ],
         ],
     ],
-    [
-        'title' => 'KỲ THI',
-        'items' => [
-            [
-                'id' => 'councils',
-                'title' => 'Quản lý kỳ thi',
-                'url' => url('/councils/index.php'),
-                'permission' => 'council.manage',
-                'active' => ($activePage === 'councils' || strpos($reqUri, '/councils') !== false || strpos($reqUri, '/exam/rooms') !== false || strpos($reqUri, '/exam/sites') !== false || strpos($reqUri, '/exam/allocate') !== false || strpos($reqUri, '/exam/organization') !== false || strpos($reqUri, '/exam/invigilators') !== false),
-            ],
-            [
-                'id' => 'scores',
-                'title' => 'Nhập điểm',
-                'url' => url('/exam/grading.php'),
-                'permission' => 'score.enter',
-                'active' => ($activePage === 'scores' || strpos($reqUri, '/exam/scores') !== false || strpos($reqUri, '/exam/grading') !== false || strpos($reqUri, '/exam/papers') !== false),
-            ],
-            [
-                'id' => 'appeals',
-                'title' => 'Phúc khảo',
-                'url' => url('/appeals/update_result.php'),
-                'permission' => 'appeal.manage',
-                'active' => ($activePage === 'appeals' || strpos($reqUri, '/appeals') !== false),
-            ],
-        ],
-    ],
-    [
-        'title' => 'TUYỂN SINH',
-        'items' => [
-            [
-                'id' => 'admission',
-                'title' => 'Xét tuyển',
-                'url' => url('/admission/index.php'),
-                'permission' => 'admission.manage',
-                'active' => ($activePage === 'admission' || $activePage === 'quotas' || (strpos($reqUri, '/admission') !== false && strpos($reqUri, '/admission/results') === false) || strpos($reqUri, '/quotas') !== false),
-            ],
-            [
-                'id' => 'admitted',
-                'title' => 'Theo dõi nhập học',
-                'url' => url('/admitted/index.php'),
-                'permission' => 'admitted.view',
-                'active' => ($activePage === 'admitted' || strpos($reqUri, '/admitted') !== false),
-            ],
-            [
-                'id' => 'statistics',
-                'title' => 'Thống kê - báo cáo',
-                'url' => url('/statistics/index.php'),
-                'permission' => 'statistics.view',
-                'active' => ($activePage === 'statistics' || strpos($reqUri, '/statistics') !== false),
-            ],
-            [
-                'id' => 'audit',
-                'title' => 'Nhật ký kỳ tuyển sinh',
-                'url' => url('/admin/audit.php'),
-                'permission' => 'admission.manage',
-                'active' => ($activePage === 'audit'),
-            ],
-        ],
-    ],
+    ...admin_use_case_groups(),
     [
         'title' => 'CÀI ĐẶT',
         'items' => [
@@ -186,6 +129,14 @@ $menuGroups = [
           <?php endif; ?>
         </div>
         <?php foreach ($visibleItems as $item): ?>
+          <?php if(isset($item['children'])):?>
+          <details class="sidebar-use-case mb-1" <?=$item['active']?'open':''?>>
+            <summary class="sidebar-nav-link rounded-3 px-3 py-2 fw-semibold"><?=e($item['title'])?></summary>
+            <div class="d-flex flex-column gap-1 ps-3 py-1"><?php foreach($item['children'] as $child):?>
+              <a href="<?=e($child['url'])?>" class="sidebar-nav-link rounded-3 px-3 py-2 <?=$child['active']?'active':''?>" <?=$child['active']?'aria-current="page"':''?>><?=e($child['title'])?></a>
+            <?php endforeach;?></div>
+          </details>
+          <?php continue;endif;?>
           <a href="<?= e($item['url']) ?>" 
              <?= !empty($item['target']) ? 'target="' . e($item['target']) . '"' : '' ?>
              class="sidebar-nav-link <?= $item['active'] ? 'active' : '' ?>">

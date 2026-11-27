@@ -31,8 +31,8 @@ function exam_schedule_save(PDO $pdo,int $period,array $input,int $actor): int {
     try {
         exam_organization_editable($pdo,$period);
         $cfg=period_configuration($pdo,$period);
-        if($cfg && !empty($cfg['settings']['adjustment_end']) && $begin<=$cfg['settings']['adjustment_end'])throw new InvalidArgumentException('Lịch thi phải sau thời hạn điều chỉnh nguyện vọng.');
-        if($cfg && !empty($cfg['settings']['appeal_start']) && $end->format('Y-m-d H:i:s')>=$cfg['settings']['appeal_start'])throw new InvalidArgumentException('Lịch thi phải kết thúc trước giai đoạn phúc khảo.');
+        if(!ADMISSION_BYPASS_TIME_LIMITS && $cfg && !empty($cfg['settings']['adjustment_end']) && $begin<=$cfg['settings']['adjustment_end'])throw new InvalidArgumentException('Lịch thi phải sau thời hạn điều chỉnh nguyện vọng.');
+        if(!ADMISSION_BYPASS_TIME_LIMITS && $cfg && !empty($cfg['settings']['appeal_start']) && $end->format('Y-m-d H:i:s')>=$cfg['settings']['appeal_start'])throw new InvalidArgumentException('Lịch thi phải kết thúc trước giai đoạn phúc khảo.');
         $q=$pdo->prepare('SELECT id FROM admission_periods WHERE id=?');$q->execute([$period]);if(!$q->fetchColumn())throw new InvalidArgumentException('Kỳ không tồn tại.');
         $q=$pdo->prepare('SELECT id FROM exam_subjects WHERE admission_period_id=? AND subject_code=? FOR UPDATE');$q->execute([$period,$code]);$id=(int)$q->fetchColumn();
         $q=$pdo->prepare('SELECT 1 FROM exam_subjects WHERE admission_period_id=? AND id<>? AND exam_date=? AND start_time<? AND end_time>? LIMIT 1');
@@ -90,16 +90,16 @@ function exam_organization_readiness(PDO $pdo,int $period): array {
         $start=$subject['exam_date'].' '.$subject['start_time'];$end=$subject['exam_date'].' '.$subject['end_time'];
         if($end<=$start || ($last!==null && $start<$last))$errors[]='Lịch các môn bị trùng hoặc không hợp lệ.';$last=$end;
     }
-    $occupied=$pdo->prepare('SELECT r.id,r.capacity,s.id site_id,s.address,s.capacity site_capacity,COUNT(ra.id) used FROM room_assignments ra JOIN exam_rooms r ON r.id=ra.exam_room_id JOIN exam_sites s ON s.id=ra.exam_site_id WHERE ra.admission_period_id=? GROUP BY r.id,r.capacity,s.id,s.address,s.capacity');$occupied->execute($p);$occupied=$occupied->fetchAll();$siteUsed=[];
+    $occupied=$pdo->prepare('SELECT r.id,r.name room_name,r.capacity,s.id site_id,s.name site_name,s.address,s.capacity site_capacity,COUNT(ra.id) used FROM room_assignments ra JOIN exam_rooms r ON r.id=ra.exam_room_id JOIN exam_sites s ON s.id=ra.exam_site_id WHERE ra.admission_period_id=? GROUP BY r.id,r.name,r.capacity,s.id,s.name,s.address,s.capacity');$occupied->execute($p);$occupied=$occupied->fetchAll();$siteUsed=[];
     foreach($occupied as $room){
         $siteUsed[$room['site_id']]=($siteUsed[$room['site_id']] ?? 0)+(int)$room['used'];
         if($room['used']>$room['capacity'])$errors[]='Có phòng vượt sức chứa.';
         if(!trim((string)$room['address']))$errors[]='Điểm thi thiếu địa chỉ.';
         foreach($schedule as $subject){
-            $q=$pdo->prepare('SELECT a.staff_id FROM exam_invigilator_assignments a JOIN staff st ON st.id=a.staff_id AND st.active=1 WHERE a.exam_room_id=? AND a.exam_subject_id=? AND a.status="assigned"');$q->execute([$room['id'],$subject['id']]);$staffIds=$q->fetchAll(PDO::FETCH_COLUMN);
+            $q=$pdo->prepare('SELECT a.staff_id,st.full_name FROM exam_invigilator_assignments a JOIN staff st ON st.id=a.staff_id AND st.active=1 WHERE a.exam_room_id=? AND a.exam_subject_id=? AND a.status="assigned"');$q->execute([$room['id'],$subject['id']]);$assignedStaff=$q->fetchAll();$staffIds=array_column($assignedStaff,'staff_id');
             if(count(array_unique($staffIds))!==2)$errors[]='Mỗi phòng/môn cần hai giám thị đang hoạt động.';
-            foreach($staffIds as $staffId){
-                $q=$pdo->prepare('SELECT 1 FROM council_members cm JOIN councils c ON c.id=cm.council_id WHERE cm.staff_id=? AND c.admission_period_id=? AND c.exam_site_id=? AND c.council_type="invigilation" AND c.status="established" LIMIT 1');$q->execute([$staffId,$period,$room['site_id']]);if(!$q->fetchColumn())$errors[]='Giám thị phải thuộc hội đồng coi thi của điểm thi phụ trách.';
+            foreach($assignedStaff as $assigned){$staffId=(int)$assigned['staff_id'];
+                $q=$pdo->prepare('SELECT 1 FROM council_members cm JOIN councils c ON c.id=cm.council_id WHERE cm.staff_id=? AND c.admission_period_id=? AND c.exam_site_id=? AND c.council_type="invigilation" AND c.status="established" LIMIT 1');$q->execute([$staffId,$period,$room['site_id']]);if(!$q->fetchColumn())$errors[]='Giám thị '.$assigned['full_name'].' (#'.$staffId.') tại '.$room['site_name'].' / '.$room['room_name'].' / '.$subject['name'].' chưa thuộc hội đồng coi thi đã thành lập của điểm này trong kỳ. Kiểm tra thành viên hội đồng hoặc thay giám thị phù hợp.';
             }
         }
     }
@@ -108,24 +108,24 @@ function exam_organization_readiness(PDO $pdo,int $period): array {
     if($cfg){$q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=?');$q->execute($p);if($q->fetchColumn()!=='published')$errors[]='Kỳ tuyển sinh phải được công bố trước khi phát hành phiếu.';
         foreach($schedule as $subject)if($subject['exam_date'] && $subject['start_time'] && $subject['end_time']){
             $begin=$subject['exam_date'].' '.$subject['start_time'];$end=$subject['exam_date'].' '.$subject['end_time'];
-            if($begin<=date('Y-m-d H:i:s'))$errors[]='Cần phát hành phiếu trước khi bắt đầu thi.';
-            if(!empty($cfg['settings']['adjustment_end']) && $begin<=$cfg['settings']['adjustment_end'])$errors[]='Lịch thi phải sau thời hạn điều chỉnh nguyện vọng.';
-            if(!empty($cfg['settings']['appeal_start']) && $end>=$cfg['settings']['appeal_start'])$errors[]='Lịch thi phải trước giai đoạn phúc khảo.';
+            if(!ADMISSION_BYPASS_TIME_LIMITS && $begin<=date('Y-m-d H:i:s'))$errors[]='Cần phát hành phiếu trước khi bắt đầu thi.';
+            if(!ADMISSION_BYPASS_TIME_LIMITS && !empty($cfg['settings']['adjustment_end']) && $begin<=$cfg['settings']['adjustment_end'])$errors[]='Lịch thi phải sau thời hạn điều chỉnh nguyện vọng.';
+            if(!ADMISSION_BYPASS_TIME_LIMITS && !empty($cfg['settings']['appeal_start']) && $end>=$cfg['settings']['appeal_start'])$errors[]='Lịch thi phải trước giai đoạn phúc khảo.';
         }
-        if(empty($cfg['settings']['adjustment_end']) || new DateTimeImmutable($cfg['settings']['adjustment_end'])>=new DateTimeImmutable('now'))$errors[]='Chưa kết thúc thời hạn điều chỉnh nguyện vọng.';}
+        if(!ADMISSION_BYPASS_TIME_LIMITS && (empty($cfg['settings']['adjustment_end']) || new DateTimeImmutable($cfg['settings']['adjustment_end'])>=new DateTimeImmutable('now')))$errors[]='Chưa kết thúc thời hạn điều chỉnh nguyện vọng.';}
     return compact('eligible','sites','rooms','allocated','seated','numbered','schedule')+['errors'=>array_values(array_unique($errors))];
 }
 function exam_cards_release(PDO $pdo,int $period,int $actor): void {
     $pdo->beginTransaction();try{
         exam_organization_editable($pdo,$period);$ready=exam_organization_readiness($pdo,$period);
-        if($ready['errors'])throw new RuntimeException(implode(' ',$ready['errors']));
-        $pdo->prepare('UPDATE exam_organization_states SET released_at=NOW(),released_by=? WHERE admission_period_id=?')->execute([$actor,$period]);
+        if(!ADMISSION_BYPASS_CARD_RELEASE_CHECKS && $ready['errors'])throw new RuntimeException(implode(' ',$ready['errors']));
+        $pdo->prepare('INSERT INTO exam_organization_states(admission_period_id,released_at,released_by) VALUES(?,NOW(),?) ON DUPLICATE KEY UPDATE released_at=NOW(),released_by=VALUES(released_by)')->execute([$period,$actor]);
         if(period_configuration($pdo,$period))period_event($pdo,$period,$actor,'exam_released',['students'=>$ready['eligible']]);
         $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 function exam_roster(PDO $pdo,int $period): array {
-    $q=$pdo->prepare('SELECT c.id,c.full_name,c.date_of_birth,s.name exam_site_name,s.address exam_site_address,r.name exam_room_name,n.exam_number FROM room_assignments ra JOIN candidates c ON c.id=ra.candidate_id JOIN exam_sites s ON s.id=ra.exam_site_id JOIN exam_rooms r ON r.id=ra.exam_room_id LEFT JOIN exam_candidate_numbers n ON n.admission_period_id=ra.admission_period_id AND n.candidate_id=c.id WHERE ra.admission_period_id=? ORDER BY s.site_code,r.room_code,n.sequence_no,c.id');$q->execute([$period]);return $q->fetchAll();
+    $q=$pdo->prepare('SELECT c.id,c.candidate_code,c.full_name,c.date_of_birth,r.id exam_room_id,s.name exam_site_name,s.address exam_site_address,r.name exam_room_name,n.exam_number FROM room_assignments ra JOIN candidates c ON c.id=ra.candidate_id JOIN exam_sites s ON s.id=ra.exam_site_id JOIN exam_rooms r ON r.id=ra.exam_room_id LEFT JOIN exam_candidate_numbers n ON n.admission_period_id=ra.admission_period_id AND n.candidate_id=c.id WHERE ra.admission_period_id=? ORDER BY s.site_code,r.room_code,n.sequence_no,c.id');$q->execute([$period]);return $q->fetchAll();
 }
 function exam_organized_card(PDO $pdo,int $user,int $period): ?array {
     $state=exam_organization_state($pdo,$period);if(empty($state['released_at']))return null;

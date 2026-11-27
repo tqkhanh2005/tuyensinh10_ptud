@@ -7,6 +7,14 @@ require_permission('invigilation.assign');
 $pdo=db();
 $roomId=(int)($_GET['room_id']??$_POST['room_id']??0);
 $subjectId=(int)($_GET['subject_id']??$_POST['subject_id']??0);
+$q=$pdo->prepare('SELECT r.name AS room_name,s.name AS site_name,s.admission_period_id FROM exam_rooms r JOIN exam_sites s ON s.id=r.exam_site_id WHERE r.id=?');
+$q->execute([$roomId]);$roomContext=$q->fetch();
+$periodId=$roomContext?(int)$roomContext['admission_period_id']:0;
+$subjects=[];
+if($roomContext){
+    $q=$pdo->prepare('SELECT id,name FROM exam_subjects WHERE admission_period_id=? ORDER BY exam_date,start_time,id');
+    $q->execute([$periodId]);$subjects=$q->fetchAll();
+}
 $error='';$message='';
 if($_SERVER['REQUEST_METHOD']==='POST'){
     require_csrf();
@@ -24,11 +32,24 @@ if($roomId>0&&$subjectId>0){
 ?>
 <?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Phân công coi thi', 'exam'); ?>
 <h1>Phân công cán bộ coi thi</h1>
+<p><a class="btn btn-outline-secondary" href="<?=e(url('/exam/organization_invigilators.php'.($periodId?'?period_id='.$periodId:'')))?>">Quay lại danh sách điểm thi / phòng thi</a></p>
+<?php if($roomContext):?>
+<p><strong><?=e($roomContext['site_name'])?></strong> — <?=e($roomContext['room_name'])?></p>
+<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+<input type="hidden" name="room_id" value="<?=$roomId?>">
+<label class="form-label">Môn thi<select class="form-select" name="subject_id" required><option value="">-- Chọn môn --</option><?php foreach($subjects as $subject):?><option value="<?=(int)$subject['id']?>" <?=(int)$subject['id']===$subjectId?'selected':''?>><?=e($subject['name'])?></option><?php endforeach;?></select></label>
+<button class="btn btn-outline-primary" type="submit">Xem / phân công môn</button>
+</form>
+<p class="text-muted">Lưu phân công môn hiện tại trước khi chuyển môn. Có thể phân công cùng giáo viên cho nhiều môn nếu không trùng lịch.</p>
+<?php endif;?>
 <?php if($message):?><p><?=e($message)?></p><?php endif;?><?php if($error):?><p><?=e($error)?></p><?php endif;?>
+<?php if($roomContext && in_array($subjectId,array_map('intval',array_column($subjects,'id')),true)):?>
 <form method="post"><?=csrf_field()?><input type="hidden" name="room_id" value="<?=$roomId?>"><input type="hidden" name="subject_id" value="<?=$subjectId?>">
 <label>Giám thị 1 <select name="staff1" required><option value="">-- Chọn --</option><?php foreach($staff as $s): if((int)$s['active']!==1)continue;?><option value="<?=$s['id']?>"><?=e($s['full_name'])?></option><?php endforeach;?></select></label>
 <label>Giám thị 2 <select name="staff2" required><option value="">-- Chọn --</option><?php foreach($staff as $s): if((int)$s['active']!==1)continue;?><option value="<?=$s['id']?>"><?=e($s['full_name'])?></option><?php endforeach;?></select></label><button type="submit">Lưu phân công</button></form>
 <h2>Phân công hiện tại</h2>
 <table border="1"><tr><th>Vị trí</th><th>Cán bộ</th><th>Trạng thái</th><th>Thay thế</th></tr>
 <?php foreach($assignments as $a):?><tr><td><?=e($a['position'])?></td><td><?=e($a['full_name'])?></td><td><?=e($a['status'])?></td><td><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="replace"><input type="hidden" name="assignment_id" value="<?=$a['id']?>"><input type="hidden" name="room_id" value="<?=$roomId?>"><input type="hidden" name="subject_id" value="<?=$subjectId?>"><select name="replacement_staff_id" required><?php foreach($staff as $s): if((int)$s['active']!==1 && (int)$s['id']!==(int)$a['staff_id'])continue; if((int)$s['id']===(int)$a['staff_id'])continue;?><option value="<?=$s['id']?>"><?=e($s['full_name'])?></option><?php endforeach;?></select><button type="submit">Thay thế</button></form></td></tr><?php endforeach;?>
-<?php if(!$assignments):?><tr><td colspan="4">Chưa có phân công.</td></tr><?php endif;?></table><?php workflow_layout_end(); ?>
+<?php if(!$assignments):?><tr><td colspan="4">Chưa có phân công.</td></tr><?php endif;?></table>
+<?php else:?><p class="alert alert-warning">Chọn phòng thi và môn thi hợp lệ để phân công.</p><?php endif;?>
+<?php workflow_layout_end(); ?>

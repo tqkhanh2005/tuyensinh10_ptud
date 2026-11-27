@@ -145,6 +145,11 @@ function admin_layout_start(string $pageTitle = 'Quản trị hệ thống', str
       font-weight: 600 !important;
       border-left: 3px solid #1d4ed8;
     }
+    .sidebar-use-case summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: .5rem; }
+    .sidebar-use-case summary::-webkit-details-marker { display: none; }
+    .sidebar-use-case summary::after { content: '▾'; margin-left: auto; transition: transform .15s; }
+    .sidebar-use-case[open] summary::after { transform: rotate(180deg); }
+    .sidebar-use-case summary:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
     .sidebar-avatar {
       width: 36px;
       height: 36px;

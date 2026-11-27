@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/quota_workflow_service.php';
 require_once __DIR__ . '/../includes/admin_layout.php';
 require_permission('admission.manage');
 $pdo = db();
-$periodId = (int)($_GET['period_id'] ?? 0);
+$periodId = (int)($_GET['period_id'] ?? $pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());
 $period = admission_period_find($pdo, $periodId);
 if (!$period) {
     http_response_code(404);

@@ -35,15 +35,5 @@
         <p class="tw-text-on-surface-variant">Tra cứu kết quả, xác nhận nhập học trực tuyến; nếu có đợt bổ sung thì tiếp tục cập nhật NV3, NV4.</p>
       </div>
     </div>
-    <div class="tw-mt-16 tw-flex tw-flex-col md:tw-flex-row tw-items-center tw-justify-center tw-gap-4">
-      <a href="<?= url('/auth/login.php') ?>" class="tw-w-full md:tw-w-auto tw-bg-surface-container-low tw-border tw-border-outline-variant/30 tw-px-10 tw-py-4 tw-rounded-2xl tw-font-bold tw-flex tw-items-center tw-justify-center tw-gap-3 hover:tw-bg-surface-container tw-transition-colors tw-no-underline">
-        <span class="material-symbols-outlined tw-text-primary">login</span>
-        Đăng nhập để quản lý hồ sơ
-      </a>
-      <a href="<?= url('/ket-qua.php') ?>" class="tw-w-full md:tw-w-auto tw-bg-surface-container-low tw-border tw-border-outline-variant/30 tw-px-10 tw-py-4 tw-rounded-2xl tw-font-bold tw-flex tw-items-center tw-justify-center tw-gap-3 hover:tw-bg-surface-container tw-transition-colors tw-no-underline">
-        <span class="material-symbols-outlined tw-text-primary">search</span>
-        Tra cứu kết quả
-      </a>
-    </div>
   </div>
 </section>

@@ -868,7 +868,7 @@ function aspiration_save(
 
         $now = new DateTimeImmutable('now');
 
-        if (!$configuration &&
+        if (!ADMISSION_BYPASS_TIME_LIMITS && !$configuration &&
             $period['registration_start'] !== null
             && $now < new DateTimeImmutable(
                 $period['registration_start']
@@ -879,7 +879,7 @@ function aspiration_save(
             );
         }
 
-        if (!$configuration &&
+        if (!ADMISSION_BYPASS_TIME_LIMITS && !$configuration &&
             $period['registration_end'] !== null
             && $now > new DateTimeImmutable(
                 $period['registration_end']

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/auth.php';
+require_once __DIR__.'/testing.php';
 require_once __DIR__.'/exam_grading_service.php';
 
 function selection_json(array $value): string {return json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);}
@@ -11,7 +12,7 @@ function selection_lock(PDO $pdo,int $period): array {
     if(!$status || !$cfg)throw new RuntimeException('Kỳ chưa có cấu hình theo năm.');
     $q=$pdo->prepare('SELECT 1 FROM publication_events WHERE admission_period_id=? AND publication_type="admission_results" AND status="published"');$q->execute([$period]);if($q->fetchColumn())throw new RuntimeException('Kết quả tuyển sinh đã được công bố và khóa.');
     if($status!=='published')throw new RuntimeException('Kỳ chưa công bố hoặc đã đóng.');
-    if($cfg['settings']['mode']!=='simulation')throw new RuntimeException('Bộ máy xét tuyển hiện tại chỉ dùng mô phỏng; kỳ chính thức cần nghiệm thu riêng.');
+    if(!in_array($cfg['settings']['mode'],['simulation','official'],true))throw new RuntimeException('Chế độ kỳ tuyển sinh không hợp lệ.');
     if(!selection_schema($pdo))throw new RuntimeException('Chưa cập nhật cấu trúc xét tuyển.');
     return $cfg;
 }
@@ -43,18 +44,25 @@ function selection_input_hash(array $input): string {return hash('sha256',select
 function selection_prerequisites(PDO $pdo,int $period): array {
     $errors=[];$q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=?');$q->execute([$period]);if($q->fetchColumn()!=='published')$errors[]='Kỳ chưa công bố hoặc đã đóng.';
     $cfg=period_configuration($pdo,$period);if(!$cfg)return ['Kỳ chưa có cấu hình theo năm.'];
-    if($cfg['settings']['mode']!=='simulation')$errors[]='Bộ máy xét tuyển hiện tại chỉ dùng mô phỏng; cần nghiệm thu riêng cho kỳ chính thức.';
-    if($cfg['settings']['academic_year']!==admission_policy()['academic_year'])$errors[]='Chưa có quy tắc cho năm học này.';
+    $policy=admission_policy();
+    if($cfg['settings']['academic_year']!==$policy['academic_year'])$errors[]='Chưa có quy tắc cho năm học này.';
+    if($cfg['settings']['mode']==='official'){
+        if(($cfg['settings']['policy_id'] ?? null)!==$policy['id'])$errors[]='Kỳ chính thức chưa dùng đúng bộ quy tắc tuyển sinh đã cấu hình.';
+        foreach(['source_url'=>'kế hoạch','schedule_source_url'=>'lịch đăng ký','quota_source_url'=>'chỉ tiêu','appeal_source_url'=>'phúc khảo','enrollment_source_url'=>'nhập học'] as $field=>$label){
+            $source=(string)($cfg['settings'][$field] ?? '');
+            if(!filter_var($source,FILTER_VALIDATE_URL) || parse_url($source,PHP_URL_SCHEME)!=='https')$errors[]='Thiếu nguồn HTTPS hợp lệ: '.$label.'.';
+        }
+        if(!ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS && empty($cfg['settings']['reviewed']))$errors[]='Chưa xác nhận đối chiếu văn bản và chỉ tiêu chính thức.';
+    }
     if(!selection_schema($pdo))return [...$errors,'Chưa cập nhật cấu trúc xét tuyển.'];
     if(!grading_state($pdo,$period))$errors[]='Chưa rà soát và khóa điểm thi.';
     $q=$pdo->prepare('SELECT 1 FROM publication_events WHERE admission_period_id=? AND publication_type="exam_results" AND status="published"');$q->execute([$period]);if(!$q->fetchColumn())$errors[]='Chưa công bố điểm thi.';
-    if(empty($cfg['settings']['appeal_end']) || $cfg['settings']['appeal_end']>=date('Y-m-d H:i:s'))$errors[]='Chưa kết thúc thời hạn phúc khảo.';
-    $q=$pdo->prepare('SELECT COUNT(*) FROM appeal_requests WHERE admission_period_id=? AND status IN ("pending","grading")');$q->execute([$period]);if($q->fetchColumn())$errors[]='Vẫn còn yêu cầu phúc khảo chưa có kết quả.';
+    if(!ADMISSION_BYPASS_TIME_LIMITS && (empty($cfg['settings']['appeal_end']) || $cfg['settings']['appeal_end']>=date('Y-m-d H:i:s')))$errors[]='Chưa kết thúc thời hạn phúc khảo.';
     $q=$pdo->prepare('SELECT COUNT(*) FROM aspirations WHERE admission_period_id=?');$q->execute([$period]);if(!$q->fetchColumn())$errors[]='Chưa có nguyện vọng.';
     $q=$pdo->prepare('SELECT COUNT(*) FROM admission_quotas q JOIN schools s ON s.id=q.school_id AND s.active=1 AND s.level="THPT" WHERE q.admission_period_id=? AND q.status="set" AND q.quota>0');$q->execute([$period]);if(!$q->fetchColumn())$errors[]='Chưa có chỉ tiêu trường THPT hợp lệ.';
     return $errors;
 }
-/** Pure simulation: one shared quota per school, NV1 then NV2 then NV3, no ID tie-break. */
+/** One shared quota per school, NV1 then NV2 then NV3, no ID tie-break. */
 function selection_plan(array $input,array $resolutions=[]): array {
     $errors=[];$candidates=[];$asp=[];$papers=[];$reviews=[];$quotas=[];$schools=[];$expected=['Ngữ văn','Toán','Ngoại ngữ'];$subjectNames=[];
     foreach($input['subjects'] as $s)$subjectNames[(int)$s['id']]=$s['name'];$actual=array_values($subjectNames);sort($actual);sort($expected);if($actual!==$expected)$errors[]='Cần đúng ba môn của kỳ tuyển sinh thường.';
@@ -67,9 +75,10 @@ function selection_plan(array $input,array $resolutions=[]): array {
         $profileEligible=!$reasons;
         if($profileEligible && empty($c['exam_number']))$reasons[]='Có học sinh đăng ký chưa có SBD của kỳ.';
         if(count($list)!==3 || array_map('intval',array_column($list,'priority_order'))!==range(1,count($list)) || count(array_unique(array_column($list,'school_id')))!==count($list))$reasons[]='Có thứ tự nguyện vọng không hợp lệ.';
-        foreach($list as $a)if(!array_key_exists((int)$a['school_id'],$quotas))$errors[]='Nguyện vọng gắn trường không hoạt động hoặc thiếu chỉ tiêu.';
+        foreach($list as $a)if(!array_key_exists((int)$a['school_id'],$quotas))$reasons[]='NV'.(int)$a['priority_order'].' gắn trường không hoạt động hoặc chưa có chỉ tiêu hợp lệ.';
         if($profileEligible)foreach($subjectNames as $subject=>$name){$p=$papers[$id][$subject] ?? null;
             if(!$p){$reasons[]='Có hồ sơ thiếu bài thi; cần hoàn tất điểm danh.';continue;}
+            if(in_array($p['appeal_status'],['pending','grading'],true)){$reasons[]='Môn '.$name.' còn phúc khảo chưa có kết quả.';continue;}
             if($p['attendance_status']==='absent'){$reasons[]='Vắng môn '.$name.'.';continue;}
             $raw=$p['appeal_status']==='completed'?$p['appeal_score']:$p['original_score'];
             if(!in_array($p['attendance_status'],['present','present_penalty'],true) || $raw===null || $p['paper_status']!=='matched'){$reasons[]='Có bài thi chưa đủ điểm hoặc chưa ghép phách.';continue;}
@@ -81,7 +90,11 @@ function selection_plan(array $input,array $resolutions=[]): array {
         }
         if(isset($reviews[$id])){$r=$reviews[$id];$policy=$input['policy'];if(!isset($policy['priority_groups'][$r['priority_group']],$policy['encouragement_awards'][$r['award_group']]) || trim($r['evidence'])==='')$reasons[]='Hồ sơ điểm cộng chưa hợp lệ.';
             else $bonus=min((float)$policy['bonus_cap'],(float)$policy['priority_groups'][$r['priority_group']]+(float)$policy['encouragement_awards'][$r['award_group']]);
-        }elseif($profileEligible && (float)($c['legacy_bonus'] ?? 0)!==0.0)$reasons[]='Có điểm cộng cũ chưa được đối chiếu minh chứng.';
+        }elseif($profileEligible){
+            $storedBonus=$c['legacy_bonus'] ?? 0;
+            if(!is_numeric($storedBonus) || !is_finite((float)$storedBonus) || (float)$storedBonus<0 || (float)$storedBonus>(float)$input['policy']['bonus_cap'])$reasons[]='Điểm ưu tiên trong hồ sơ không hợp lệ.';
+            else $bonus=(float)$storedBonus;
+        }
         $candidates[$id]=$c+['reasons'=>array_values(array_unique($reasons)),'subject_scores'=>$subject_scores,'score_total'=>round($sum,2),'priority_points'=>$bonus,'admission_score'=>round($sum+$bonus,2),'eligible_selection'=>!$reasons];
     }
     $assigned=[];$ranks=[];$used=array_fill_keys(array_keys($quotas),0);$cutoffs=[];$hash=selection_input_hash($input);$tie=null;
@@ -122,7 +135,7 @@ function selection_calculate(PDO $pdo,int $period,int $actor,?string $previewHas
     selection_actor($pdo,$actor);$pdo->beginTransaction();try{
         selection_lock($pdo,$period);selection_assert_not_saved($pdo,$period);$errors=selection_prerequisites($pdo,$period);if($errors)throw new RuntimeException(implode(' ',$errors));
         $inputs=selection_inputs($pdo,$period);$plan=selection_plan($inputs);if(!hash_equals($previewHash,$plan['hash']))throw new RuntimeException('Dữ liệu đã thay đổi. Hãy chạy xem trước lại.');if($plan['tie'])throw new RuntimeException('Vẫn đồng điểm gốc tại ranh giới chỉ tiêu; chưa thể lưu.');if($plan['errors'])throw new RuntimeException(implode(' ',$plan['errors']));
-        $status=$plan['tie']?'blocked':'calculated';$reason=$plan['tie']?'Đồng điểm tại ranh giới chỉ tiêu; cần rà soát biên bản mô phỏng.':null;
+        $status=$plan['tie']?'blocked':'calculated';$reason=$plan['tie']?'Đồng điểm tại ranh giới chỉ tiêu; cần rà soát biên bản xét tuyển.':null;
         $pdo->prepare('INSERT INTO admission_runs(admission_period_id,status,started_by_user_id,calculated_at,blocked_reason) VALUES(?,?,?,NOW(),?)')->execute([$period,$status,$actor,$reason]);$run=(int)$pdo->lastInsertId();
         if(!$plan['tie']){
             $insert=$pdo->prepare('INSERT INTO admission_results(admission_run_id,admission_period_id,candidate_id,aspiration_id,school_id,priority_order,score_total,priority_points,admission_score,rank_no,result_status) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
@@ -133,7 +146,7 @@ function selection_calculate(PDO $pdo,int $period,int $actor,?string $previewHas
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 function selection_tie_resolve(PDO $pdo,int $period,int $run,string $key,array $chosen,string $evidence,int $actor): void {
-    selection_actor($pdo,$actor);$evidence=trim($evidence);if(mb_strlen($evidence)<10 || mb_strlen($evidence)>4000)throw new InvalidArgumentException('Ghi biên bản rà soát mô phỏng từ 10–4000 ký tự.');
+    selection_actor($pdo,$actor);$evidence=trim($evidence);if(mb_strlen($evidence)<10 || mb_strlen($evidence)>4000)throw new InvalidArgumentException('Ghi biên bản rà soát từ 10–4000 ký tự.');
     $pdo->beginTransaction();try{
         selection_lock($pdo,$period);$q=$pdo->prepare('SELECT id,status FROM admission_runs WHERE admission_period_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE');$q->execute([$period]);$latest=$q->fetch();$snap=selection_snapshot($pdo,$run);
         if(!$latest || (int)$latest['id']!==$run || $latest['status']!=='blocked' || !$snap || !hash_equals($snap['input_hash'],selection_input_hash(selection_inputs($pdo,$period))))throw new RuntimeException('Lượt xét hoặc dữ liệu đã thay đổi; chạy lại xét tuyển.');

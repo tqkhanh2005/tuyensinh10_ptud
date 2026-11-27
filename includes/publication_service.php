@@ -24,15 +24,17 @@ function publish_exam_results(PDO $pdo,int $periodId,int $userId):void {
     $actor->execute([$userId]);if(!$actor->fetchColumn())throw new RuntimeException('Không có quyền công bố điểm thi.');
     $pdo->beginTransaction();
     try {
-        if(grading_period_lock($pdo,$periodId)){
-            if(!grading_state($pdo,$periodId))throw new RuntimeException('Cần rà soát và khóa điểm trước khi công bố.');
-        }
+        $configuration=grading_period_lock($pdo,$periodId);
         $ready=exam_publication_readiness($pdo,$periodId);
         if($ready['errors'])throw new RuntimeException(implode(' ',$ready['errors']));
         if(publication_exists($pdo,$periodId,'exam_results')) throw new RuntimeException('Điểm thi đã được công bố.');
         $q=$pdo->prepare('SELECT COUNT(*) FROM scores sc JOIN exam_papers ep ON ep.id=sc.exam_paper_id WHERE ep.admission_period_id=:p');
         $q->execute(['p'=>$periodId]);
         if((int)$q->fetchColumn()===0) throw new RuntimeException('Chưa có dữ liệu điểm thi để công bố.');
+        // Chốt điểm trong cùng giao dịch công bố.
+        if($configuration && !grading_state($pdo,$periodId)){
+            $pdo->prepare('INSERT INTO exam_grading_states(admission_period_id,reviewed_at,reviewed_by) VALUES(?,NOW(),?)')->execute([$periodId,$userId]);
+        }
         $ins=$pdo->prepare('INSERT INTO publication_events(admission_period_id,publication_type,status,published_by_user_id) VALUES(:p,"exam_results","published",:u)');
         $ins->execute(['p'=>$periodId,'u'=>$userId]);
         $pdo->commit();

@@ -24,7 +24,6 @@ if($selected){try{$ready=exam_publication_readiness($pdo,$period);}catch(Throwab
 else $ready['errors'][]='Chưa chọn kỳ tuyển sinh hợp lệ.';
 $cfg=$selected?period_configuration($pdo,$period):null;
 if($selected && $selected['status']!=='published')$ready['errors'][]='Kỳ tuyển sinh chưa công bố hoặc đã đóng.';
-if($cfg && !grading_state($pdo,$period))$ready['errors'][]='Cần rà soát và khóa điểm trước khi công bố.';
 $students=[];$subjects=[];
 foreach($ready['rows'] as $r){$subjects[$r['subject_id']]=$r['subject_name'];$students[$r['candidate_id']]['name']=$r['full_name'];$students[$r['candidate_id']]['number']=$r['exam_number'];$students[$r['candidate_id']]['scores'][$r['subject_id']]=$r;}
 workflow_layout_start('Công bố điểm thi','publication');

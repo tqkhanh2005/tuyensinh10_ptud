@@ -32,6 +32,7 @@ $isHomeActive = $isHome || ($activePage === 'home');
 
 // Candidate active states
 $isAspirationsActive = ($activePage === 'aspirations' || strpos($requestUri, '/aspirations') !== false);
+$isExamScoresActive = ($activePage === 'scores' || strpos($requestUri, '/results/exam.php') !== false);
 $isAdmissionResultsActive = ($activePage === 'admission-results' || strpos($requestUri, '/admission/results') !== false);
 $isEnrollmentActive = ($activePage === 'enrollment-confirm' || strpos($requestUri, '/enrollment/confirm') !== false);
 $isAppealsTrackActive = ($activePage === 'appeals-track' || strpos($requestUri, '/appeals/track') !== false);
@@ -58,20 +59,59 @@ $navLinkClass = static function(bool $active): string {
     </a>
 
     <!-- Desktop Navigation Links -->
-    <div class="public-nav-links tw-hidden md:tw-flex tw-items-center tw-gap-6 lg:tw-gap-8 tw-font-semibold tw-text-sm">
+     <div class="public-nav-links tw-hidden md:tw-flex tw-items-center tw-gap-6 lg:tw-gap-8 tw-font-semibold tw-text-sm">
       <?php if ($showCandidateLinks && !$isHome): ?>
         <a class="<?= $navLinkClass($isHomeActive) ?>" href="<?= url('/') ?>">Trang chủ</a>
         <a class="<?= $navLinkClass($isAspirationsActive) ?>" href="<?= e(url('/aspirations/index.php')) ?>">Nguyện vọng</a>
-        <a class="<?= $navLinkClass($isAdmissionResultsActive) ?>" href="<?= e(url('/admission/results.php')) ?>">Kết quả xét tuyển</a>
+        <div class="tw-relative" data-nav-dropdown>
+          <button type="button" data-nav-dropdown-btn class="<?= $navLinkClass($isExamScoresActive || $isAdmissionResultsActive) ?> tw-inline-flex tw-items-center tw-gap-1 tw-bg-transparent tw-border-0 tw-p-0 tw-font-semibold tw-text-sm tw-cursor-pointer" aria-haspopup="true" aria-expanded="false">
+            Xem kết quả
+            <svg data-nav-dropdown-icon class="tw-w-4 tw-h-4" style="transition: transform .2s" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+          <!-- pt-2 nằm trong vùng wrapper nên rê chuột từ nút xuống menu không bị đóng -->
+          <div data-nav-dropdown-menu class="tw-hidden tw-absolute tw-left-0 tw-top-full tw-pt-2 tw-z-50">
+            <div class="tw-min-w-[180px] tw-bg-white tw-rounded-lg tw-shadow-lg tw-border tw-border-slate-100 tw-py-1">
+              <?php if($isCandidate):?><a class="tw-block tw-px-4 tw-py-2 tw-text-sm tw-no-underline hover:tw-bg-slate-50 hover:tw-text-primary <?= $isExamScoresActive ? 'tw-text-primary tw-font-semibold' : 'tw-text-slate-600' ?>" href="<?= e(url('/results/exam.php')) ?>">Xem điểm thi</a><?php endif;?>
+              <a class="tw-block tw-px-4 tw-py-2 tw-text-sm tw-no-underline hover:tw-bg-slate-50 hover:tw-text-primary <?= $isAdmissionResultsActive ? 'tw-text-primary tw-font-semibold' : 'tw-text-slate-600' ?>" href="<?= e(url('/admission/results.php')) ?>">Kết quả xét tuyển</a>
+            </div>
+          </div>
+        </div>
         <a class="<?= $navLinkClass($isEnrollmentActive) ?>" href="<?= e(url('/enrollment/confirm.php')) ?>">Nhập học</a>
         <a class="<?= $navLinkClass($isAppealsTrackActive) ?>" href="<?= e(url('/appeals/track.php')) ?>">Phúc khảo</a>
       <?php else: ?>
+        <?php if($isCandidate):?><a class="<?= $navLinkClass($isExamScoresActive) ?>" href="<?= e(url('/results/exam.php')) ?>">Xem điểm thi</a><?php endif;?>
         <a class="tw-text-slate-600 hover:tw-text-primary tw-transition-colors tw-duration-200 tw-no-underline" href="<?= url('/#calendar') ?>">Lịch tuyển sinh</a>
         <a class="tw-text-slate-600 hover:tw-text-primary tw-transition-colors tw-duration-200 tw-no-underline" href="<?= url('/#guides') ?>">Hướng dẫn</a>
         <a class="tw-text-slate-600 hover:tw-text-primary tw-transition-colors tw-duration-200 tw-no-underline" href="<?= url('/#targets') ?>">Chỉ tiêu</a>
         <a class="tw-text-slate-600 hover:tw-text-primary tw-transition-colors tw-duration-200 tw-no-underline" href="<?= url('/#schools') ?>">Trường học</a>
       <?php endif; ?>
     </div>
+
+    <script>
+    (function () {
+      document.querySelectorAll('[data-nav-dropdown]').forEach(function (dd) {
+        var btn  = dd.querySelector('[data-nav-dropdown-btn]');
+        var menu = dd.querySelector('[data-nav-dropdown-menu]');
+        var icon = dd.querySelector('[data-nav-dropdown-icon]');
+
+        function setOpen(open) {
+          menu.classList.toggle('tw-hidden', !open);
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (icon) icon.style.transform = open ? 'rotate(180deg)' : '';
+        }
+
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          setOpen(menu.classList.contains('tw-hidden'));
+        });
+        dd.addEventListener('mouseleave', function () { setOpen(false); }); // rê chuột ra thì tắt
+        document.addEventListener('click', function (e) { if (!dd.contains(e.target)) setOpen(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+      });
+    })();
+    </script>
 
     <!-- User Actions / Portal links -->
     <div class="public-nav-actions tw-flex tw-items-center tw-gap-2 sm:tw-gap-3">
@@ -115,6 +155,7 @@ $navLinkClass = static function(bool $active): string {
 
   <!-- Mobile Collapsible Menu -->
   <div id="mobileNavMenu" class="tw-hidden md:tw-hidden tw-w-full tw-bg-white/98 tw-backdrop-blur-xl tw-border-b tw-border-slate-200 tw-shadow-xl tw-px-6 tw-py-4 tw-space-y-3 tw-font-semibold tw-text-sm">
+    <?php if($isCandidate):?><a class="tw-block tw-py-2 <?= $navLinkClass($isExamScoresActive) ?>" href="<?= e(url('/results/exam.php')) ?>">Xem điểm thi</a><?php endif;?>
     <?php if ($showCandidateLinks && !$isHome): ?>
       <a class="tw-block tw-py-2 <?= $navLinkClass($isHomeActive) ?>" href="<?= url('/') ?>">Trang chủ</a>
       <a class="tw-block tw-py-2 <?= $navLinkClass($isAspirationsActive) ?>" href="<?= e(url('/aspirations/index.php')) ?>">Đăng ký nguyện vọng</a>

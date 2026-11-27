@@ -4,7 +4,7 @@ Phạm vi dự án: tuyển sinh lớp 10 thường TP.HCM, bộ quy tắc tham 
 
 ## Vận hành
 
-1. Chọn **Nhập điểm → Chấm thi và phúc khảo** hoặc nút cùng tên trong trang **Tổ chức thi**. Chọn kỳ và môn bằng tên.
+1. Chọn **Nhập điểm → Chấm thi** hoặc liên kết chấm thi trong trang **Tổ chức thi**. Chọn kỳ và môn bằng tên. Trang tổng quan dẫn đến các màn hình riêng: **Phân công người chấm**, **Nhập điểm theo phách**, **Rà soát và khóa điểm**, **Công bố điểm thi** và **Xử lý phúc khảo**. Đối chiếu đặc tả trong [grading_spec_alignment.md](grading_spec_alignment.md).
 2. Vào từng phòng để tạo danh sách bài thi từ danh sách xếp phòng đã phát hành. Mỗi học sinh/môn có một bài, gắn đúng kỳ/phòng. Danh sách dùng SBD riêng của kỳ thay cho mã nhập hồ sơ.
 3. Khi đến giờ thi, ghi điểm danh cho toàn bộ phòng: có mặt, có mặt kèm mức xử phạt, vắng. Phải điểm danh trước khi cấp phách; bài vắng không cấp phách hoặc nhập điểm. Sau cấp phách, không thay đổi điểm danh/xử phạt bằng màn hình này.
 4. Sau khi kết thúc môn, xem trước và xác nhận phách ngẫu nhiên hoặc thủ công. Phách duy nhất trong kỳ, giữ số đã cấp khi chạy lại. Không có chức năng đánh lại phách đã lưu. Kiểm tra độ dài để tránh yêu cầu quá nhiều số trong một dải nhỏ.

@@ -40,6 +40,8 @@ if ($periodId <= 0) {
 ?>
 <?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Theo dõi trạng thái phúc khảo', 'appeals-track'); ?>
 <h1>Theo dõi trạng thái phúc khảo</h1>
+<?php if(($_SESSION['appeal_submitted_period'] ?? null)===$periodId):unset($_SESSION['appeal_submitted_period']);?><p class="alert alert-success" role="status">Đã gửi yêu cầu phúc khảo. Bạn có thể theo dõi trạng thái bên dưới.</p><?php endif;?>
+<p><a href="<?=e(url('/results/exam.php?period_id='.$periodId))?>">Xem điểm thi</a> · <a href="<?=e(url('/appeals/register.php?period_id='.$periodId))?>">Đăng ký phúc khảo</a></p>
 <form method="get">
     <label>Kỳ tuyển sinh
         <?php candidate_exam_period_options($candidatePeriods,$periodId);?>

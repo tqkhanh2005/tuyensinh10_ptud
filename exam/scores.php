@@ -7,6 +7,8 @@ require_once __DIR__ . '/../includes/exam_service.php';
 require_once __DIR__ . '/../includes/excel_service.php';
 require_permission('score.enter');
 $pdo = db();
+$scoreMode='combined';
+$scorePath=$scoreMode==='import'?'/exam/scores_import.php':'/exam/scores.php';
 $periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
 $subjectId = (int)($_GET['subject_id'] ?? $_POST['subject_id'] ?? 0);
 require_once __DIR__.'/../includes/grading_filters.php';
@@ -22,8 +24,8 @@ if (isset($_GET['download']) && $_GET['download'] === 'template') {
     $q = $pdo->prepare('SELECT p.anonymous_code FROM exam_papers p WHERE p.admission_period_id=:p AND p.exam_subject_id=:s AND p.anonymous_code IS NOT NULL AND p.attendance_status IN ("present","present_penalty") ORDER BY p.anonymous_code');
     $q->execute(['p' => $periodId, 's' => $subjectId]);
     $rows = [];
-    foreach ($q as $r) $rows[] = [(string)$r['anonymous_code'], '', '', ''];
-    excel_xlsx_download('mau_nhap_diem.xls.xlsx', ['anonymous_code', 'score_1', 'score_2', 'total_score'], $rows);
+    foreach ($q as $r) $rows[] = [(string)$r['anonymous_code'], ''];
+    excel_xlsx_download('mau_nhap_diem.xls.xlsx', ['anonymous_code', 'total_score'], $rows);
 }
 
 if (isset($_GET['download']) && $_GET['download'] === 'errors' && $batchId > 0) {
@@ -38,13 +40,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     try {
         $action = $_POST['action'] ?? '';
+        if(in_array($action,['manual_preview','manual_save'],true)){
+            $_POST['score']=array_filter((array)($_POST['score'] ?? []),static fn($row)=>is_array($row) && trim((string)($row['total_score'] ?? ''))!=='');
+        }
+        $allowed=['upload_preview','import_save','manual_preview','manual_save'];
+        if(!in_array($action,$allowed,true))throw new InvalidArgumentException('Thao tác không thuộc chức năng đang mở.');
         if ($action === 'manual_preview') {
             $preview = validate_score_rows($pdo, $periodId, $subjectId, (array)($_POST['score'] ?? []));
         } elseif ($action === 'manual_save') {
             $result = validate_score_rows($pdo, $periodId, $subjectId, (array)($_POST['score'] ?? []));
+            $preview=$result;
+            if ($result['errors']) throw new InvalidArgumentException('Có điểm chưa hợp lệ. Vui lòng sửa các dòng báo lỗi rồi lưu lại.');
             if (!$result['valid']) throw new InvalidArgumentException('Không có dữ liệu hợp lệ để lưu.');
             save_scores($pdo, (int)auth_user()['id'], $periodId, $subjectId, $result['valid']);
-            $message = 'Đã lưu các dòng điểm hợp lệ.';
+            $message = 'Đã lưu '.count($result['valid']).' bài thi.';
+            $preview=null;
         } elseif ($action === 'upload_preview') {
             if (!isset($_FILES['score_file']) || $_FILES['score_file']['error'] !== UPLOAD_ERR_OK) throw new InvalidArgumentException('Vui lòng tải file Excel hợp lệ.');
             if ((int)$_FILES['score_file']['size'] > 5 * 1024 * 1024) throw new InvalidArgumentException('File vượt quá giới hạn kỹ thuật 5 MB.');
@@ -105,6 +115,7 @@ echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm t
 <?php endif; ?>
 
 <?php if($gradeLocked):?><div class="alert alert-info">Điểm đã rà soát và khóa. Thay đổi qua quy trình phúc khảo sau công bố.</div><?php endif;?>
+<?php if(in_array($scoreMode,['import','combined'],true)):?>
 <!-- Card Upload File Điểm -->
 <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
   <div class="card-header bg-white border-bottom py-3 px-4">
@@ -164,6 +175,7 @@ echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm t
   </div>
 <?php endif; ?>
 
+<?php endif; if(in_array($scoreMode,['manual','combined'],true)):?>
 <!-- Card Nhập trực tiếp & Bảng điểm theo số phách -->
 <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4">
   <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
@@ -173,7 +185,7 @@ echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm t
   <div class="card-body p-0">
     <form method="post">
       <?= csrf_field() ?>
-      <input type="hidden" name="action" value="manual_preview">
+      
       <input type="hidden" name="period_id" value="<?= $periodId ?>">
       <input type="hidden" name="subject_id" value="<?= $subjectId ?>">
       <div class="table-responsive">
@@ -181,8 +193,8 @@ echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm t
           <thead class="table-light">
             <tr>
               <th style="width: 180px;">Số phách</th>
-              <th>Điểm phần 1</th>
-              <th>Điểm phần 2</th>
+
+
               <th>Tổng điểm</th>
               <th>Trạng thái bài thi</th>
             </tr>
@@ -191,14 +203,9 @@ echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm t
             <?php foreach ($papers as $p): ?>
               <tr>
                 <td class="font-monospace fw-bold text-dark"><?= e($p['anonymous_code']) ?></td>
+
                 <td>
-                  <input name="score[<?= e($p['anonymous_code']) ?>][score_1]" <?=$gradeLocked?'disabled':''?> type="number" step="<?=period_configuration($pdo,$periodId)?'0.25':'0.01'?>" min="0" max="10" class="form-control form-control-sm" style="max-width: 120px;" placeholder="Điểm 1">
-                </td>
-                <td>
-                  <input <?=$componentCount===1?'disabled':''?> name="score[<?= e($p['anonymous_code']) ?>][score_2]" <?=$gradeLocked?'disabled':''?> type="number" step="<?=period_configuration($pdo,$periodId)?'0.25':'0.01'?>" min="0" max="10" class="form-control form-control-sm" style="max-width: 120px;" placeholder="Điểm 2">
-                </td>
-                <td>
-                  <input name="score[<?= e($p['anonymous_code']) ?>][total_score]" <?=$gradeLocked?'disabled':''?> type="number" step="<?=period_configuration($pdo,$periodId)?'0.25':'0.01'?>" min="0" max="10" class="form-control form-control-sm" style="max-width: 120px;" placeholder="Tổng điểm">
+                  <input name="score[<?= e($p['anonymous_code']) ?>][total_score]" <?=$gradeLocked?'disabled':''?> type="number" step="<?=period_configuration($pdo,$periodId)?'0.25':'0.01'?>" min="0" max="10" class="form-control form-control-sm" style="max-width: 120px;" placeholder="Tổng điểm" value="<?=e((string)($_POST['score'][$p['anonymous_code']]['total_score'] ?? ''))?>">
                 </td>
                 <td>
                   <span class="badge bg-light text-secondary border rounded-pill"><?= e($p['paper_status']) ?></span>
@@ -207,7 +214,7 @@ echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm t
             <?php endforeach; ?>
             <?php if (!$papers): ?>
               <tr>
-                <td colspan="5" class="text-center py-5 text-muted">Chưa có bài thi nào được đánh số phách trong môn này.</td>
+                <td colspan="3" class="text-center py-5 text-muted">Chưa có bài thi nào được đánh số phách trong môn này.</td>
               </tr>
             <?php endif; ?>
           </tbody>
@@ -215,7 +222,7 @@ echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm t
       </div>
       <?php if ($papers): ?>
         <div class="p-3 bg-light border-top text-end">
-          <button type="submit" class="btn btn-primary px-4 fw-semibold">
+          <button type="submit" name="action" value="manual_save" class="btn btn-primary px-4 fw-semibold" <?=$gradeLocked?'disabled':''?>>Lưu điểm đã nhập</button><button type="submit" name="action" value="manual_preview" class="btn btn-outline-primary px-4 fw-semibold" <?=$gradeLocked?'disabled':''?>>
             Kiểm tra & Xem trước
           </button>
         </div>
@@ -267,6 +274,7 @@ echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm t
 <?php endif; ?>
 
 <?php
-$pagePath='/exam/scores.php';require __DIR__.'/../includes/list_pagination.php';
+endif;
+$pagePath=$scorePath;require __DIR__.'/../includes/list_pagination.php';
 admin_layout_end();
 
