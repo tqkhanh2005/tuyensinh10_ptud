@@ -1,0 +1,113 @@
+{
+  "source_commit": "1ddf566e03a386a277e4a32fba69330cf35bc375",
+  "branch": "refactor/self-contained-fr",
+  "status": "stopped_before_phase_1",
+  "reason": "Existing baseline suite E failed; user instruction requires stopping on test failure.",
+  "php": "8.0.30",
+  "syntax": {
+    "files": 225,
+    "failed": 0
+  },
+  "isolated_tests": [
+    {
+      "file": "tests/selection_preview_runtime.php",
+      "passed": 38
+    },
+    {
+      "file": "tests/exam_publication_runtime.php",
+      "passed": 15
+    },
+    {
+      "file": "tests/appeal_publication_guard_runtime.php",
+      "passed": 10
+    }
+  ],
+  "workflow_suites": {
+    "B": {
+      "passed": 14,
+      "failed": 0,
+      "issues": [],
+      "exit_code": 0,
+      "ok": true,
+      "application_data_unchanged": true,
+      "code_unchanged": true,
+      "code_fingerprint": "098bfb642e5b0c58c119c74c50a6c739eef735fdd6a76c703cbbd224e62eb100",
+      "completed_at": "2026-11-28T18:36:43+07:00"
+    },
+    "C": {
+      "passed": 21,
+      "failed": 0,
+      "issues": [],
+      "exit_code": 0,
+      "ok": true,
+      "application_data_unchanged": true,
+      "code_unchanged": true,
+      "code_fingerprint": "098bfb642e5b0c58c119c74c50a6c739eef735fdd6a76c703cbbd224e62eb100",
+      "completed_at": "2026-11-28T18:36:44+07:00"
+    },
+    "D": {
+      "passed": 34,
+      "failed": 0,
+      "issues": [],
+      "exit_code": 0,
+      "ok": true,
+      "application_data_unchanged": true,
+      "code_unchanged": true,
+      "code_fingerprint": "098bfb642e5b0c58c119c74c50a6c739eef735fdd6a76c703cbbd224e62eb100",
+      "completed_at": "2026-11-28T18:36:46+07:00"
+    },
+    "E": {
+      "passed": 9,
+      "failed": 21,
+      "issues": [
+        "FAIL TEST 8: UC21 admission run before publication — Cần chạy xem trước và xác nhận lưu tại trang Xét tuyển.",
+        "FAIL TEST 9: UC22 empty/no-score state rejects publication — Unexpected rejection: Cần đủ học sinh xếp phòng và ba môn thi. Chưa có danh sách thí sinh và bài thi để công bố.",
+        "FAIL TEST 10: UC22 valid publication path — Cần đủ học sinh xếp phòng và ba môn thi. Chưa đủ danh sách bài thi hoặc điểm danh. Bài thi có mặt phải đủ phách, người chấm, điểm và ghép phách. Có điểm/phách/giáo viên hoặc trạng thái vắng chưa hợp lệ. Chưa có danh sách thí sinh và bài thi để công bố.",
+        "FAIL TEST 11: UC22 duplicate publication rejected — Unexpected rejection: Cần đủ học sinh xếp phòng và ba môn thi. Chưa đủ danh sách bài thi hoặc điểm danh. Bài thi có mặt phải đủ phách, người chấm, điểm và ghép phách. Có điểm/phách/giáo viên hoặc trạng thái vắng chưa hợp lệ. Chưa có danh sách thí sinh và bài thi để công bố.",
+        "FAIL TEST 12: UC22 publication state is published — Exam publication state is not published.",
+        "FAIL TEST 13: UC22 score INSERT remains locked by existing trigger — Expected rejection did not occur.",
+        "FAIL TEST 14: UC22 score UPDATE remains locked by existing trigger — Expected rejection did not occur.",
+        "FAIL TEST 15: UC22 score DELETE remains locked by existing trigger — Expected rejection did not occur.",
+        "FAIL TEST 16: UC23 admission result publication — Kỳ chưa có cấu hình theo năm.",
+        "FAIL TEST 17: UC23 direct admission rerun rejected after publication — Unexpected rejection: Cần chạy xem trước và xác nhận lưu tại trang Xét tuyển.",
+        "FAIL TEST 18: UC26 admitted candidate inside enrollment window — Học sinh chưa có kết quả trúng tuyển.",
+        "FAIL TEST 19: UC26 duplicate confirmation rejected — Unexpected rejection: Học sinh chưa có kết quả trúng tuyển.",
+        "FAIL TEST 21: UC26 before enrollment window rejected — Unexpected rejection: Học sinh chưa có kết quả trúng tuyển.",
+        "FAIL TEST 22: UC26 after enrollment window rejected — Unexpected rejection: Học sinh chưa có kết quả trúng tuyển.",
+        "FAIL TEST 23: UC27 valid appeal persists as pending — Điểm thi chưa được công bố. Chỉ đăng ký phúc khảo sau khi Sở GD&ĐT công bố điểm.",
+        "FAIL TEST 24: UC27 duplicate subject rejected — Unexpected rejection: Điểm thi chưa được công bố. Chỉ đăng ký phúc khảo sau khi Sở GD&ĐT công bố điểm.",
+        "FAIL TEST 25: UC27 closed window rejected — Unexpected rejection: Điểm thi chưa được công bố. Chỉ đăng ký phúc khảo sau khi Sở GD&ĐT công bố điểm.",
+        "FAIL TEST 26: UC27 outside window rejected — Unexpected rejection: Điểm thi chưa được công bố. Chỉ đăng ký phúc khảo sau khi Sở GD&ĐT công bố điểm.",
+        "FAIL TEST 27: UC27 no-score subject rejected — Unexpected rejection: Điểm thi chưa được công bố. Chỉ đăng ký phúc khảo sau khi Sở GD&ĐT công bố điểm.",
+        "FAIL TEST 28: UC27 wrong period rejected — Unexpected rejection: Điểm thi chưa được công bố. Chỉ đăng ký phúc khảo sau khi Sở GD&ĐT công bố điểm.",
+        "FAIL TEST 30: SPEC_CONFLICT score publication vs appeal completion is preserved — Score changed despite publication lock."
+      ],
+      "exit_code": 1,
+      "ok": false,
+      "application_data_unchanged": true,
+      "code_unchanged": true,
+      "code_fingerprint": "098bfb642e5b0c58c119c74c50a6c739eef735fdd6a76c703cbbd224e62eb100",
+      "completed_at": "2026-11-28T18:36:47+07:00"
+    }
+  },
+  "not_run": [
+    "F",
+    "G1",
+    "G2",
+    "H",
+    "I",
+    "School",
+    "Period",
+    "Organization",
+    "Grading",
+    "Selection",
+    "Enrollment",
+    "Handover"
+  ],
+  "browser_tests": "Not run; Playwright not installed in project module resolution.",
+  "backup": {
+    "restore_verified": true,
+    "tables": 51
+  },
+  "adapter": "Temporary launcher outside repository resolves original __DIR__/__FILE__ and changes only MySQL executable prefix from C:/xampp/mysql/bin/ to D:/xampp/mysql/bin/. SQL and business logic unchanged."
+}
