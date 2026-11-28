@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC05–07 — Quản lý cán bộ, giáo viên.
+ * Vai trò: Người có quyền quản lý cán bộ.
+ * Mô tả: Cung cấp phần dùng chung cho quản lý cán bộ, giáo viên.
+ * Luồng: Chọn cán bộ -> kiểm tra hồ sơ -> lưu kết quả.
+ * Dữ liệu: staff, users, schools.
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/../core/db.php';
@@ -169,6 +176,7 @@ function staff_create(array $data): int
     }
 }
 
+/** Tạo hồ sơ cán bộ và tài khoản trong cùng giao dịch để không bỏ sót liên kết. */
 function staff_create_with_account(array $staffData, array $accountData): int
 {
     $pdo = db();
@@ -327,6 +335,7 @@ function staff_has_active_dependencies(int $id): bool
     return (bool)$invigilator->fetchColumn();
 }
 
+/** Ngừng hoạt động sau khi kiểm tra các nhiệm vụ còn sử dụng cán bộ. */
 function staff_deactivate(int $id): bool
 {
     $pdo = db();

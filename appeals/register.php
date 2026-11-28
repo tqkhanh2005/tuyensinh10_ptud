@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC27 — Đăng ký phúc khảo.
+ * Vai trò: appeal.submit.
+ * Mô tả: Phục vụ thao tác đăng ký phúc khảo.
+ * Luồng: Chọn đơn -> kiểm tra hạn và phân công -> xử lý hoặc xem trạng thái.
+ * Dữ liệu: appeal_requests, appeal_windows, exam_papers.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/auth.php';
 require_once __DIR__.'/../includes/appeals/appeal_service.php';

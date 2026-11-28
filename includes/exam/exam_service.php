@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC01–02, UC04, UC16, UC37–38 — Tổ chức thi và chấm thi.
+ * Vai trò: Người có quyền tương ứng; thí sinh xem phiếu của mình.
+ * Mô tả: Cung cấp phần dùng chung cho tổ chức thi và chấm thi.
+ * Luồng: Chọn kỳ và phạm vi -> kiểm tra điều kiện -> thực hiện bước đã chọn.
+ * Dữ liệu: exam_sites, exam_rooms, exam_papers, scores.
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/../core/db.php';
@@ -160,6 +167,7 @@ function allocation_preview(PDO $pdo, int $periodId): array {
     return $result;
 }
 
+/** Ghi phân điểm thi sau khi kiểm tra phạm vi kỳ và tính hợp lệ của thí sinh. */
 function save_allocations(PDO $pdo, int $periodId, array $assignments): void {
     if ($periodId < 1) throw new InvalidArgumentException('Kỳ thi không hợp lệ.');
     $pdo->beginTransaction();
@@ -259,6 +267,7 @@ function room_preview(PDO $pdo, int $periodId, int $siteId): array {
     return $result;
 }
 
+/** Ghi xếp phòng sau khi kiểm tra sức chứa và phân điểm của thí sinh. */
 function save_room_assignments(PDO $pdo, int $periodId, int $siteId, array $assignments): void {
     if ($periodId < 1 || $siteId < 1) throw new InvalidArgumentException('Kỳ thi hoặc điểm thi không hợp lệ.');
     $pdo->beginTransaction();
@@ -641,6 +650,7 @@ function preview_random_codes(PDO $pdo, int $periodId, int $subjectId, int $room
     return $result ?? [];
 }
 
+/** Lưu phách khi đáp ứng điều kiện bài thi và tránh mã trùng. */
 function save_codes(PDO $pdo, int $periodId, int $subjectId, int $roomId, array $codes): void {
     $rows = paper_rows($pdo, $periodId, $subjectId, $roomId);
     if (!$rows) throw new InvalidArgumentException('Chưa có bài thi cho phòng/môn được chọn.');
@@ -775,6 +785,7 @@ function match_scores_if_complete(PDO $pdo, int $periodId, int $subjectId): bool
     }
 }
 
+/** Kiểm tra lại dữ liệu điểm khi lưu, không chỉ tin kết quả xem trước. */
 function save_scores(PDO $pdo, int $userId, int $periodId, int $subjectId, array $valid): void {
     if ($userId < 1) throw new InvalidArgumentException('Người nhập điểm không hợp lệ.');
     $pdo->beginTransaction();

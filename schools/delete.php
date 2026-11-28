@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC19 — Xóa trường.
+ * Vai trò: school.manage.
+ * Mô tả: Phục vụ thao tác xóa trường.
+ * Luồng: Chọn trường -> kiểm tra thông tin -> lưu kết quả.
+ * Dữ liệu: schools và các bảng tham chiếu.
+ */
 
 declare(strict_types=1);
 

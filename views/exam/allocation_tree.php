@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC01–02, UC04, UC16, UC37–38 — Tổ chức thi và chấm thi.
+ * Vai trò: Người có quyền tương ứng; thí sinh xem phiếu của mình.
+ * Mô tả: Hiển thị phần nội dung về tổ chức thi và chấm thi.
+ * Luồng: Chọn kỳ và phạm vi -> kiểm tra điều kiện -> thực hiện bước đã chọn.
+ * Dữ liệu: exam_sites, exam_rooms, exam_papers, scores.
+ */
 declare(strict_types=1);
 if(!isset($pdo,$periodId,$locked,$roster))return;
 $sites=exam_sites($pdo,$periodId);

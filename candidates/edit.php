@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC32 — Sửa thí sinh.
+ * Vai trò: candidate.update.
+ * Mô tả: Phục vụ thao tác sửa thí sinh.
+ * Luồng: Chọn hồ sơ -> kiểm tra thông tin -> lưu hoặc hiển thị.
+ * Dữ liệu: candidates, schools.
+ */
 
 declare(strict_types=1);
 

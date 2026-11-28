@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC13 — Duyệt điều chỉnh hồ sơ.
+ * Vai trò: adjustment.review.
+ * Mô tả: Phục vụ thao tác duyệt điều chỉnh hồ sơ.
+ * Luồng: Gửi đề nghị -> xem trước sau -> duyệt hoặc từ chối.
+ * Dữ liệu: adjustment_requests, candidates, schools.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/candidates/candidate_service.php';
 require_once __DIR__.'/../includes/candidates/adjustment_presentation.php';

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC36 — Xem thống kê.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác xem thống kê.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: candidates, aspirations, admission_results, enrollment_confirmations.
+ */
 
 declare(strict_types=1);
 

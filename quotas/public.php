@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC35 — Xem chỉ tiêu.
+ * Vai trò: Khách; giáo viên theo trang riêng.
+ * Mô tả: Phục vụ thao tác xem chỉ tiêu.
+ * Luồng: Chọn kỳ -> xem hoặc thiết lập chỉ tiêu -> công bố theo quyền.
+ * Dữ liệu: admission_quotas, schools, admission_periods.
+ */
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';

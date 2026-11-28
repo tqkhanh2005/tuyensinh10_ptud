@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC17–19 — Danh mục trường TP.HCM.
+ * Vai trò: Người có quyền school.manage.
+ * Mô tả: Cung cấp phần dùng chung cho danh mục trường tp.hcm.
+ * Luồng: Chọn trường -> kiểm tra thông tin -> lưu kết quả.
+ * Dữ liệu: schools.
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/school_batch_service.php';

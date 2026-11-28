@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: FR nền tảng dùng chung — Hỗ trợ cấu hình, quyền và dữ liệu.
+ * Vai trò: Các trang gọi theo quyền riêng.
+ * Mô tả: Cung cấp phần dùng chung cho hỗ trợ cấu hình, quyền và dữ liệu.
+ * Luồng: Nhận yêu cầu từ trang -> xử lý hỗ trợ -> trả kết quả.
+ * Dữ liệu: Tùy hàm gọi; không tự mở quyền truy cập.
+ */
 // The caller supplies the counted result set, page and route; preserve only scalar filters.
 $pageCount = $pageCount ?? 1;
 $page = $page ?? 1;

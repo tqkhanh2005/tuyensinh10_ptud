@@ -1,5 +1,12 @@
 <?php
 /**
+ * FR/UC: UC29 — Đăng nhập.
+ * Vai trò: Khách; tài khoản và vai trò còn hoạt động.
+ * Mô tả: Phục vụ thao tác đăng nhập.
+ * Luồng: Nhập thông tin -> kiểm tra tài khoản -> thông báo kết quả.
+ * Dữ liệu: users, roles, user_roles.
+ */
+/**
  * Trang Đăng nhập Hệ thống Tuyển sinh 10 (Học sinh / Quản trị)
  */
 require_once __DIR__ . '/../includes/core/config.php';

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC06 — Sửa cán bộ.
+ * Vai trò: staff.update.
+ * Mô tả: Phục vụ thao tác sửa cán bộ.
+ * Luồng: Chọn cán bộ -> kiểm tra hồ sơ -> lưu kết quả.
+ * Dữ liệu: staff, users.
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/core/config.php';

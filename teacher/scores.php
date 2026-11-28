@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC24 — Xem điểm thi.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác xem điểm thi.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: scores, publication_events, appeal_results.
+ */
 
 declare(strict_types=1);
 

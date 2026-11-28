@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC13–14 — Điều chỉnh hồ sơ.
+ * Vai trò: Người gửi đề nghị; người có quyền duyệt.
+ * Mô tả: Phục vụ thao tác điều chỉnh hồ sơ.
+ * Luồng: Gửi đề nghị -> xem trước sau -> duyệt hoặc từ chối.
+ * Dữ liệu: adjustment_requests, candidates.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/config.php';require_once __DIR__.'/../includes/core/auth.php';require_once __DIR__.'/../includes/candidates/candidate_service.php';
 require_permission('adjustment.submit');

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC15 — Đăng ký nguyện vọng.
+ * Vai trò: aspiration.manage; thí sinh chính chủ.
+ * Mô tả: Phục vụ thao tác đăng ký nguyện vọng.
+ * Luồng: Chọn kỳ -> sắp thứ tự trường -> kiểm tra và lưu.
+ * Dữ liệu: aspirations, admission_quotas, candidates.
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/core/config.php';

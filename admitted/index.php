@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC34 — Danh sách trúng tuyển và nhập học.
+ * Vai trò: admitted.view; giáo viên theo trường.
+ * Mô tả: Phục vụ thao tác danh sách trúng tuyển và nhập học.
+ * Luồng: Chọn kỳ -> lọc danh sách -> xem hoặc tải dữ liệu.
+ * Dữ liệu: admission_results, enrollment_confirmations.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/publication/publication_service.php';
 require_once __DIR__.'/../includes/enrollment/enrollment_export.php';

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC25 — Xem kết quả xét tuyển.
+ * Vai trò: admission.view; chính chủ.
+ * Mô tả: Phục vụ thao tác xem kết quả xét tuyển.
+ * Luồng: Chọn kỳ -> đối chiếu công bố và phạm vi -> hiển thị kết quả.
+ * Dữ liệu: admission_results, admission_runs, publication_events.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/config.php';
 require_once __DIR__.'/../includes/core/auth.php';

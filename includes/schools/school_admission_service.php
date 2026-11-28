@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC17–19 — Danh mục trường TP.HCM.
+ * Vai trò: Người có quyền school.manage.
+ * Mô tả: Cung cấp phần dùng chung cho danh mục trường tp.hcm.
+ * Luồng: Chọn trường -> kiểm tra thông tin -> lưu kết quả.
+ * Dữ liệu: schools.
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/../core/db.php';
@@ -204,6 +211,7 @@ function quota_rows(PDO $pdo, int $periodId, string $q = '', string $area = ''):
     return $stmt->fetchAll();
 }
 
+/** Lưu chỉ tiêu của kỳ sau khi đối chiếu dữ liệu và điều kiện được phép sửa. */
 function quota_save_all(
     PDO $pdo,
     int $periodId,

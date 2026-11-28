@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC24 — Xem điểm thi.
+ * Vai trò: candidate; chính chủ.
+ * Mô tả: Phục vụ thao tác xem điểm thi.
+ * Luồng: Chọn kỳ -> đối chiếu công bố và phạm vi -> hiển thị kết quả.
+ * Dữ liệu: scores, publication_events, appeal_results.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/config.php';
 require_once __DIR__.'/../includes/core/auth.php';

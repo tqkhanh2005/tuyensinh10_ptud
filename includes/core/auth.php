@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: FR nền tảng dùng chung — Hỗ trợ cấu hình, quyền và dữ liệu.
+ * Vai trò: Các trang gọi theo quyền riêng.
+ * Mô tả: Cung cấp phần dùng chung cho hỗ trợ cấu hình, quyền và dữ liệu.
+ * Luồng: Nhận yêu cầu từ trang -> xử lý hỗ trợ -> trả kết quả.
+ * Dữ liệu: Tùy hàm gọi; không tự mở quyền truy cập.
+ */
 
 declare(strict_types=1);
 
@@ -112,6 +119,7 @@ function require_role(string $role): void
     }
 }
 
+/** Đọc quyền từ quan hệ vai trò đang hoạt động, không suy ra quyền từ tên trang. */
 function auth_has_permission(string $permission): bool
 {
     $u = auth_user();

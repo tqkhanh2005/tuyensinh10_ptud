@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC22–23 — Công bố kết quả.
+ * Vai trò: Người có quyền publication.manage.
+ * Mô tả: Cung cấp phần dùng chung cho công bố kết quả.
+ * Luồng: Chọn kỳ -> kiểm tra điều kiện -> xác nhận công bố.
+ * Dữ liệu: publication_events, admission_runs, scores.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../core/db.php';
 require_once __DIR__.'/../core/auth.php';
@@ -19,6 +26,7 @@ function current_admission_period_id(PDO $pdo):int {
     if($id===false) throw new RuntimeException('[MISSING CURRENT ADMISSION PERIOD]');
     return (int)$id;
 }
+/** Kiểm tra điều kiện rà soát điểm trước khi tạo bản ghi công bố. */
 function publish_exam_results(PDO $pdo,int $periodId,int $userId):void {
     $actor=$pdo->prepare('SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id AND r.active=1 JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE u.id=? AND u.active=1 AND p.code="publication.manage" LIMIT 1');
     $actor->execute([$userId]);if(!$actor->fetchColumn())throw new RuntimeException('Không có quyền công bố điểm thi.');
@@ -72,6 +80,7 @@ function exam_publication_readiness(PDO $pdo,int $period): array {
     $ready=grading_readiness($pdo,$period);
     return ['rows'=>$rows,'errors'=>array_values(array_unique(array_merge($ready['errors'],exam_publication_row_errors($rows))))];
 }
+/** Chỉ công bố lượt xét đáp ứng điều kiện duyệt và khớp dữ liệu. */
 function publish_admission_results(PDO $pdo,int $periodId,int $userId,?int $expectedRun=null):void {
     $actor=$pdo->prepare('SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id AND r.active=1 JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE u.id=? AND u.active=1 AND p.code="publication.manage" LIMIT 1');
     $actor->execute([$userId]);if(!$actor->fetchColumn())throw new RuntimeException('Không có quyền công bố kết quả tuyển sinh.');

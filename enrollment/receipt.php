@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC26 — Xác nhận nhập học.
+ * Vai trò: enrollment.confirm; chính chủ.
+ * Mô tả: Phục vụ thao tác xác nhận nhập học.
+ * Luồng: Chọn kết quả -> kiểm tra điều kiện nhập học -> xác nhận hoặc xem biên nhận.
+ * Dữ liệu: enrollment_confirmations, admission_results.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/admission/admission_service.php';
 require_once __DIR__.'/../includes/candidates/candidate_service.php';

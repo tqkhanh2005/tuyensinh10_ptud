@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC23 — Công bố kết quả tuyển sinh.
+ * Vai trò: publication.manage.
+ * Mô tả: Phục vụ thao tác công bố kết quả tuyển sinh.
+ * Luồng: Chọn kỳ -> kiểm tra điều kiện -> xác nhận công bố.
+ * Dữ liệu: publication_events, admission_runs, admission_run_snapshots.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/publication/publication_service.php';
 require_once __DIR__.'/../includes/layout/workflow_layout.php';

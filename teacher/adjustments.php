@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC14 — Gửi điều chỉnh hồ sơ.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác gửi điều chỉnh hồ sơ.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: adjustment_requests, candidates, staff, schools.
+ */
 
 declare(strict_types=1);
 require_once __DIR__.'/../includes/candidates/adjustment_presentation.php';

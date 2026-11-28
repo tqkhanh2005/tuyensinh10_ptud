@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC31–33 — Quản lý hồ sơ thí sinh.
+ * Vai trò: Quản trị có quyền; thí sinh xem hồ sơ của mình.
+ * Mô tả: Cung cấp phần dùng chung cho quản lý hồ sơ thí sinh.
+ * Luồng: Chọn hồ sơ -> kiểm tra thông tin -> lưu hoặc hiển thị.
+ * Dữ liệu: candidates, users, schools.
+ */
 
 declare(strict_types=1);
 
@@ -293,6 +300,7 @@ function candidate_has_dependencies(int $id): bool
     return false;
 }
 
+/** Kiểm tra dữ liệu phụ thuộc trước khi ngừng hoạt động hồ sơ thí sinh. */
 function candidate_deactivate(int $id): void
 {
     $pdo = db();
@@ -334,6 +342,7 @@ function candidate_set_user(int $candidateId, int $userId): void
     $stmt->execute(['user_id' => $userId, 'id' => $candidateId]);
 }
 
+/** Lưu đề nghị cùng thông tin đối chiếu, chưa áp dụng trực tiếp vào hồ sơ. */
 function adjustment_submit(
     int $candidateId,
     int $userId,
@@ -515,6 +524,7 @@ function adjustment_find(int $id): ?array
 }
 
 
+/** Kiểm tra lại thông tin đề nghị trước khi áp dụng hoặc từ chối thay đổi. */
 function adjustment_review(
     int $id,
     int $reviewerId,
@@ -771,6 +781,7 @@ function aspiration_get(
 
     return $stmt->fetchAll();
 }
+/** Kiểm tra thứ tự, trường và điều kiện đăng ký trước khi lưu nguyện vọng. */
 function aspiration_save(
     int $candidateId,
     int $periodId,

@@ -1,5 +1,12 @@
 <?php
 /**
+ * FR/UC: FR giao diện dùng chung — Hiển thị bố cục và điều hướng.
+ * Vai trò: Người xem trang theo quyền đã kiểm tra.
+ * Mô tả: Cung cấp phần dùng chung cho hiển thị bố cục và điều hướng.
+ * Luồng: Nhận trang và quyền -> dựng điều hướng -> hiển thị nội dung.
+ * Dữ liệu: Dữ liệu do trang truyền vào; quyền từ tài khoản.
+ */
+/**
  * Navigation Bar Component - Public & Candidate Navigation
  */
 $activePage = $activePage ?? 'home';

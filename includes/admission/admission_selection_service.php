@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC20–21, UC25; FR kế hoạch kỳ — Kế hoạch và xét tuyển.
+ * Vai trò: Người có quyền theo thao tác; thí sinh xem kết quả của mình.
+ * Mô tả: Cung cấp phần dùng chung cho kế hoạch và xét tuyển.
+ * Luồng: Chọn kỳ -> kiểm tra điều kiện -> thực hiện bước và xem kết quả.
+ * Dữ liệu: admission_periods, admission_period_configs, admission_runs, admission_results.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../core/auth.php';
 require_once __DIR__.'/../core/testing.php';
@@ -63,6 +70,7 @@ function selection_prerequisites(PDO $pdo,int $period): array {
     return $errors;
 }
 /** One shared quota per school, NV1 then NV2 then NV3, no ID tie-break. */
+/** Phân nguyện vọng theo dữ liệu đầu vào; phát hiện đồng điểm cần rà soát. */
 function selection_plan(array $input,array $resolutions=[]): array {
     $errors=[];$candidates=[];$asp=[];$papers=[];$reviews=[];$quotas=[];$schools=[];$expected=['Ngữ văn','Toán','Ngoại ngữ'];$subjectNames=[];
     foreach($input['subjects'] as $s)$subjectNames[(int)$s['id']]=$s['name'];$actual=array_values($subjectNames);sort($actual);sort($expected);if($actual!==$expected)$errors[]='Cần đúng ba môn của kỳ tuyển sinh thường.';
@@ -130,6 +138,7 @@ function selection_preview(PDO $pdo,int $period,int $actor): array {
     if($plan['errors'])throw new RuntimeException(implode(' ',$plan['errors']));
     return ['inputs'=>$inputs,'report'=>$plan];
 }
+/** Đối chiếu lượt xem trước trước khi ghi lượt xét và bản chụp dữ liệu. */
 function selection_calculate(PDO $pdo,int $period,int $actor,?string $previewHash=null): int {
     if(!$previewHash)throw new RuntimeException('Cần chạy xem trước và xác nhận lưu.');
     selection_actor($pdo,$actor);$pdo->beginTransaction();try{

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC30 — Đổi mật khẩu.
+ * Vai trò: Người dùng đã đăng nhập.
+ * Mô tả: Phục vụ thao tác đổi mật khẩu.
+ * Luồng: Nhập thông tin -> kiểm tra tài khoản -> thông báo kết quả.
+ * Dữ liệu: users; xử lý đổi mật khẩu còn trong trang.
+ */
 
 declare(strict_types=1);
 

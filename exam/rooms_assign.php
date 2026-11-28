@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC38 — Sắp xếp phòng thi.
+ * Vai trò: exam.allocate.
+ * Mô tả: Phục vụ thao tác sắp xếp phòng thi.
+ * Luồng: Chọn kỳ và phạm vi -> kiểm tra điều kiện -> thực hiện bước đã chọn.
+ * Dữ liệu: room_assignments, exam_rooms, exam_allocations.
+ */
 
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';

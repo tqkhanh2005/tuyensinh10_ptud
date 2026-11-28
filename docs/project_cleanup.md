@@ -45,3 +45,7 @@ Kiểm chứng: 226 PHP lint đạt; 632 tham chiếu tài nguyên tĩnh đượ
 ## Giai đoạn 3 — vai trò
 
 ROLE_FLOW.md ghi cửa vào, phạm vi trường, quyền và service dùng chung. Giữ staff/ và các trang giáo viên, không gộp xử lý. Không thay PHP nên không có tệp cần lint lại; ba test hiện có đạt 63 kiểm tra. Bộ CSDL cô lập vẫn chưa đủ điều kiện chạy.
+
+## Giai đoạn 4 — chú thích
+
+Đã thêm docblock tiếng Việt cho 164 trang, mẫu giao diện và tệp nội bộ; thêm 19 chú thích nghiệp vụ cho hàm quan trọng. 164 tệp sửa qua php -l; 226 tệp vẫn giữ nguyên token thực thi sau quy đổi đường dẫn, bỏ qua chú thích/khoảng trắng. Ba test hiện có đạt 63 kiểm tra. Không chạy CSDL cô lập vì thiếu điều kiện môi trường.

@@ -1,5 +1,12 @@
 <?php
 /**
+ * FR/UC: FR cổng theo vai trò — Giới hạn dữ liệu theo tài khoản và trường.
+ * Vai trò: Thí sinh chính chủ; giáo viên; quản trị.
+ * Mô tả: Hiển thị phần nội dung về giới hạn dữ liệu theo tài khoản và trường.
+ * Luồng: Xác định tài khoản -> giới hạn phạm vi -> lấy dữ liệu hiển thị.
+ * Dữ liệu: users, staff, schools, candidates và dữ liệu theo kỳ.
+ */
+/**
  * Giao diện Cổng thông tin Thí sinh (Candidate Portal View)
  * Đảm bảo:
  * - Hiển thị đúng dữ liệu thí sinh hiện tại từ server session

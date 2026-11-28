@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC05 — Thêm cán bộ.
+ * Vai trò: staff.create.
+ * Mô tả: Phục vụ thao tác thêm cán bộ.
+ * Luồng: Chọn cán bộ -> kiểm tra hồ sơ -> lưu kết quả.
+ * Dữ liệu: staff, users, user_roles.
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/core/config.php';

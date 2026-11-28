@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC36 — Xem thống kê.
+ * Vai trò: statistics.view; giáo viên theo trường.
+ * Mô tả: Phục vụ thao tác xem thống kê.
+ * Luồng: Chọn kỳ -> chọn phạm vi -> xem thống kê.
+ * Dữ liệu: candidates, aspirations, admission_results, enrollment_confirmations.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/config.php';
 require_once __DIR__.'/../includes/core/auth.php';

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC26, UC34 — Xác nhận nhập học và biên nhận.
+ * Vai trò: Thí sinh chính chủ; người xem danh sách theo quyền.
+ * Mô tả: Cung cấp phần dùng chung cho xác nhận nhập học và biên nhận.
+ * Luồng: Chọn kết quả -> kiểm tra điều kiện nhập học -> xác nhận hoặc xem biên nhận.
+ * Dữ liệu: enrollment_confirmations, admission_results.
+ */
 declare(strict_types=1);
 /** CLI setup only. Older confirmations retain their original date and have no invented actor/receipt. */
 function enrollment_schema_apply(PDO $pdo): void {

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: FR cổng giáo viên; UC14–15, UC24, UC28, UC34–36 — Cổng giáo viên theo trường.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác cổng giáo viên theo trường.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: staff, schools, candidates và dữ liệu theo kỳ.
+ */
 
 declare(strict_types=1);
 

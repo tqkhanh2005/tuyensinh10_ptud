@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC15 — Đăng ký nguyện vọng.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác đăng ký nguyện vọng.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: aspirations, admission_quotas, candidates.
+ */
 
 declare(strict_types=1);
 

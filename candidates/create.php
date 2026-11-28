@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC31 — Thêm thí sinh.
+ * Vai trò: candidate.create.
+ * Mô tả: Phục vụ thao tác thêm thí sinh.
+ * Luồng: Chọn hồ sơ -> kiểm tra thông tin -> lưu hoặc hiển thị.
+ * Dữ liệu: candidates, users, schools.
+ */
 
 declare(strict_types=1);
 

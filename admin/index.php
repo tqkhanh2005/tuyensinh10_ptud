@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: FR quản trị và nhật ký — Điều hành tuyển sinh.
+ * Vai trò: Người có quyền theo chức năng.
+ * Mô tả: Phục vụ thao tác điều hành tuyển sinh.
+ * Luồng: Đăng nhập -> chọn nghiệp vụ -> theo dõi kết quả.
+ * Dữ liệu: Các bảng theo chức năng; nhật ký của ứng dụng.
+ */
 
 declare(strict_types=1);
 

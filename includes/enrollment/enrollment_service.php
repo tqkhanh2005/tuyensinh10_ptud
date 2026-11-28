@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC26, UC34 — Xác nhận nhập học và biên nhận.
+ * Vai trò: Thí sinh chính chủ; người xem danh sách theo quyền.
+ * Mô tả: Cung cấp phần dùng chung cho xác nhận nhập học và biên nhận.
+ * Luồng: Chọn kết quả -> kiểm tra điều kiện nhập học -> xác nhận hoặc xem biên nhận.
+ * Dữ liệu: enrollment_confirmations, admission_results.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../admission/admission_selection_service.php';
 
@@ -40,6 +47,7 @@ function enrollment_context(PDO $pdo,int $candidate,int $period): array {
     }
     return ['period'=>$p,'configuration'=>$cfg,'result'=>$result,'confirmation'=>$confirmation,'error'=>$error,'can_confirm'=>$result && !$confirmation && $error===''];
 }
+/** Xác nhận chính chủ theo kỳ; gửi lặp hợp lệ giữ nguyên biên nhận. */
 function enrollment_confirm_managed(PDO $pdo,int $candidate,int $period,int $actor): array {
     $pdo->beginTransaction();try{
         $p=$pdo->prepare('SELECT id FROM admission_periods WHERE id=? FOR UPDATE');$p->execute([$period]);if(!$p->fetchColumn())throw new RuntimeException('Kỳ tuyển sinh không tồn tại.');

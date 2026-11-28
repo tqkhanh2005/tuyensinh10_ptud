@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC33 — Ngừng hoạt động thí sinh.
+ * Vai trò: candidate.delete.
+ * Mô tả: Phục vụ thao tác ngừng hoạt động thí sinh.
+ * Luồng: Chọn hồ sơ -> kiểm tra thông tin -> lưu hoặc hiển thị.
+ * Dữ liệu: candidates, users và các phụ thuộc.
+ */
 
 declare(strict_types=1);
 

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC08–11 — Thành lập hội đồng.
+ * Vai trò: Người có quyền council.manage.
+ * Mô tả: Phục vụ thao tác thành lập hội đồng.
+ * Luồng: Chọn kỳ và loại -> chọn thành viên -> kiểm tra và lưu.
+ * Dữ liệu: councils, council_members, council_subjects.
+ */
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';

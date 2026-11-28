@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC20 — Đặt chỉ tiêu.
+ * Vai trò: admission.manage.
+ * Mô tả: Phục vụ thao tác đặt chỉ tiêu.
+ * Luồng: Chọn kỳ -> xem hoặc thiết lập chỉ tiêu -> công bố theo quyền.
+ * Dữ liệu: admission_quotas, admission_periods, schools.
+ */
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC04 — Phân công coi thi.
+ * Vai trò: invigilation.assign.
+ * Mô tả: Phục vụ thao tác phân công coi thi.
+ * Luồng: Chọn kỳ và phạm vi -> kiểm tra điều kiện -> thực hiện bước đã chọn.
+ * Dữ liệu: exam_invigilator_assignments, council_members.
+ */
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC16 — Xem phiếu dự thi.
+ * Vai trò: exam_card.view; đối chiếu hồ sơ.
+ * Mô tả: Phục vụ thao tác xem phiếu dự thi.
+ * Luồng: Chọn kỳ và phạm vi -> kiểm tra điều kiện -> thực hiện bước đã chọn.
+ * Dữ liệu: room_assignments, exam_candidate_numbers, exam_organization_states.
+ */
 
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';

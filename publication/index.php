@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC22–23 — Công bố kết quả.
+ * Vai trò: Người có quyền publication.manage.
+ * Mô tả: Phục vụ thao tác công bố kết quả.
+ * Luồng: Chọn kỳ -> kiểm tra điều kiện -> xác nhận công bố.
+ * Dữ liệu: publication_events, admission_runs, scores.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/config.php'; require_once __DIR__.'/../includes/publication/publication_service.php';
 require_permission('publication.manage');

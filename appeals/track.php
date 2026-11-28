@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC28 — Theo dõi phúc khảo.
+ * Vai trò: candidate; chính chủ.
+ * Mô tả: Phục vụ thao tác theo dõi phúc khảo.
+ * Luồng: Chọn đơn -> kiểm tra hạn và phân công -> xử lý hoặc xem trạng thái.
+ * Dữ liệu: appeal_requests, appeal_results.
+ */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/config.php';
 require_once __DIR__.'/../includes/core/auth.php';

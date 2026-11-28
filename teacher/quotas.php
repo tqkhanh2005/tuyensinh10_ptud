@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC35 — Xem chỉ tiêu.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác xem chỉ tiêu.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: admission_quotas, schools, admission_periods.
+ */
 
 declare(strict_types=1);
 

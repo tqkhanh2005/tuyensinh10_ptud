@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC34 — Danh sách trúng tuyển và nhập học.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác danh sách trúng tuyển và nhập học.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: admission_results, enrollment_confirmations.
+ */
 
 declare(strict_types=1);
 

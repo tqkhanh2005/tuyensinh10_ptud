@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC12, UC29–30 — Tài khoản và phiên đăng nhập.
+ * Vai trò: Người dùng.
+ * Mô tả: Phục vụ thao tác tài khoản và phiên đăng nhập.
+ * Luồng: Nhập thông tin -> kiểm tra tài khoản -> thông báo kết quả.
+ * Dữ liệu: users, roles, user_roles.
+ */
 
 declare(strict_types=1);
 

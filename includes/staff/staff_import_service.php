@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC05–07 — Quản lý cán bộ, giáo viên.
+ * Vai trò: Người có quyền quản lý cán bộ.
+ * Mô tả: Cung cấp phần dùng chung cho quản lý cán bộ, giáo viên.
+ * Luồng: Chọn cán bộ -> kiểm tra hồ sơ -> lưu kết quả.
+ * Dữ liệu: staff, users, schools.
+ */
 
 declare(strict_types=1);
 

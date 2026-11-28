@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC37 — Phân bố điểm thi.
+ * Vai trò: exam.allocate.
+ * Mô tả: Phục vụ thao tác phân bố điểm thi.
+ * Luồng: Chọn kỳ và phạm vi -> kiểm tra điều kiện -> thực hiện bước đã chọn.
+ * Dữ liệu: exam_allocations, exam_sites, aspirations.
+ */
 
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';

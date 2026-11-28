@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC17 — Thêm trường.
+ * Vai trò: school.manage; Sở theo migration 009.
+ * Mô tả: Phục vụ thao tác thêm trường.
+ * Luồng: Chọn trường -> kiểm tra thông tin -> lưu kết quả.
+ * Dữ liệu: schools.
+ */
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';

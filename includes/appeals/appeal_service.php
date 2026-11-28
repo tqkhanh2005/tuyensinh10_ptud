@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC03, UC27–28 — Xử lý phúc khảo.
+ * Vai trò: Thí sinh chính chủ; cán bộ có quyền và phân công.
+ * Mô tả: Cung cấp phần dùng chung cho xử lý phúc khảo.
+ * Luồng: Chọn đơn -> kiểm tra hạn và phân công -> xử lý hoặc xem trạng thái.
+ * Dữ liệu: appeal_requests, appeal_results, score_change_logs.
+ */
 
 declare(strict_types=1);
 require_once __DIR__ . '/../core/db.php';
@@ -75,6 +82,7 @@ function appeal_eligible_subjects(PDO $pdo, int $candidateId, int $periodId): ar
     return $q->fetchAll();
 }
 
+/** Chỉ nhận đơn cho bài thi phù hợp, trong hạn và chưa có đơn trùng. */
 function create_appeal(PDO $pdo, int $candidateId, int $periodId, int $subjectId, string $reason): int
 {
     $reason = trim($reason);
@@ -459,6 +467,7 @@ function uc03_validate_import(PDO $pdo, int $periodId, int $subjectId, array $pa
     return ['valid' => $valid, 'errors' => $errors];
 }
 
+/** Ghi kết quả theo người được phân công và giữ lịch sử thay đổi điểm. */
 function complete_appeal(PDO $pdo, int $appealId, float $newScore, string $reason, int $graderUserId): void
 {
     $pdo->beginTransaction();

@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC07 — Ngừng hoạt động cán bộ.
+ * Vai trò: staff.delete.
+ * Mô tả: Phục vụ thao tác ngừng hoạt động cán bộ.
+ * Luồng: Chọn cán bộ -> kiểm tra hồ sơ -> lưu kết quả.
+ * Dữ liệu: staff, users, council_members.
+ */
 
 declare(strict_types=1);
 
