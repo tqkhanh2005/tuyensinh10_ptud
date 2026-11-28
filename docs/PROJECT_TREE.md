@@ -9,7 +9,6 @@ Cần Thơ thành TP.HCM. Khi chưa có dữ liệu TP.HCM phù hợp hoặc ch�
 /
 ├── index.php, ket-qua.php       Cổng thông tin và đầu mối tra cứu
 ├── router.php, .htaccess        Định tuyến máy chủ PHP/Apache và chặn mã nội bộ
-├── login.php                   Cửa vào đăng nhập cũ vẫn giữ tương thích
 ├── auth/, api/                 Đăng nhập, đổi mật khẩu, đăng xuất và CAPTCHA
 ├── admin/                      Bảng điều hành và nhật ký cho người có quyền
 ├── teacher/                    Giao diện giáo viên, giới hạn theo trường phụ trách
@@ -62,6 +61,10 @@ Cần Thơ thành TP.HCM. Khi chưa có dữ liệu TP.HCM phù hợp hoặc ch�
 
 Các thư mục nội bộ vẫn được chặn ở `.htaccess` và `includes/core/request_path_policy.php`.
 Không tạo thêm thư mục nội bộ ở cấp gốc trong đợt sắp xếp. `outputs` vẫn nằm trong danh sách chặn.
+
+Trang đăng nhập duy nhất là `auth/login.php`. Tệp `login.php` ở gốc đã được bỏ theo yêu cầu
+tiếp theo; URL `/login` và `/login.php` vẫn được router/Apache ánh xạ nội bộ tới trang đăng nhập,
+giữ cả phương thức POST và tham số. `ket-qua.php` là trang tra cứu công khai riêng, vẫn được giữ.
 
 ## Phạm vi chưa mở rộng
 

@@ -2,6 +2,10 @@
 
 Giai đoạn 2 chỉ chuyển mã nội bộ; URL trang công khai giữ nguyên.
 
+Bổ sung sau sáu giai đoạn: đã xóa tệp trung gian `login.php` ở gốc theo yêu cầu riêng.
+Giữ `auth/login.php`; URL `/login.php` được định tuyến nội bộ bằng router và .htaccess.
+Không xóa `ket-qua.php` vì đây là trang tra cứu công khai đang sử dụng.
+
 | Cũ | Mới |
 |---|---|
 | `includes/config.php` | `includes/core/config.php` |

@@ -94,6 +94,17 @@ Bộ CSDL cô lập và test Playwright chưa chạy; không ghi PASS cho các p
 
 ## Giới hạn và phần giữ lại
 
+### Bổ sung theo yêu cầu bỏ tệp đăng nhập trùng
+
+Đã bỏ `login.php` ở gốc vì chỉ nạp `auth/login.php`. Router đã hỗ trợ URL cũ;
+bổ sung ánh xạ `/login.php` trong .htaccess, dùng rewrite nội bộ để giữ phương thức POST.
+Giữ `ket-qua.php`: trang tra cứu công khai bằng SBD/CCCD và CAPTCHA, có liên kết từ trang chủ,
+navbar, footer và các test HTTP; khác với trang kết quả của thí sinh đã đăng nhập.
+
+Kiểm tra bổ sung: 10 GET/POST trên bốn URL đăng nhập và `/ket-qua.php` đạt với PHP built-in
+server; POST không có thông tin đăng nhập nên không ghi CSDL. Ba tệp router/trang liên quan
+qua php -l; ba test hiện có vẫn đạt 63 kiểm tra. Chưa kiểm tra rewrite bằng Apache thực tế.
+
 - Không có bằng chứng mới cho toàn bộ quy trình CSDL hoặc giao diện sau đăng nhập. Cần PHP phù hợp,
   MySQL theo môi trường runner, backup đã xác minh và dữ liệu demo riêng để hoàn tất nghiệm thu đó.
 - Dữ liệu Cần Thơ cũ, nguồn .source và PDF trong public/tuyensinh vẫn giữ vì các ràng buộc xóa/đề xuất.
