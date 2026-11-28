@@ -1,8 +1,8 @@
-# C?c ???ng d?n ?? ??i
+﻿# Các đường dẫn đã đổi
 
-Giai ?o?n 2 ch? chuy?n m? n?i b?; URL trang c?ng khai gi? nguy?n.
+Giai đoạn 2 chỉ chuyển mã nội bộ; URL trang công khai giữ nguyên.
 
-| C? | M?i |
+| Cũ | Mới |
 |---|---|
 | `includes/config.php` | `includes/core/config.php` |
 | `includes/db.php` | `includes/core/db.php` |
@@ -53,3 +53,48 @@ Giai ?o?n 2 ch? chuy?n m? n?i b?; URL trang c?ng khai gi? nguy?n.
 | `includes/handover_service.php` | `includes/maintenance/handover_service.php` |
 | `includes/test_data_cleanup_service.php` | `includes/maintenance/test_data_cleanup_service.php` |
 | `includes/import_school_setup.php` | `includes/maintenance/import_school_setup.php` |
+
+## Các tệp đã xóa trước đợt sắp xếp
+
+Người dùng xác nhận giữ việc xóa; commit 55cbee9 lưu đúng 40 tệp. Không xóa thêm tệp dữ liệu trong các giai đoạn sau.
+
+- `docs/BATCH_J_DECISION_LOG.md`
+- `docs/BATCH_J_DOCUMENTATION_UPDATE_REPORT.md`
+- `docs/BATCH_J_IMPACT_TRACE.md`
+- `docs/BATCH_J_SYNCHRONIZED_USE_CASE_SPEC.md`
+- `docs/admin_use_cases.md`
+- `docs/admission_period_configuration.md`
+- `docs/admission_publication_workflow.md`
+- `docs/admission_selection.md`
+- `docs/batchJ.md`
+- `docs/demo_environment.md`
+- `docs/diagrams/admission_data.mmd`
+- `docs/diagrams/admission_data.svg`
+- `docs/diagrams/architecture.mmd`
+- `docs/diagrams/architecture.svg`
+- `docs/diagrams/enrollment_sequence.mmd`
+- `docs/diagrams/enrollment_sequence.svg`
+- `docs/diagrams/states.mmd`
+- `docs/diagrams/states.svg`
+- `docs/diagrams/usecase_overview.mmd`
+- `docs/diagrams/usecase_overview.svg`
+- `docs/enrollment_confirmation.md`
+- `docs/exam_grading.md`
+- `docs/exam_organization.md`
+- `docs/exam_publication_workflow.md`
+- `docs/grading_spec_alignment.md`
+- `docs/handover_guide.md`
+- `docs/installation_and_recovery.md`
+- `docs/operating_workflow.md`
+- `docs/project_cleanup.md`
+- `docs/project_context.md`
+- `docs/quota_workflow.md`
+- `docs/report/bao_cao_pham_vi_hien_thuc_TPHCM.pdf`
+- `docs/scope_and_implementation.md`
+- `docs/selection_preview_workflow.md`
+- `docs/teacher_student_workflow.md`
+- `outputs/01a13af4/huong_dan_import.md`
+- `outputs/01a13af4/thcs_le_quy_don_360_hoc_sinh.csv`
+- `outputs/01a13af4/thcs_le_quy_don_360_hoc_sinh.xlsx`
+- `outputs/01a13af4/thcs_nguyen_du_360_hoc_sinh.csv`
+- `outputs/01a13af4/thcs_nguyen_du_360_hoc_sinh.xlsx`

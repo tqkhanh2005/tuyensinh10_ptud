@@ -1,36 +1,37 @@
-# Tuy?n sinh l?p 10 TP.HCM
+﻿# Tuyển sinh lớp 10 TP.HCM
 
-?ng d?ng PHP/MySQL ph?c v? ?? ?n tuy?n sinh l?p 10 th??ng THPT c?ng l?p. D? li?u m? ph?ng kh?ng ph?i k?t qu? tuy?n sinh ch?nh th?c. C?n Th? ch? l? tham kh?o thi?t k?; khi ch?a c? d? li?u TP.HCM ph? h?p th? hi?n th? tr?ng th?i tr?ng.
+Ứng dụng PHP/MySQL phục vụ đồ án tuyển sinh lớp 10 thường THPT công lập. Dữ liệu mô phỏng không phải kết quả tuyển sinh chính thức. Cần Thơ chỉ là tham khảo thiết kế; khi chưa có dữ liệu TP.HCM phù hợp thì hiển thị trạng thái trống.
 
-## T?m code theo ch?c n?ng
+## Tìm code theo chức năng
 
-- [FR_MAP: 38 use case ? trang ? service/h?m ? b?ng CSDL ? test](docs/FR_MAP.md)
-- [C?y th? m?c v? ph?m vi](docs/PROJECT_TREE.md)
-- [Lu?ng demo v? tour code 5 ph?t](docs/DEMO_FLOW.md)
-- [Vai tr? v? gi?i h?n theo tr??ng](docs/ROLE_FLOW.md)
-- [???ng d?n c? ? m?i](docs/FILE_MOVES.md)
-- [K?t qu? s?p x?p v? gi?i h?n ki?m ch?ng](docs/project_cleanup.md)
-- [D? li?u tham kh?o c?n gi?, c?n quy?t ??nh ri?ng](docs/LEGACY_DATA.md)
+- [FR_MAP: 38 use case → trang → service/hàm → bảng CSDL → test](docs/FR_MAP.md)
+- [Cây thư mục và phạm vi](docs/PROJECT_TREE.md)
+- [Luồng demo và tour code 5 phút](docs/DEMO_FLOW.md)
+- [Vai trò và giới hạn theo trường](docs/ROLE_FLOW.md)
+- [Đường dẫn cũ → mới](docs/FILE_MOVES.md)
+- [Chỉ mục test theo nghiệp vụ và cách chạy](tests/README.md)
+- [Kết quả sắp xếp và giới hạn kiểm chứng](docs/project_cleanup.md)
+- [Dữ liệu tham khảo còn giữ, cần quyết định riêng](docs/LEGACY_DATA.md)
 
-## Ch?y c?c b?
+## Chạy cục bộ
 
-V?i Apache/MySQL trong XAMPP ? m?y hi?n t?i, m? http://localhost/tuyensinh10_ptud/ sau khi c?u h?nh CSDL.
-URL c? c?a c?c trang v?n gi? nguy?n; m? d?ng chung ?? chuy?n v?o includes theo ch?c n?ng.
+Với Apache/MySQL trong XAMPP ở máy hiện tại, mở http://localhost/tuyensinh10_ptud/ sau khi cấu hình CSDL.
+URL cũ của các trang vẫn giữ nguyên; mã dùng chung đã chuyển vào includes theo chức năng.
 
-Ho?c d?ng PHP c? s?n trong PATH:
+Hoặc dùng PHP có sẵn trong PATH:
 
 ```powershell
 php -S 127.0.0.1:4000 router.php
 ```
 
-M? http://127.0.0.1:4000/. Node kh?ng b?t bu?c; server.js ch? l? c?ch kh?i ??ng PHP qua npm start.
-Launcher c? danh s?ch ???ng d?n XAMPP ? C: v? ph??ng ?n d?ng PHP trong PATH. V?i m?y c?i ? ? D:, d?ng tr?c ti?p ???ng d?n PHP ph? h?p ho?c c?u h?nh PATH; ??t d?n n?y kh?ng s?a launcher.
+Mở http://127.0.0.1:4000/. Node không bắt buộc; server.js chỉ là cách khởi động PHP qua npm start.
+Launcher có danh sách đường dẫn XAMPP ổ C: và phương án dùng PHP trong PATH. Với máy cài ở ổ D:, dùng trực tiếp đường dẫn PHP phù hợp hoặc cấu hình PATH; đợt dọn này không sửa launcher.
 
-M? c? d?ng ki?u tr? v? never (PHP 8.1 tr? l?n). PHP 8.0.30 tr?n m?y hi?n t?i ?? qua ki?m tra c? ph?p v? m?t s? test, nh?ng k?t qu? ?? kh?ng ch?ng minh m?i lu?ng t??ng th?ch PHP 8.0.
+Mã có dùng kiểu trả về never (PHP 8.1 trở lên). PHP 8.0.30 trên máy hiện tại đã qua kiểm tra cú pháp và một số test, nhưng kết quả đó không chứng minh mọi luồng tương thích PHP 8.0.
 
-K?t n?i CSDL l?y DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS t? m?i tr??ng; xem includes/core/db.php. Kh?ng l?u m?t kh?u trong repo. Gi? SQL n?n v? migration 001?019; kh?ng ch?y l?i to?n b? migration l?n d? li?u ?ang d?ng ch? ?? demo.
+Kết nối CSDL lấy DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS từ môi trường; xem includes/core/db.php. Không lưu mật khẩu trong repo. Giữ SQL nền và migration 001–019; không chạy lại toàn bộ migration lên dữ liệu đang dùng chỉ để demo.
 
-## Ki?m tra nhanh kh?ng ghi CSDL
+## Kiểm tra nhanh không ghi CSDL
 
 ```powershell
 php tests/selection_preview_runtime.php
@@ -38,16 +39,16 @@ php tests/exam_publication_runtime.php
 php tests/appeal_publication_guard_runtime.php
 ```
 
-Ba test l?n l??t ki?m tra x?t tuy?n, ?i?u ki?n c?ng b? ?i?m v? ranh gi?i ph?c kh?o/c?ng b?. Ch?ng kh?ng thay th? b? quy tr?nh CSDL ho?c ki?m th? tr?nh duy?t.
+Ba test lần lượt kiểm tra xét tuyển, điều kiện công bố điểm và ranh giới phúc khảo/công bố. Chúng không thay thế bộ quy trình CSDL hoặc kiểm thử trình duyệt.
 
-## Ki?m tra quy tr?nh v? b?n giao
+## Kiểm tra quy trình và bàn giao
 
-1. Sao l?u v?o th? m?c ri?ng ngo?i web b?ng database/backup_database.php.
-2. X?c minh kh?i ph?c b?ng database/verify_database_backup.php.
-3. D?ng tests/run_isolated_workflows.php v?i --backup v? --report-dir ?? ch?y tr?n CSDL b?n sao.
-4. Ki?m tra HTTP b?ng tests/test_post_import_portal.php v?i --base-url v? --session-dir ri?ng.
-5. D?ng database/check_handover.php ??i chi?u b?o c?o v?i ??ng m? ngu?n v? d? li?u.
+1. Sao lưu vào thư mục riêng ngoài web bằng database/backup_database.php.
+2. Xác minh khôi phục bằng database/verify_database_backup.php.
+3. Dùng tests/run_isolated_workflows.php với --backup và --report-dir để chạy trên CSDL bản sao.
+4. Kiểm tra HTTP bằng tests/test_post_import_portal.php với --base-url và --session-dir riêng.
+5. Dùng database/check_handover.php đối chiếu báo cáo với đúng mã nguồn và dữ liệu.
 
-C?c c?ng c? sao l?u/kh?i ph?c/runner hi?n ghi c? ??nh MySQL t?i C:/xampp/mysql/bin; m?y n?y c? D:/xampp. Ch?a ch?y b? CSDL c? l?p trong ??t s?p x?p v? thi?u m?i tr??ng v? b?n sao l?u ?? x?c minh. Kh?ng ch?y tr?c ti?p c?c batch c? fixture tr?n CSDL ?ang d?ng.
+Các công cụ sao lưu/khôi phục/runner hiện ghi cố định MySQL tại C:/xampp/mysql/bin; máy này có D:/xampp. Chưa chạy bộ CSDL cô lập trong đợt sắp xếp vì thiếu môi trường và bản sao lưu đã xác minh. Không chạy trực tiếp các batch có fixture trên CSDL đang dùng.
 
-T?i li?u b?n giao c? v? outputs ?? ???c ng??i d?ng x?c nh?n x?a ? commit 55cbee9. T?i li?u m?i ? docs m? t? m? hi?n t?i; kh?ng l?p l?i s? ki?m tra l?ch s? nh? k?t qu? c?a l?n ch?y n?y.
+Tài liệu bàn giao cũ và outputs đã được người dùng xác nhận xóa ở commit 55cbee9. Tài liệu mới ở docs mô tả mã hiện tại; không lặp lại số kiểm tra lịch sử như kết quả của lần chạy này.

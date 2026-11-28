@@ -55,3 +55,51 @@ ROLE_FLOW.md ghi cửa vào, phạm vi trường, quyền và service dùng chun
 Đã tạo FR_MAP.md (38 UC, service/hàm, migration, test và FR bổ trợ), PROJECT_TREE.md, DEMO_FLOW.md, LEGACY_DATA.md; cập nhật README và liên kết phạm vi trong AGENTS. Bảng legacy liệt kê đúng dòng của 292 địa chỉ ghi rõ Cần Thơ, không tự xóa hoặc đổi địa phương.
 
 Kiểm chứng: 38 ánh xạ trang/service/hàm/test tồn tại; 517 liên kết Markdown cục bộ hợp lệ; không đổi PHP. Ba test hiện có đạt 63 kiểm tra. Bộ CSDL cô lập vẫn chưa đủ điều kiện chạy.
+
+## Giai đoạn 6 — chỉ mục test và tài liệu
+
+Đã thêm tests/README.md, nhóm các suite theo nghiệp vụ và đưa bảng 16 tên cũ → tên mới
+đề xuất. Giữ các tên test thực tế vì runner ghép tên động, một số suite có phụ thuộc lẫn nhau
+và bộ CSDL chưa chạy được để kiểm chứng di chuyển. Đây là phần chỉ đề xuất theo yêu cầu gốc.
+Các tài liệu Batch J đã xóa trước đó; phân tích chồng lặp và cách đọc lịch sử ở LEGACY_DATA.md.
+
+Đã rà lại liên kết và tiếng Việt, sửa mã hóa README/FILE_MOVES và đối chiếu test cán bộ
+UC05–07 với batchF_runtime.php (batchI_runtime.php kiểm tra UC03).
+
+Kiểm chứng cuối: 226 tệp PHP qua php -l; 63 kiểm tra nghiệp vụ hiện có đạt;
+226 tệp giữ nguyên token thực thi sau quy đổi đường dẫn và bỏ qua chú thích/khoảng trắng;
+632 tham chiếu tài nguyên tĩnh hợp lệ; 555 liên kết Markdown cục bộ hợp lệ.
+11 kiểm tra HTTP đạt: trang đăng nhập, chuyển hướng khách chưa đăng nhập, chặn các vùng
+nội bộ gồm includes mới, data, docs, tests, outputs, .source. Kiểm tra dùng PHP built-in server,
+không thay thế kiểm thử Apache/.htaccess hoặc các trang sau đăng nhập.
+
+Lần HTTP đầu gặp quyền ghi thư mục phiên mặc định D:/xampp/tmp của môi trường sandbox.
+Đã chạy lại với thư mục phiên tạm riêng ngoài web bằng tham số PHP, không sửa cấu hình ứng dụng;
+lần chạy cuối không có warning trong phản hồi hoặc log máy chủ. Máy chủ thử đã dừng.
+
+## Tổng hợp kiểm tra theo giai đoạn
+
+| Giai đoạn | PHP lint | Test hiện có không ghi CSDL | Kiểm tra khác |
+|---|---|---|---|
+| Trước thay đổi | 226 đạt | Chưa áp dụng | Git sạch sau 55cbee9 |
+| 1 | Không sửa PHP | 63 đạt | Rà tham chiếu; giữ mục không đủ điều kiện xóa |
+| 2 | 226 đạt | 63 đạt | 632 tham chiếu; 226 tệp tương đương token sau quy đổi đường dẫn |
+| 3 | Không sửa PHP | 63 đạt | Tài liệu phạm vi vai trò |
+| 4 | 164 tệp sửa đạt | 63 đạt | Chỉ chú thích, token thực thi không đổi |
+| 5 | Không sửa PHP | 63 đạt | 38 ánh xạ; 517 liên kết ở thời điểm giai đoạn 5 |
+| 6 / cuối | 226 đạt | 63 đạt | 555 liên kết; 11 HTTP; kiểm lại token và đường dẫn |
+
+63 là số kiểm tra của cùng ba test được chạy lại, không cộng thành số yêu cầu độc lập qua các giai đoạn.
+Bộ CSDL cô lập và test Playwright chưa chạy; không ghi PASS cho các phần này.
+
+## Giới hạn và phần giữ lại
+
+- Không có bằng chứng mới cho toàn bộ quy trình CSDL hoặc giao diện sau đăng nhập. Cần PHP phù hợp,
+  MySQL theo môi trường runner, backup đã xác minh và dữ liệu demo riêng để hoàn tất nghiệm thu đó.
+- Dữ liệu Cần Thơ cũ, nguồn .source và PDF trong public/tuyensinh vẫn giữ vì các ràng buộc xóa/đề xuất.
+  Không dùng chúng làm dữ liệu TP.HCM; xem LEGACY_DATA.md để có danh sách dòng cụ thể.
+- Không khôi phục tài liệu cũ đã được xác nhận xóa. Tài liệu mới mô tả mã hiện tại, không tuyên bố
+  đã nghiệm thu các khoảng trống nghiệp vụ trong quyết định Batch J.
+- Chưa tách logic còn trong trang hoặc gộp trang giáo viên. Không thay quyền, URL, CSDL hoặc thuật toán.
+- Không đổi tên test batch; bảng tên mới là kế hoạch có điều kiện, không phải manifest đã di chuyển.
+- Danh sách tệp cũ → mới và 40 tệp đã xóa ở FILE_MOVES.md. Tour code 5 phút nằm cuối DEMO_FLOW.md.
