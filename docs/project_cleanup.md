@@ -41,3 +41,7 @@ Giai đoạn 1: không đổi PHP; test hiện có đạt 38 xét tuyển + 15 c
 Đã chuyển 49 tệp; xem FILE_MOVES.md. Cập nhật caller PHP, router, test và chú thích SQL. Sửa độ sâu thư mục gốc của config/handover và đường dẫn JSON/SQL. Không tạo thư mục nội bộ mới ở cấp gốc; includes vẫn bị chặn ở cả hai chính sách.
 
 Kiểm chứng: 226 PHP lint đạt; 632 tham chiếu tài nguyên tĩnh được đối chiếu; 226 tệp PHP có token thực thi giống trước khi đổi đường dẫn (bỏ qua chú thích/khoảng trắng, quy đổi đường dẫn ngược). Đã sửa ba chỗ ghép đường dẫn động bị mất dấu / trong quá trình di chuyển và kiểm tra lại. Ba test hiện có đạt 63 kiểm tra. Bộ CSDL cô lập chưa chạy vì điều kiện môi trường đã nêu.
+
+## Giai đoạn 3 — vai trò
+
+ROLE_FLOW.md ghi cửa vào, phạm vi trường, quyền và service dùng chung. Giữ staff/ và các trang giáo viên, không gộp xử lý. Không thay PHP nên không có tệp cần lint lại; ba test hiện có đạt 63 kiểm tra. Bộ CSDL cô lập vẫn chưa đủ điều kiện chạy.
