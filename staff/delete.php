@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/staff_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/staff/staff_service.php';
 require_permission('staff.delete');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   }
 }
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Xóa cán bộ - giáo viên';
 $activePage = 'staff';

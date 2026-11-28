@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/publication_service.php';
-require_once __DIR__.'/../includes/workflow_layout.php';
+require_once __DIR__.'/../includes/publication/publication_service.php';
+require_once __DIR__.'/../includes/layout/workflow_layout.php';
 require_permission('publication.manage');
 $pdo=db();$periods=publication_periods($pdo);
 $period=(int)($_POST['period_id'] ?? $_GET['period_id'] ?? ($periods[0]['id'] ?? 0));

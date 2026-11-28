@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/config.php';
-require_once __DIR__.'/../includes/publication_service.php';
+require_once __DIR__.'/../includes/core/config.php';
+require_once __DIR__.'/../includes/publication/publication_service.php';
 require_permission('quota.view');
 
 $pdo=db();
@@ -30,7 +30,7 @@ foreach($filterRows as $row){
     $schools[(int)$row['school_id']]=$row['school_name'];
     if(($row['admission_area']??'')!=='') $areas[(string)$row['admission_area']]=true;
 }
-?><?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Xem chỉ tiêu tuyển sinh', 'quotas'); ?>
+?><?php require_once __DIR__ . '/../includes/layout/workflow_layout.php'; workflow_layout_start('Xem chỉ tiêu tuyển sinh', 'quotas'); ?>
 <h1>Xem chỉ tiêu tuyển sinh</h1>
 <?php if($error!==null): ?>
 <p><?=e($error)?></p>

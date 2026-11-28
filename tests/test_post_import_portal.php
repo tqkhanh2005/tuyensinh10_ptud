@@ -7,12 +7,12 @@ if (!preg_match('#^http://(?:127\.0\.0\.1|localhost)(?::[0-9]+)?(?:/[a-zA-Z0-9_-
 $sessions = realpath($options['session-dir'] ?? '') ?: '';
 if (!is_dir($sessions)) throw new RuntimeException('A dedicated session directory is required.');
 ini_set('session.save_path', $sessions);
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/test_data_cleanup_service.php';
-require_once __DIR__ . '/../includes/admission_readiness_service.php';
-require_once __DIR__ . '/../includes/school_admission_service.php';
-require_once __DIR__ . '/../includes/request_path_policy.php';
-require_once __DIR__ . '/../includes/handover_service.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/maintenance/test_data_cleanup_service.php';
+require_once __DIR__ . '/../includes/admission/admission_readiness_service.php';
+require_once __DIR__ . '/../includes/schools/school_admission_service.php';
+require_once __DIR__ . '/../includes/core/request_path_policy.php';
+require_once __DIR__ . '/../includes/maintenance/handover_service.php';
 $pdo = db(); $before = cleanup_snapshot($pdo); $checks = []; $sessionFiles = [];
 $assert = static function (bool $ok, string $label) use (&$checks): void {
     if (!$ok) throw new RuntimeException('FAIL: ' . $label);
@@ -70,7 +70,7 @@ try {
         $page = $request($path);
         $assert($page['status'] === 200 && !str_contains($page['body'],'Fatal error'), 'Public page loads: ' . $path);
     }
-    foreach (['/database/backup_before_test_cleanup.sql','/database/cleanup_batch_test_data.php','/tests/batchB_runtime.php','/scratch/ensure_schools.php','/includes/db.php','/data/import/schools_hcm.json','/.git/config','/outputs/01a13af4/support/build.mjs','/package.json','/docs/project_context.md'] as $path) {
+    foreach (['/database/backup_before_test_cleanup.sql','/database/cleanup_batch_test_data.php','/tests/batchB_runtime.php','/scratch/ensure_schools.php','/includes/core/db.php','/data/import/schools_hcm.json','/.git/config','/outputs/01a13af4/support/build.mjs','/package.json','/docs/project_context.md'] as $path) {
         $assert(request_path_is_private($path), 'Path policy rejects ' . $path);
         $response = $request($path);
         $assert(in_array($response['status'],[403,404],true), 'HTTP blocks private path: ' . $path);

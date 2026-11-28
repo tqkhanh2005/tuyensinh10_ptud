@@ -1,9 +1,9 @@
 <?php
 
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/exam_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/exam/exam_service.php';
 require_permission('exam.manage');
 $pdo = db();
 $siteId = (int)($_GET['site_id'] ?? $_POST['site_id'] ?? 0);
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $rooms = exam_rooms($pdo, $siteId);
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Quản lý phòng thi';
 $activePage = 'councils';

@@ -4,7 +4,7 @@
  * Usage: php -S localhost:4000 router.php
  */
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-require_once __DIR__ . '/includes/request_path_policy.php';
+require_once __DIR__ . '/includes/core/request_path_policy.php';
 if (!is_string($uri) || request_path_is_private($uri)) {
     http_response_code(404);
     exit('404 Not Found');

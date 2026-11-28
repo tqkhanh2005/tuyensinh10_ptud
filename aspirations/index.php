@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/school_admission_service.php';
-require_once __DIR__ . '/../includes/candidate_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/schools/school_admission_service.php';
+require_once __DIR__ . '/../includes/candidates/candidate_service.php';
 
 require_permission('aspiration.manage');
 
@@ -97,7 +97,7 @@ $configuration=$period ? period_configuration($pdo,$periodId) : null;
 if ($configuration) $canEdit=$canEdit && period_registration_error($pdo,$periodId,(int)$candidate['id'])===null;
 elseif ($period && ((!empty($period['registration_start']) && $now < new DateTimeImmutable($period['registration_start'])) || (!empty($period['registration_end']) && $now > new DateTimeImmutable($period['registration_end'])))) $canEdit = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $errors) $selected = array_values(array_filter((array)($_POST['school_ids'] ?? []), 'is_scalar'));
-require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Đăng ký nguyện vọng', 'aspirations');
+require_once __DIR__ . '/../includes/layout/workflow_layout.php'; workflow_layout_start('Đăng ký nguyện vọng', 'aspirations');
 ?>
 <h1>Đăng ký nguyện vọng</h1>
 <?php if($current):?><h2 class="h5">Nguyện vọng đã lưu</h2><ol><?php foreach($current as $wish):?><li><?=e($wish['name'])?></li><?php endforeach;?></ol><?php endif;?>

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/admission_service.php';
-require_once __DIR__.'/../includes/candidate_service.php';
+require_once __DIR__.'/../includes/admission/admission_service.php';
+require_once __DIR__.'/../includes/candidates/candidate_service.php';
 require_permission('enrollment.confirm');
 $u=auth_user();$candidate=candidate_find_by_user((int)$u['id']);
 if(!$candidate){http_response_code(404);exit('Không tìm thấy hồ sơ.');}
@@ -17,7 +17,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     }catch(Throwable $e){$error=$e->getMessage();}
 }
 $ctx=enrollment_context($pdo,(int)$candidate['id'],$periodId);$r=$ctx['result'];$receipt=$ctx['confirmation'];
-require_once __DIR__.'/../includes/workflow_layout.php';workflow_layout_start('Xác nhận nhập học','enrollment-confirm');
+require_once __DIR__.'/../includes/layout/workflow_layout.php';workflow_layout_start('Xác nhận nhập học','enrollment-confirm');
 ?>
 <h1>Xác nhận nhập học</h1>
 <?php if(!isset($_GET['period_id']) && ($ctx['configuration']['settings']['mode']??'')==='simulation'):?><div class="alert alert-warning"><strong>MÔ PHỎNG</strong> — Không phải xác nhận tuyển sinh chính thức.</div><?php endif;?>

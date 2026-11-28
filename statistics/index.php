@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/config.php';
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/publication_service.php';
+require_once __DIR__.'/../includes/core/config.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/publication/publication_service.php';
 
 require_permission('statistics.view');
 
 $pdo = db();
-require_once __DIR__.'/../includes/portal_helper.php';
+require_once __DIR__.'/../includes/portal/portal_helper.php';
 if(!auth_is_admin()){http_response_code(403);exit('Báo cáo toàn kỳ chỉ dành cho quản trị.');}
 $periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY (status="published") DESC,id DESC')->fetchAll();
 $pid = (int)($_GET['period_id'] ?? ($periods[0]['id']??0));
@@ -26,7 +26,7 @@ if ($pid <= 0) {
         $error = $e->getMessage();
     }
 }
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Thống kê - Báo cáo tuyển sinh';
 $activePage = 'statistics';

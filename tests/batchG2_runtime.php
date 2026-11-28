@@ -23,12 +23,12 @@ declare(strict_types=1);
  *   selected admission period through aspirations.
  */
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/candidate_service.php';
-require_once __DIR__ . '/../includes/appeal_service.php';
-require_once __DIR__ . '/../includes/publication_service.php';
-require_once __DIR__ . '/../includes/excel_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/candidates/candidate_service.php';
+require_once __DIR__ . '/../includes/appeals/appeal_service.php';
+require_once __DIR__ . '/../includes/publication/publication_service.php';
+require_once __DIR__ . '/../includes/core/excel_service.php';
 
 $pdo = db();
 $tag = 'G2_' . date('mdHis') . '_' . random_int(100, 999);

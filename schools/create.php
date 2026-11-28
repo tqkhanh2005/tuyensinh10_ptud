@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/school_batch_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/schools/school_batch_service.php';
 require_permission('school.manage');
 
 if (isset($_GET['template'])) {
@@ -56,7 +56,7 @@ if ($posted) {
         $general = 'Không thể xử lý dữ liệu. Chưa lưu trường nào. Vui lòng thử lại hoặc kiểm tra cấu hình đọc Excel của máy chủ.';
     }
 }
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 admin_layout_start('Thêm trường THCS, THPT', 'schools', ['Quản lý trường học' => url('/schools/index.php'), 'Thêm trường' => '']);
 ?>
 <link rel="stylesheet" href="<?= e(url('/schools/schools.css')) ?>">

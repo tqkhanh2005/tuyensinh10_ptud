@@ -1,10 +1,10 @@
 <?php
 
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/exam_service.php';
-require_once __DIR__ . '/../includes/excel_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/exam/exam_service.php';
+require_once __DIR__ . '/../includes/core/excel_service.php';
 require_permission('paper.manage');
 $paperTask='workflow';
 $paperPath='/exam/papers.php';
@@ -228,7 +228,7 @@ $flashText = [
     'codes' => 'Đã lưu bảng ánh xạ số báo danh - số phách và cập nhật trạng thái "Đã đánh phách".',
 ][$flashKey] ?? '';
 
-require_once __DIR__ . '/../includes/workflow_layout.php';
+require_once __DIR__ . '/../includes/layout/workflow_layout.php';
 workflow_layout_start('Quản lý phách', 'exam');
 ?>
 <style>

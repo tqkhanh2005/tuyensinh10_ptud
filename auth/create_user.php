@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/core/db.php';
 
 if ($argc < 4) {
     fwrite(STDERR, "Usage: php auth/create_user.php <username> <password> <role>\n");

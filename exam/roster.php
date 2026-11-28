@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/exam_service.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/exam/exam_service.php';
 require_permission('exam.manage');
 $pdo=db();$period=(int)($_GET['period_id'] ?? 0);
 $q=$pdo->prepare('SELECT name FROM admission_periods WHERE id=?');$q->execute([$period]);

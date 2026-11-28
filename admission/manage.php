@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/audit_labels.php';
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/school_admission_service.php';
-require_once __DIR__.'/../includes/admin_layout.php';
+require_once __DIR__.'/../includes/core/audit_labels.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/schools/school_admission_service.php';
+require_once __DIR__.'/../includes/layout/admin_layout.php';
 require_permission('admission.manage');
 $pdo=db(); $periodStep=$periodStep ?? 'plan';
 if(in_array($periodStep,['deadlines','sources'],true))$periodStep='plan';

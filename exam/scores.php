@@ -1,17 +1,17 @@
 <?php
 
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/exam_service.php';
-require_once __DIR__ . '/../includes/excel_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/exam/exam_service.php';
+require_once __DIR__ . '/../includes/core/excel_service.php';
 require_permission('score.enter');
 $pdo = db();
 $scoreMode='combined';
 $scorePath=$scoreMode==='import'?'/exam/scores_import.php':'/exam/scores.php';
 $periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
 $subjectId = (int)($_GET['subject_id'] ?? $_POST['subject_id'] ?? 0);
-require_once __DIR__.'/../includes/grading_filters.php';
+require_once __DIR__.'/../includes/exam/grading_filters.php';
 $context=grading_filter_context($pdo,$periodId,$subjectId);$periodId=$context['period'];$subjectId=$context['subject'];
 $error = '';
 $message = '';
@@ -78,7 +78,7 @@ $papers = $q->fetchAll();$paperCount=count($papers);$pageCount=max(1,(int)ceil($
 $gradeLocked=(bool)grading_state($pdo,$periodId);
 $componentCount=1;if($subjectId)$componentCount=(int)exam_subject_context($pdo,$periodId,$subjectId)['component_count'];
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Nhập điểm thi theo số phách';
 $activePage = 'scores';
@@ -275,6 +275,6 @@ echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm t
 
 <?php
 endif;
-$pagePath=$scorePath;require __DIR__.'/../includes/list_pagination.php';
+$pagePath=$scorePath;require __DIR__.'/../includes/core/list_pagination.php';
 admin_layout_end();
 

@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/council_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/councils/council_service.php';
 require_permission('council.manage');
 $pdo=db();
 $periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY id DESC')->fetchAll();
@@ -16,7 +16,7 @@ try{
     $councils=[];
     $error='Không thể tải danh sách hội đồng thi. Vui lòng thử lại sau.';
 }
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Quản lý hội đồng thi';
 $activePage = 'councils';

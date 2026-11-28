@@ -10,8 +10,8 @@ session_set_save_handler(new class implements SessionHandlerInterface {
     public function destroy(string $id): bool { return true; }
     public function gc(int $max_lifetime): int { return 0; }
 }, true);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/quota_workflow_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/admission/quota_workflow_service.php';
 $checks = 0;
 $assert = static function(bool $ok, string $label) use (&$checks): void {
     if (!$ok) throw new RuntimeException($label);
@@ -86,7 +86,7 @@ try {
     $assert(quota_public_rows($pdo, 3) === [] && quota_public_rows($pdo, 1) === [], 'Simulation and draft quotas never appear publicly');
     $assert(count(quota_public_rows($pdo, 0)) === 1, 'Default view selects latest official period without summing periods');
     $assert(count(quota_public_rows($pdo, 2, 'HCM_A')) === 1, 'Public search works with native prepared statements');
-    require_once __DIR__ . '/../includes/auth.php';
+    require_once __DIR__ . '/../includes/core/auth.php';
     $actor = $pdo->query('SELECT u.id,u.username,u.full_name,r.code FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE u.active=1 AND r.active=1 AND r.code IN ("admin","so_gdtd") ORDER BY u.id LIMIT 1')->fetch();
     if (!$actor) throw new RuntimeException('An active administration account is required to verify the page.');
     $_SESSION['auth'] = ['user_id' => (int)$actor['id'], 'username' => $actor['username'], 'full_name' => $actor['full_name'], 'roles' => [$actor['code']]];

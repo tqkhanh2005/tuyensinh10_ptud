@@ -6,10 +6,10 @@ $options=getopt('', ['session-dir:','report:','base-url:']);
 $sessionDirectory=$options['session-dir']??'';
 if(!is_dir($sessionDirectory)) throw new RuntimeException('Supply a dedicated session/temp directory.');
 ini_set('session.save_path',$sessionDirectory);
-require_once __DIR__.'/../includes/config.php';
-require_once __DIR__.'/../includes/candidate_import_service.php';
-require_once __DIR__.'/../includes/import_school_setup.php';
-require_once __DIR__.'/../includes/test_data_cleanup_service.php';
+require_once __DIR__.'/../includes/core/config.php';
+require_once __DIR__.'/../includes/candidates/candidate_import_service.php';
+require_once __DIR__.'/../includes/maintenance/import_school_setup.php';
+require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
 $pdo=db(); $checks=[]; $temporary=[];
 $assert=function(bool $condition,string $name) use(&$checks):void {
     if(!$condition) throw new RuntimeException('FAIL: '.$name);

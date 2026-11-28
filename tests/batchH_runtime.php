@@ -13,8 +13,8 @@ declare(strict_types=1);
  * not bypassed by the test itself.
  */
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
 
 $pdo = db();
 $token = 'H' . date('YmdHis') . bin2hex(random_bytes(3));

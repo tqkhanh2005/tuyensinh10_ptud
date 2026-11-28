@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/config.php';
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/candidate_service.php';
-require_once __DIR__.'/../includes/publication_service.php';
+require_once __DIR__.'/../includes/core/config.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/candidates/candidate_service.php';
+require_once __DIR__.'/../includes/publication/publication_service.php';
 
 require_role('candidate');
 
@@ -36,7 +36,7 @@ if ($periodId <= 0) {
     }
 }
 ?>
-<?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Xem kết quả tuyển sinh', 'admission-results'); ?>
+<?php require_once __DIR__ . '/../includes/layout/workflow_layout.php'; workflow_layout_start('Xem kết quả tuyển sinh', 'admission-results'); ?>
 <h1>Xem kết quả tuyển sinh</h1>
 <form method="get">
     <label>Kỳ tuyển sinh

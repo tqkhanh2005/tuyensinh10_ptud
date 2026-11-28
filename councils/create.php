@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/council_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/councils/council_service.php';
 require_permission('council.manage');
 $pdo=db();$periodId=(int)($_POST['admission_period_id']??$_GET['period_id']??$pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());
 $councilType=$councilType ?? null;
@@ -28,7 +28,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
      $error='Không thể thành lập hội đồng thi. Vui lòng kiểm tra lại thông tin hoặc thử lại sau.';
  }
 }
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Thành lập hội đồng';
 $activePage = 'councils';

@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/exam_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/exam/exam_service.php';
 require_permission('invigilation.assign');
 $pdo=db();
 $roomId=(int)($_GET['room_id']??$_POST['room_id']??0);
@@ -30,7 +30,7 @@ if($roomId>0&&$subjectId>0){
     $q=$pdo->prepare('SELECT a.id,a.staff_id,a.position,a.status,s.full_name FROM exam_invigilator_assignments a JOIN staff s ON s.id=a.staff_id WHERE a.exam_room_id=:r AND a.exam_subject_id=:s ORDER BY a.position');$q->execute(['r'=>$roomId,'s'=>$subjectId]);$assignments=$q->fetchAll();
 }
 ?>
-<?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Phân công coi thi', 'exam'); ?>
+<?php require_once __DIR__ . '/../includes/layout/workflow_layout.php'; workflow_layout_start('Phân công coi thi', 'exam'); ?>
 <h1>Phân công cán bộ coi thi</h1>
 <p><a class="btn btn-outline-secondary" href="<?=e(url('/exam/organization_invigilators.php'.($periodId?'?period_id='.$periodId:'')))?>">Quay lại danh sách điểm thi / phòng thi</a></p>
 <?php if($roomContext):?>

@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: '')) exit(2);
-require_once __DIR__.'/../includes/school_admission_service.php';
-require_once __DIR__.'/../includes/candidate_service.php';
-require_once __DIR__.'/../includes/appeal_service.php';
-require_once __DIR__.'/../includes/admission_service.php';
+require_once __DIR__.'/../includes/schools/school_admission_service.php';
+require_once __DIR__.'/../includes/candidates/candidate_service.php';
+require_once __DIR__.'/../includes/appeals/appeal_service.php';
+require_once __DIR__.'/../includes/admission/admission_service.php';
 $pdo=db();$pdo->exec((string)file_get_contents(__DIR__.'/../database/015_admission_period_configuration.sql'));
 $checks=0;$assert=static function(bool $ok,string $label)use(&$checks):void { if(!$ok)throw new RuntimeException($label);echo 'PASS TEST ',++$checks,': ',$label,PHP_EOL; };
 $reject=static function(callable $op,string $label)use($assert):void {$caught=false;try{$op();}catch(Throwable $e){$caught=true;}$assert($caught,$label);};

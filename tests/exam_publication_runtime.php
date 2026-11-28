@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 ini_set('session.save_path',sys_get_temp_dir());
-require_once __DIR__.'/../includes/publication_service.php';
+require_once __DIR__.'/../includes/publication/publication_service.php';
 $checks=0;
 function publication_check(bool $ok,string $label): void {global $checks;if(!$ok)throw new RuntimeException($label);$checks++;}
 $valid=['exam_number'=>'TP001','paper_id'=>1,'attendance_status'=>'present','total_score'=>'8.25','paper_status'=>'matched','anonymous_code'=>'P001','score_code'=>'P001'];

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/appeal_service.php';
-require_once __DIR__.'/../includes/candidate_exam_periods.php';
-require_once __DIR__.'/../includes/workflow_layout.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/appeals/appeal_service.php';
+require_once __DIR__.'/../includes/portal/candidate_exam_periods.php';
+require_once __DIR__.'/../includes/layout/workflow_layout.php';
 require_permission('appeal.submit');
 $pdo=db();$user=auth_user();$candidate=candidate_for_current_user($pdo,(int)$user['user_id']);
 if(!$candidate){http_response_code(404);exit('Không tìm thấy hồ sơ thí sinh.');}

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/exam_service.php';
-require_once __DIR__.'/../includes/grading_filters.php';
-require_once __DIR__.'/../includes/workflow_layout.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/exam/exam_service.php';
+require_once __DIR__.'/../includes/exam/grading_filters.php';
+require_once __DIR__.'/../includes/layout/workflow_layout.php';
 require_permission('exam.manage');$pdo=db();
 $gradingStep=$gradingStep ?? 'overview';
 $gradingTitles=['overview'=>'Chấm thi','assign'=>'Phân công người chấm','review'=>'Rà soát và khóa điểm'];

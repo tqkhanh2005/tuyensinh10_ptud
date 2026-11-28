@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/staff_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/staff/staff_service.php';
 require_permission('staff.manage');
 
 $staff = [];
@@ -13,7 +13,7 @@ try {
     $error = 'Không thể tải danh sách cán bộ - giáo viên. Vui lòng thử lại sau.';
 }
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Quản lý cán bộ - giáo viên';
 $activePage = 'staff';

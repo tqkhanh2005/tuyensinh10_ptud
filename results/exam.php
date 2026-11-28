@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/config.php';
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/candidate_service.php';
-require_once __DIR__.'/../includes/publication_service.php';
-require_once __DIR__.'/../includes/appeal_service.php';
+require_once __DIR__.'/../includes/core/config.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/candidates/candidate_service.php';
+require_once __DIR__.'/../includes/publication/publication_service.php';
+require_once __DIR__.'/../includes/appeals/appeal_service.php';
 
 require_role('candidate');
 
@@ -23,7 +23,7 @@ if ($tamperId && $tamperId !== (int)$candidate['id']) {
     exit('403 Forbidden: Bạn không có quyền xem điểm của thí sinh khác.');
 }
 
-require_once __DIR__.'/../includes/candidate_exam_periods.php';
+require_once __DIR__.'/../includes/portal/candidate_exam_periods.php';
 $candidatePeriods=candidate_exam_periods($pdo,(int)$candidate['id']);
 $periodId = (int)($_GET['period_id'] ?? ($candidatePeriods[0]['id'] ?? 0));
 $error = '';
@@ -59,7 +59,7 @@ if($rows){
     }
 }
 ?>
-<?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Xem điểm thi', 'scores'); ?>
+<?php require_once __DIR__ . '/../includes/layout/workflow_layout.php'; workflow_layout_start('Xem điểm thi', 'scores'); ?>
 <h1 class="h3">Xem điểm thi đã công bố</h1>
 <?php $scoreConfig=$periodId>0?period_configuration($pdo,$periodId):null;if(!isset($_GET['period_id']) && $scoreConfig && $scoreConfig['settings']['mode']==='simulation'):?><p class="alert alert-warning">MÔ PHỎNG — Không phải kết quả tuyển sinh chính thức.</p><?php endif;?>
 <p>Chỉ hiển thị điểm của bạn sau khi Sở GD&amp;ĐT công bố. Kết quả phúc khảo hoàn tất sẽ thay thế điểm dùng xét tuyển và vẫn giữ điểm gốc để đối chiếu.</p>

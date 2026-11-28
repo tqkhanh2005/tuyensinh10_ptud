@@ -4,7 +4,7 @@ if(PHP_SAPI!=='cli')exit(2);
 // Render existing accounts and periods read-only; never submit assignment, review or appeal writes.
 if(($argv[1] ?? '')==='render'){
     ini_set('session.save_path',sys_get_temp_dir());
-    require_once __DIR__.'/../includes/auth.php';
+    require_once __DIR__.'/../includes/core/auth.php';
     $route=$argv[2];$student=str_starts_with($route,'results/') || in_array($route,['appeals/register.php','appeals/track.php'],true) || str_contains($route,'portal.php');
     $sql=$student
         ? 'SELECT u.*,c.id candidate_id FROM users u JOIN candidates c ON c.user_id=u.id WHERE u.active=1 AND EXISTS(SELECT 1 FROM exam_papers ep WHERE ep.candidate_id=c.id) ORDER BY c.id LIMIT 1'

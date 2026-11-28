@@ -2,8 +2,8 @@
 /**
  * Trang Tra cứu kết quả Tuyển sinh 10
  */
-require_once __DIR__ . '/includes/config.php';
-require_once __DIR__ . '/includes/publication_service.php';
+require_once __DIR__ . '/includes/core/config.php';
+require_once __DIR__ . '/includes/publication/publication_service.php';
 
 $pageTitle = 'Tra cứu kết quả - TUYỂN SINH LỚP 10';
 $activePage = 'ket-qua';
@@ -78,8 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require __DIR__ . '/includes/header.php';
-require __DIR__ . '/includes/navbar.php';
+require __DIR__ . '/includes/layout/header.php';
+require __DIR__ . '/includes/layout/navbar.php';
 ?>
 
 <main class="container py-5" style="margin-top: 5rem;">
@@ -305,8 +305,8 @@ require __DIR__ . '/includes/navbar.php';
   </div>
 </main>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
+<?php require __DIR__ . '/includes/layout/footer.php'; ?>
+<?php require __DIR__ . '/includes/layout/scripts.php'; ?>
 
 <script>
   var captchaTimerRemaining = 120;

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/exam_service.php';
-require_once __DIR__.'/../includes/workflow_layout.php';
+require_once __DIR__.'/../includes/exam/exam_service.php';
+require_once __DIR__.'/../includes/layout/workflow_layout.php';
 $roomDirectoryMode=$roomDirectoryMode ?? 'manage';
 require_permission($roomDirectoryMode==='assign'?'exam.allocate':'exam.manage');
 $directoryTitle=$roomDirectoryMode==='assign'?'Xếp thí sinh vào phòng thi':'Quản lý phòng thi';

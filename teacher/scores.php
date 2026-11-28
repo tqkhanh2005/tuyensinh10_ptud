@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/portal_helper.php';
-require_once __DIR__ . '/../includes/teacher_layout.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/portal/portal_helper.php';
+require_once __DIR__ . '/../includes/layout/teacher_layout.php';
 
 require_teacher_access();
 
@@ -22,7 +22,7 @@ $schoolId = (int)($teacherInfo['school_id'] ?? 0);
 
 $pdo = db();
 $q = trim((string)($_GET['q'] ?? ''));
-require_once __DIR__.'/../includes/admission_period_configuration.php';
+require_once __DIR__.'/../includes/admission/admission_period_configuration.php';
 $periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY (status="published") DESC,id DESC')->fetchAll();$periodId=(int)($_GET['period_id'] ?? ($periods[0]['id'] ?? 0));
 
 $where = [];

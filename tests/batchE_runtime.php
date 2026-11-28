@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/admission_service.php';
-require_once __DIR__ . '/../includes/publication_service.php';
-require_once __DIR__ . '/../includes/appeal_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/admission/admission_service.php';
+require_once __DIR__ . '/../includes/publication/publication_service.php';
+require_once __DIR__ . '/../includes/appeals/appeal_service.php';
 
 $pdo = db();
 $tag = 'BATCHE_' . date('Ymd_His') . '_' . random_int(1000, 9999);

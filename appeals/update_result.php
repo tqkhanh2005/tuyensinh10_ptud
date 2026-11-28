@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/appeal_service.php';
-require_once __DIR__ . '/../includes/excel_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/appeals/appeal_service.php';
+require_once __DIR__ . '/../includes/core/excel_service.php';
 
-require_once __DIR__.'/../includes/portal_helper.php';
+require_once __DIR__.'/../includes/portal/portal_helper.php';
 require_auth();if(!auth_has_permission('appeal.manage'))require_teacher_access();
 $pdo = db();
 $appealMode=$appealMode ?? 'manual';
@@ -17,7 +17,7 @@ $currentUser = auth_user();
 $currentUserId = (int)$currentUser['user_id'];
 $periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
 $subjectId = (int)($_GET['subject_id'] ?? $_POST['subject_id'] ?? 0);
-require_once __DIR__.'/../includes/grading_filters.php';
+require_once __DIR__.'/../includes/exam/grading_filters.php';
 $context=grading_filter_context($pdo,$periodId,$subjectId);$periodId=$context['period'];$subjectId=$context['subject'];
 $error = '';
 $message = '';
@@ -130,7 +130,7 @@ $rows = $periodId > 0 ? $visibleAppeals($periodId, $subjectId > 0 ? $subjectId :
 $totalRows=count($rows);$pageCount=max(1,(int)ceil($totalRows/50));$page=min($pageCount,max(1,(int)($_GET['page'] ?? 1)));$rows=array_slice($rows,($page-1)*50,50);
 $previewState = $_SESSION['uc03_preview'] ?? null;
 
-require_once __DIR__ . '/../includes/workflow_layout.php';
+require_once __DIR__ . '/../includes/layout/workflow_layout.php';
 
 $pageTitle = 'Quản lý phúc khảo';
 $activePage = 'appeals';
@@ -335,4 +335,4 @@ if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='si
   </div>
 </div>
 <?php
-$pagePath=$appealPaths[$appealMode];require __DIR__.'/../includes/list_pagination.php';workflow_layout_end();
+$pagePath=$appealPaths[$appealMode];require __DIR__.'/../includes/core/list_pagination.php';workflow_layout_end();

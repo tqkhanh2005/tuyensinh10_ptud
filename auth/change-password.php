@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
 
 require_auth();
 
@@ -82,8 +82,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/navbar.php';
+require __DIR__ . '/../includes/layout/header.php';
+require __DIR__ . '/../includes/layout/navbar.php';
 ?>
 
 <main class="container py-5" style="margin-top: 5rem;">
@@ -128,6 +128,6 @@ require __DIR__ . '/../includes/navbar.php';
     </div>
 </main>
 
-<?php require __DIR__ . '/../includes/footer.php'; require __DIR__ . '/../includes/scripts.php'; ?>
+<?php require __DIR__ . '/../includes/layout/footer.php'; require __DIR__ . '/../includes/layout/scripts.php'; ?>
 </body>
 </html>

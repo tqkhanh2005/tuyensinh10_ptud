@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/exam_service.php';
-require_once __DIR__.'/../includes/workflow_layout.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/exam/exam_service.php';
+require_once __DIR__.'/../includes/layout/workflow_layout.php';
 require_permission('exam.manage');
 $pdo=db();$periods=$pdo->query('SELECT id,name,status FROM admission_periods ORDER BY id DESC')->fetchAll();
 $periodId=(int)($_POST['period_id'] ?? $_GET['period_id'] ?? ($periods[0]['id'] ?? 0));

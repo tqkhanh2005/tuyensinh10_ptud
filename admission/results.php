@@ -1,10 +1,10 @@
 <?php
 
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/candidate_service.php';
-require_once __DIR__ . '/../includes/admission_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/candidates/candidate_service.php';
+require_once __DIR__ . '/../includes/admission/admission_service.php';
 require_permission('admission.view');
 $u = auth_user();
 $candidate = candidate_find_by_user((int)$u['id']);
@@ -21,7 +21,7 @@ if ($tamperId && $tamperId !== (int)$candidate['id']) {
     exit('403 Forbidden: Bạn không có quyền truy cập dữ liệu của thí sinh khác.');
 }
 $pdo = db();
-require_once __DIR__.'/../includes/candidate_exam_periods.php';
+require_once __DIR__.'/../includes/portal/candidate_exam_periods.php';
 $periods=candidate_exam_periods($pdo,(int)$candidate['id']);
 $periodId = (int)($_GET['period_id'] ?? ($periods[0]['id'] ?? 0));
 $rows = $periodId ? candidate_admission_result($pdo, (int)$candidate['id'], $periodId) : [];
@@ -29,8 +29,8 @@ $pageTitle = 'Kết quả xét tuyển - TUYỂN SINH LỚP 10';
 $activePage = 'admission-results';
 $bodyClass = 'tw-bg-surface tw-text-on-surface';
 
-require __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/navbar.php';
+require __DIR__ . '/../includes/layout/header.php';
+require __DIR__ . '/../includes/layout/navbar.php';
 ?>
 
 <main class="container py-5" style="margin-top: 5rem;">
@@ -167,7 +167,7 @@ require __DIR__ . '/../includes/navbar.php';
   <?php endif; ?>
 </main>
 
-<?php require __DIR__ . '/../includes/footer.php'; ?>
-<?php require __DIR__ . '/../includes/scripts.php'; ?>
+<?php require __DIR__ . '/../includes/layout/footer.php'; ?>
+<?php require __DIR__ . '/../includes/layout/scripts.php'; ?>
 </body>
 </html>

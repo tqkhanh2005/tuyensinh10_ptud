@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-require_once __DIR__ . '/../includes/test_data_cleanup_service.php';
+require_once __DIR__ . '/../includes/maintenance/test_data_cleanup_service.php';
 
 /** These fixtures are only allowed inside the disposable restored-backup database. */
 function verify_cleanup_scope(PDO $pdo): array

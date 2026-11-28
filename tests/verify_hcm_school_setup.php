@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI!=='cli') { http_response_code(404); exit; }
-require_once __DIR__.'/../includes/db.php';
-require_once __DIR__.'/../includes/test_data_cleanup_service.php';
+require_once __DIR__.'/../includes/core/db.php';
+require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
 $options=getopt('', ['before-metadata:','credentials:']);
 $metadata=json_decode((string)file_get_contents($options['before-metadata'] ?? ''),true,512,JSON_THROW_ON_ERROR);
 $credentials=json_decode((string)file_get_contents($options['credentials'] ?? ''),true,512,JSON_THROW_ON_ERROR);

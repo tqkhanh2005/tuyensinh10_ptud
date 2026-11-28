@@ -4,9 +4,9 @@ declare(strict_types=1);
 // Always restore a disposable database; never run fixture suites on the operator's database.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 date_default_timezone_set('Asia/Ho_Chi_Minh');
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/test_data_cleanup_service.php';
-require_once __DIR__ . '/../includes/handover_service.php';
+require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/maintenance/test_data_cleanup_service.php';
+require_once __DIR__ . '/../includes/maintenance/handover_service.php';
 $codeFingerprint=handover_code_hash();
 $options = getopt('', ['backup:', 'report-dir:', 'suite:']);
 $backup = realpath($options['backup'] ?? '') ?: '';

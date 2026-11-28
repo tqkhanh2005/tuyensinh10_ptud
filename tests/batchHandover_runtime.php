@@ -2,7 +2,7 @@
 declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME')?:''))exit(2);
 require __DIR__.'/batchEnrollment_runtime.php';
-require_once __DIR__.'/../includes/teacher_reporting_service.php';
+require_once __DIR__.'/../includes/portal/teacher_reporting_service.php';
 
 // Actual controller checks on a local server configured exclusively for this restored database.
 $temp=sys_get_temp_dir().'/ts10_period_'.bin2hex(random_bytes(8));mkdir($temp,0700,true);$server=null;

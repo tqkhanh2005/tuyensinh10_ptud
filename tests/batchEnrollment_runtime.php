@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME')?:''))exit(2);
-require_once __DIR__.'/../includes/db.php';
-require_once __DIR__.'/../includes/enrollment_schema_setup.php';
+require_once __DIR__.'/../includes/core/db.php';
+require_once __DIR__.'/../includes/enrollment/enrollment_schema_setup.php';
 enrollment_schema_apply(db());
 require __DIR__.'/batchSelection_runtime.php';
-require_once __DIR__.'/../includes/enrollment_export.php';
+require_once __DIR__.'/../includes/enrollment/enrollment_export.php';
 $pick=$pdo->query('SELECT ar.*,c.user_id FROM admission_results ar JOIN candidates c ON c.id=ar.candidate_id WHERE ar.admission_run_id='.(int)$run.' AND ar.result_status="admitted" ORDER BY ar.id LIMIT 1')->fetch();
 $cid=(int)$pick['candidate_id'];$uid=(int)$pick['user_id'];
 $window=static function(string $start,string $end)use($pdo,$period):void{

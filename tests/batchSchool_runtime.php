@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: '')) { http_response_code(404); exit(2); }
-require_once __DIR__.'/../includes/hcm_school_workflow_setup.php';
-require_once __DIR__.'/../includes/candidate_service.php';
-require_once __DIR__.'/../includes/test_data_cleanup_service.php';
+require_once __DIR__.'/../includes/schools/hcm_school_workflow_setup.php';
+require_once __DIR__.'/../includes/candidates/candidate_service.php';
+require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
 $pdo=db(); $checks=0;
 $assert=static function(bool $ok,string $label) use(&$checks): void {
     if (!$ok) throw new RuntimeException($label);

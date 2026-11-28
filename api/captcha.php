@@ -3,7 +3,7 @@
  * Dynamic Captcha Generator API
  * Returns JSON { "image": "<svg>...</svg>", "token": "..." }
  */
-require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/core/config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
