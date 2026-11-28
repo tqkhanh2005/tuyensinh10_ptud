@@ -49,3 +49,9 @@ ROLE_FLOW.md ghi cửa vào, phạm vi trường, quyền và service dùng chun
 ## Giai đoạn 4 — chú thích
 
 Đã thêm docblock tiếng Việt cho 164 trang, mẫu giao diện và tệp nội bộ; thêm 19 chú thích nghiệp vụ cho hàm quan trọng. 164 tệp sửa qua php -l; 226 tệp vẫn giữ nguyên token thực thi sau quy đổi đường dẫn, bỏ qua chú thích/khoảng trắng. Ba test hiện có đạt 63 kiểm tra. Không chạy CSDL cô lập vì thiếu điều kiện môi trường.
+
+## Giai đoạn 5 — bản đồ và demo
+
+Đã tạo FR_MAP.md (38 UC, service/hàm, migration, test và FR bổ trợ), PROJECT_TREE.md, DEMO_FLOW.md, LEGACY_DATA.md; cập nhật README và liên kết phạm vi trong AGENTS. Bảng legacy liệt kê đúng dòng của 292 địa chỉ ghi rõ Cần Thơ, không tự xóa hoặc đổi địa phương.
+
+Kiểm chứng: 38 ánh xạ trang/service/hàm/test tồn tại; 517 liên kết Markdown cục bộ hợp lệ; không đổi PHP. Ba test hiện có đạt 63 kiểm tra. Bộ CSDL cô lập vẫn chưa đủ điều kiện chạy.
