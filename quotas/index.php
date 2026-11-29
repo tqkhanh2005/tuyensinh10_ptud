@@ -1,10 +1,20 @@
 <?php
+/**
+ * FR/UC: UC20 — Đặt chỉ tiêu.
+ * Vai trò: admission.manage.
+ * Mô tả: Phục vụ thao tác đặt chỉ tiêu.
+ * Luồng: Chọn kỳ -> xem hoặc thiết lập chỉ tiêu -> công bố theo quyền.
+ * Dữ liệu: admission_quotas, admission_periods, schools.
+ */
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/quota_workflow_service.php';
-require_once __DIR__ . '/../includes/admin_layout.php';
-require_permission('admission.manage');
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/admission/quota_workflow_service.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
+require_permission('quota.manage');
 $pdo = db();
 $periodId = (int)($_GET['period_id'] ?? $pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());
 $period = admission_period_find($pdo, $periodId);

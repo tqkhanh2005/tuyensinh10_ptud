@@ -1,9 +1,19 @@
 <?php
+/**
+ * FR/UC: UC05–07 — Quản lý cán bộ, giáo viên.
+ * Vai trò: Người có quyền quản lý cán bộ.
+ * Mô tả: Phục vụ thao tác quản lý cán bộ, giáo viên.
+ * Luồng: Chọn cán bộ -> kiểm tra hồ sơ -> lưu kết quả.
+ * Dữ liệu: staff, users, schools.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
 
 require_auth();
 if (!auth_has_permission('staff.create') && !auth_has_permission('staff.manage')) {

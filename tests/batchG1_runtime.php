@@ -23,10 +23,10 @@ declare(strict_types=1);
  *   được ghi BLOCKED thay vì giả lập PASS.
  */
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/candidate_service.php';
-require_once __DIR__ . '/../includes/school_admission_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/candidates/candidate_service.php';
+require_once __DIR__ . '/../includes/schools/school_admission_service.php';
 
 $pdo = db();
 
@@ -1375,6 +1375,12 @@ try {
      * UC20 — QUOTAS
      * ------------------------------------------------------------
      */
+
+    // Quotas are editable only in draft; the preceding registration tests need published periods.
+    test(31, 'UC20 published quota is locked', function () use ($pdo, $period1, $school1) {
+        must_fail(fn() => quota_save_all($pdo, $period1, [(string)$school1 => '100']), 'bản nháp');
+    });
+    $pdo->prepare('UPDATE admission_periods SET status="draft" WHERE id IN (?,?)')->execute([$period1, $period2]);
 
     /*
      * 23. Valid quota

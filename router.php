@@ -1,10 +1,17 @@
 <?php
 /**
+ * FR/UC: FR cổng công khai — Thông tin tuyển sinh TP.HCM.
+ * Vai trò: Khách và người dùng theo quyền.
+ * Mô tả: Phục vụ thao tác thông tin tuyển sinh tp.hcm.
+ * Luồng: Mở cổng -> chọn thông tin -> xem dữ liệu hoặc trạng thái trống.
+ * Dữ liệu: Dữ liệu TP.HCM và bản ghi đã công bố; không tự tạo dữ liệu khi trống.
+ */
+/**
  * PHP Built-in Server Router
  * Usage: php -S localhost:4000 router.php
  */
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-require_once __DIR__ . '/includes/request_path_policy.php';
+require_once __DIR__ . '/includes/core/request_path_policy.php';
 if (!is_string($uri) || request_path_is_private($uri)) {
     http_response_code(404);
     exit('404 Not Found');

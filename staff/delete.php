@@ -1,9 +1,19 @@
 <?php
+/**
+ * FR/UC: UC07 — Ngừng hoạt động cán bộ.
+ * Vai trò: staff.delete.
+ * Mô tả: Phục vụ thao tác ngừng hoạt động cán bộ.
+ * Luồng: Chọn cán bộ -> kiểm tra hồ sơ -> lưu kết quả.
+ * Dữ liệu: staff, users, council_members.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/staff_service.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/staff/staff_service.php';
 require_permission('staff.delete');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -46,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   }
 }
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Xóa cán bộ - giáo viên';
 $activePage = 'staff';

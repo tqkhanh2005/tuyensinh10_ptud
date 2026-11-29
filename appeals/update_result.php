@@ -1,11 +1,21 @@
 <?php
+/**
+ * FR/UC: UC03 — Cập nhật phúc khảo.
+ * Vai trò: appeal.manage hoặc giáo viên được phân công.
+ * Mô tả: Phục vụ thao tác cập nhật phúc khảo.
+ * Luồng: Chọn đơn -> kiểm tra hạn và phân công -> xử lý hoặc xem trạng thái.
+ * Dữ liệu: appeal_requests, appeal_results, score_change_logs, appeal_grader_assignments.
+ */
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/appeal_service.php';
-require_once __DIR__ . '/../includes/excel_service.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__.'/../includes/portal_helper.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/appeals/appeal_service.php';
+require_once __DIR__ . '/../includes/core/excel_service.php';
+
+require_once __DIR__.'/../includes/portal/portal_helper.php';
 require_auth();if(!auth_has_permission('appeal.manage'))require_teacher_access();
 $pdo = db();
 $appealMode=$appealMode ?? 'manual';
@@ -17,7 +27,7 @@ $currentUser = auth_user();
 $currentUserId = (int)$currentUser['user_id'];
 $periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
 $subjectId = (int)($_GET['subject_id'] ?? $_POST['subject_id'] ?? 0);
-require_once __DIR__.'/../includes/grading_filters.php';
+require_once __DIR__.'/../includes/exam/grading_filters.php';
 $context=grading_filter_context($pdo,$periodId,$subjectId);$periodId=$context['period'];$subjectId=$context['subject'];
 $error = '';
 $message = '';
@@ -25,7 +35,7 @@ $preview = null;
 
 $visibleAppeals=static function(int $period,?int $subject=null)use($pdo,$currentUserId):array{
     $rows=admin_appeals($pdo,$period,$subject);
-    if(!auth_has_permission('council.manage'))$rows=array_values(array_filter($rows,static fn($r)=>(int)($r['assigned_grader_user_id'] ?? 0)===$currentUserId));
+    if(!auth_has_permission('council.manage'))$rows=array_values(array_filter($rows,static fn($r)=>empty($r['assigned_grader_user_id']) || (int)$r['assigned_grader_user_id']===$currentUserId));
     return $rows;
 };
 
@@ -130,7 +140,7 @@ $rows = $periodId > 0 ? $visibleAppeals($periodId, $subjectId > 0 ? $subjectId :
 $totalRows=count($rows);$pageCount=max(1,(int)ceil($totalRows/50));$page=min($pageCount,max(1,(int)($_GET['page'] ?? 1)));$rows=array_slice($rows,($page-1)*50,50);
 $previewState = $_SESSION['uc03_preview'] ?? null;
 
-require_once __DIR__ . '/../includes/workflow_layout.php';
+require_once __DIR__ . '/../includes/layout/workflow_layout.php';
 
 $pageTitle = 'Quản lý phúc khảo';
 $activePage = 'appeals';
@@ -309,7 +319,9 @@ if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='si
                   <label class="form-label w-100">Lý do / biên bản thay đổi<textarea name="reason" class="form-control form-control-sm" rows="2" required><?=e($retry?(string)($_POST['reason'] ?? ''):'')?></textarea></label>
                   <button class="btn btn-sm btn-success" type="submit">Lưu điểm và lý do</button>
                 </form>
-              <?php elseif ($r['status'] === 'completed'): ?>
+              <?php elseif($appealMode==='manual' && $r['status']==='pending' && empty($r['assigned_grader_user_id'])): ?>
+<form method="post"><?=csrf_field()?><input type="hidden" name="period_id" value="<?=$periodId?>"><input type="hidden" name="subject_id" value="<?=$subjectId?>"><input type="hidden" name="appeal_id" value="<?=(int)$r['id']?>"><button class="btn btn-primary btn-sm" name="action" value="start_grading">Nhận xử lý kết quả</button></form>
+<?php elseif ($r['status'] === 'completed'): ?>
                 <span class="badge bg-success bg-opacity-10 text-success rounded-pill">Điểm mới: <?= e((string)$r['new_score']) ?></span>
               <?php elseif ($r['status'] === 'cancelled'): ?>
                 <span class="text-muted small">Đơn đã hủy</span>
@@ -335,4 +347,4 @@ if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='si
   </div>
 </div>
 <?php
-$pagePath=$appealPaths[$appealMode];require __DIR__.'/../includes/list_pagination.php';workflow_layout_end();
+$pagePath=$appealPaths[$appealMode];require __DIR__.'/../includes/core/list_pagination.php';workflow_layout_end();

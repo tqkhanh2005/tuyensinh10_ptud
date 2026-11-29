@@ -1,9 +1,19 @@
 <?php
+/**
+ * FR/UC: UC27 — Đăng ký phúc khảo.
+ * Vai trò: appeal.submit.
+ * Mô tả: Phục vụ thao tác đăng ký phúc khảo.
+ * Luồng: Chọn đơn -> kiểm tra hạn và phân công -> xử lý hoặc xem trạng thái.
+ * Dữ liệu: appeal_requests, appeal_windows, exam_papers.
+ */
 declare(strict_types=1);
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/appeal_service.php';
-require_once __DIR__.'/../includes/candidate_exam_periods.php';
-require_once __DIR__.'/../includes/workflow_layout.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/appeals/appeal_service.php';
+require_once __DIR__.'/../includes/portal/candidate_exam_periods.php';
+require_once __DIR__.'/../includes/layout/workflow_layout.php';
 require_permission('appeal.submit');
 $pdo=db();$user=auth_user();$candidate=candidate_for_current_user($pdo,(int)$user['user_id']);
 if(!$candidate){http_response_code(404);exit('Không tìm thấy hồ sơ thí sinh.');}
@@ -62,7 +72,6 @@ workflow_layout_start('Đăng ký phúc khảo','appeals');
 <p>Chọn môn đã công bố điểm, nhập lý do và kiểm tra thông tin trước khi xác nhận gửi. Mỗi môn chỉ đăng ký một lần.</p>
 <p><a href="<?=e(url('/results/exam.php?period_id='.$periodId))?>">Xem điểm thi</a> · <a href="<?=e(url('/appeals/track.php?period_id='.$periodId))?>">Theo dõi phúc khảo</a></p>
 <?php if($error):?><p class="alert alert-warning" role="alert"><?=e($error)?></p><?php endif;?>
-<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3"><label class="form-label">Kỳ tuyển sinh <?php candidate_exam_period_options($candidatePeriods,$periodId);?></label><button class="btn btn-outline-primary mb-2">Xem môn được phép phúc khảo</button></form>
 <?php if($confirmation):?>
 <section class="card p-3 mb-3" aria-labelledby="appeal-confirm-title">
 <h2 class="h5" id="appeal-confirm-title">Kiểm tra và xác nhận yêu cầu</h2>

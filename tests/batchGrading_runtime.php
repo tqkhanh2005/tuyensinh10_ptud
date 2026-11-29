@@ -3,9 +3,9 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: ''))exit(2);
 // Reuse the verified, released 720-student fixture; all of it lives in the disposable DB.
 require __DIR__.'/batchOrganization_runtime.php';
-require_once __DIR__.'/../includes/appeal_service.php';
-require_once __DIR__.'/../includes/publication_service.php';
-require_once __DIR__.'/../includes/admission_service.php';
+require_once __DIR__.'/../includes/appeals/appeal_service.php';
+require_once __DIR__.'/../includes/publication/publication_service.php';
+require_once __DIR__.'/../includes/admission/admission_service.php';
 $pdo->exec((string)file_get_contents(__DIR__.'/../database/017_exam_grading.sql'));
 // Advance the fixture to the post-exam/appeal phase without changing the real clock or live DB.
 $pdo->prepare('UPDATE exam_subjects SET exam_date=DATE_SUB(exam_date,INTERVAL 7 DAY) WHERE admission_period_id=?')->execute([$period]);
@@ -51,15 +51,20 @@ $parsed=[['anonymous_code','score_1','score_2','total_score']];$q=$pdo->prepare(
 $xlsx=tempnam(sys_get_temp_dir(),'ts10_score_');try{file_put_contents($xlsx,excel_xlsx_bytes($parsed[0],array_slice($parsed,1)));$roundtrip=excel_parse_upload($xlsx,'diem-ngu-van.xlsx');$assert(count($roundtrip)===720 && (string)$roundtrip[1][0]===(string)$parsed[1][0],'Real XLSX parsing preserves all 719 anonymous identifiers');$parsed=$roundtrip;}finally{if(is_file($xlsx))unlink($xlsx);}
 $batch=create_score_import_batch($pdo,$actor,$period,$subjects[0],'diem-ngu-van.xlsx',$parsed);
 $assert((int)$pdo->query('SELECT valid_rows FROM exam_score_import_batches WHERE id='.$batch)->fetchColumn()===719,'Import preview validates every present paper without writing scores');
-$assert((int)$pdo->query('SELECT COUNT(*) FROM scores')->fetchColumn()===0,'Preview leaves official first scores empty');
+$periodScoreCount=static function()use($pdo,$period):int{
+    $query=$pdo->prepare('SELECT COUNT(*) FROM scores s JOIN exam_papers p ON p.id=s.exam_paper_id WHERE p.admission_period_id=?');
+    $query->execute([$period]);
+    return (int)$query->fetchColumn();
+};
+$assert($periodScoreCount()===0,'Preview leaves official first scores empty for this period');
 $changedPaper=(int)$firstRows[1]['id'];$pdo->prepare('UPDATE exam_papers SET attendance_status="absent" WHERE id=?')->execute([$changedPaper]);
 $reject(fn()=>save_score_import_batch($pdo,$batch,$actor),'Import confirmation rechecks attendance after preview and rolls back all rows');
-$assert((int)$pdo->query('SELECT COUNT(*) FROM scores')->fetchColumn()===0,'Rejected stale import writes no partial scores');
+$assert($periodScoreCount()===0,'Rejected stale import writes no partial scores');
 $pdo->prepare('UPDATE exam_papers SET attendance_status="present" WHERE id=?')->execute([$changedPaper]);
 save_score_import_batch($pdo,$batch,$actor);
 $reject(fn()=>save_score_import_batch($pdo,$batch,$actor),'An import confirmation cannot be replayed');
 foreach(array_slice($subjects,1) as $subject){$input=[];$q->execute([$period,$subject]);foreach($q as $r)$input[$r['anonymous_code']]=8;$result=validate_score_rows($pdo,$period,$subject,$input);$assert(count($result['valid'])===720,'All 720 manual scores validate for subject '.$subject);save_scores($pdo,$actor,$period,$subject,$result['valid']);}
-$assert((int)$pdo->query('SELECT COUNT(*) FROM scores')->fetchColumn()===2159,'The absent paper has no score; 2159 present papers are scored');
+$assert($periodScoreCount()===2159,'The absent paper has no score; 2159 present papers are scored');
 $reject(fn()=>grading_assign_initial($pdo,$period,$subjects[0],0,$initialMembers[$subjects[0]],$actor),'A scored paper cannot be reassigned to a different initial grader');
 $ready=grading_readiness($pdo,$period);$assert(!$ready['errors'],'Review verifies complete attendance, coding, graders and matching: '.implode(' ',$ready['errors']));
 grading_review($pdo,$period,$actor);

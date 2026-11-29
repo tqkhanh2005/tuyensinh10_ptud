@@ -10,10 +10,10 @@ declare(strict_types=1);
  * Requires database/013_batchI_uc03.sql to have been applied.
  * Tests use tagged fixtures and clean only their own rows.
  */
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/appeal_service.php';
-require_once __DIR__ . '/../includes/excel_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/appeals/appeal_service.php';
+require_once __DIR__ . '/../includes/core/excel_service.php';
 
 $pdo = db();
 $tag = 'BATCHI_' . date('YmdHis') . '_' . bin2hex(random_bytes(3));
@@ -92,7 +92,7 @@ function run_uc03_route(array $post, array $session, ?array $files = null): arra
 
     $env = [
         'BATCHI_ROOT' => $root,
-        'BATCHI_CONFIG' => $root . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'config.php',
+        'BATCHI_CONFIG' => $root . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'core' . DIRECTORY_SEPARATOR . 'config.php',
         'BATCHI_TARGET' => $root . DIRECTORY_SEPARATOR . 'appeals' . DIRECTORY_SEPARATOR . 'update_result.php',
         'BATCHI_RESULT' => $resultFile,
         'BATCHI_SESSION_ID' => bin2hex(random_bytes(16)),
@@ -701,7 +701,7 @@ try {
         assert_true((int)$q->fetchColumn() === 1, 'Assignment is not linked to council member.');
     });
     test(42, 'initial grader is not inferred from scores.entered_by', function () use ($pdo) {
-        $src = file_get_contents(__DIR__ . '/../includes/appeal_service.php');
+        $src = file_get_contents(__DIR__ . '/../includes/appeals/appeal_service.php');
         assert_true(!str_contains($src, 'scores.entered_by'), 'Service incorrectly treats scores.entered_by as initial grader.');
     });
     test(43, 'protected trigger source is not modified by migration', function () {

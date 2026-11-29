@@ -1,7 +1,17 @@
 <?php
+/**
+ * FR/UC: UC21 — Xét tuyển mô phỏng.
+ * Vai trò: admission.manage.
+ * Mô tả: Phục vụ thao tác xét tuyển mô phỏng.
+ * Luồng: Chọn kỳ -> kiểm tra điều kiện -> thực hiện bước và xem kết quả.
+ * Dữ liệu: admission_runs, admission_results, admission_run_snapshots, admission_tie_resolutions.
+ */
  declare(strict_types=1);
- require_once __DIR__.'/../includes/admission_service.php';
- require_once __DIR__.'/../includes/workflow_layout.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+ require_once __DIR__.'/../includes/admission/admission_service.php';
+ require_once __DIR__.'/../includes/layout/workflow_layout.php';
  require_permission('admission.manage');$pdo=db();
  $periods=$pdo->query('SELECT id,name,status FROM admission_periods ORDER BY id DESC')->fetchAll();$periodId=(int)($_POST['period_id'] ?? $_GET['period_id'] ?? ($periods[0]['id'] ?? 0));
  $selectionStep='calculate';
@@ -52,7 +62,7 @@
  <?php elseif(in_array($selectionStep,['calculate','review'],true) && !empty($report['tie'])):$tie=$report['tie'];?><div class="alert alert-warning">Đồng điểm <?=e((string)$tie['score'])?> · <?=e($tie['school_name'])?> · NV<?=(int)$tie['priority']?>. Có <?=count($tie['candidates'])?> học sinh cho <?=(int)$tie['seats']?> chỗ còn lại trong nhóm. Lượt này chưa ghi danh sách trúng tuyển.</div>
  <form method="post"><?=csrf_field()?><input type="hidden" name="period_id" value="<?=$periodId?>"><input type="hidden" name="run_id" value="<?=$run['id']?>"><input type="hidden" name="tie_key" value="<?=e($tie['key'])?>"><input type="hidden" name="action" value="tie"><label class="form-label w-100">Chọn đúng <?=(int)$tie['seats']?> học sinh theo biên bản rà soát<select class="form-select" multiple size="10" name="chosen[]" required><?php foreach($tie['candidates'] as $c):?><option value="<?=$c['id']?>"><?=e($c['exam_number'].' · '.$c['full_name'])?></option><?php endforeach;?></select></label><label class="form-label w-100">Biên bản / lý do quyết định<textarea class="form-control" name="evidence" minlength="10" maxlength="4000" required></textarea></label><button class="btn btn-outline-primary">Lưu biên bản rà soát</button><p class="small mt-2">Sau khi lưu, chạy lại xét tuyển để áp dụng. Chỉ tiếp tục khi đã có căn cứ và biên bản rà soát phù hợp với kỳ này.</p></form>
  <?php endif;?></div><?php endif;?>
- <?php if(in_array($selectionStep,['calculate','report'],true) && $rows):?><h2 class="h5">Kết quả theo từng nguyện vọng</h2><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Học sinh</th><th>NV</th><th>Trường</th><th>Điểm thi</th><th>Điểm cộng</th><th>Điểm xét tuyển</th><th>Kết quả / lý do</th></tr></thead><tbody><?php foreach(array_slice($rows,($page-1)*50,50) as $r):$c=$report['candidates'][(int)$r['candidate_id']] ?? null;?><tr><td><?=e($r['full_name'])?></td><td><?=(int)$r['priority_order']?></td><td><?=e($r['school_name'] ?? '')?></td><td><?=e((string)$r['score_total'])?></td><td><?=e((string)$r['priority_points'])?></td><td><?=e((string)$r['admission_score'])?></td><td><?=e($r['result_status']==='admitted'?'Trúng tuyển':($r['result_status']==='unprocessed'?implode(' ',$c['reasons'] ?? []):'Không trúng tuyển nguyện vọng này'))?></td></tr><?php endforeach;?></tbody></table></div><?php $pagePath=$selectionPath;require __DIR__.'/../includes/list_pagination.php';endif;?>
+ <?php if(in_array($selectionStep,['calculate','report'],true) && $rows):?><h2 class="h5">Kết quả theo từng nguyện vọng</h2><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Học sinh</th><th>NV</th><th>Trường</th><th>Điểm thi</th><th>Điểm cộng</th><th>Điểm xét tuyển</th><th>Kết quả / lý do</th></tr></thead><tbody><?php foreach(array_slice($rows,($page-1)*50,50) as $r):$c=$report['candidates'][(int)$r['candidate_id']] ?? null;?><tr><td><?=e($r['full_name'])?></td><td><?=(int)$r['priority_order']?></td><td><?=e($r['school_name'] ?? '')?></td><td><?=e((string)$r['score_total'])?></td><td><?=e((string)$r['priority_points'])?></td><td><?=e((string)$r['admission_score'])?></td><td><?=e($r['result_status']==='admitted'?'Trúng tuyển':($r['result_status']==='unprocessed'?implode(' ',$c['reasons'] ?? []):'Không trúng tuyển nguyện vọng này'))?></td></tr><?php endforeach;?></tbody></table></div><?php $pagePath=$selectionPath;require __DIR__.'/../includes/core/list_pagination.php';endif;?>
  <?php if($selectionStep==='calculate')require __DIR__.'/selection_preview.php'; ?>
  <?php if(in_array($selectionStep,['calculate','review','report'],true) && !$run):?><p class="alert alert-info">Chưa có lượt xét tuyển. Hãy chạy và xác nhận lưu tại chức năng Chạy xét tuyển.</p><?php endif;?>
  <?php workflow_layout_end();?>

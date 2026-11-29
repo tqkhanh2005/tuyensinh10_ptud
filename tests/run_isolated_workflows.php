@@ -4,9 +4,9 @@ declare(strict_types=1);
 // Always restore a disposable database; never run fixture suites on the operator's database.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 date_default_timezone_set('Asia/Ho_Chi_Minh');
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/test_data_cleanup_service.php';
-require_once __DIR__ . '/../includes/handover_service.php';
+require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/maintenance/test_data_cleanup_service.php';
+require_once __DIR__ . '/../includes/maintenance/handover_service.php';
 $codeFingerprint=handover_code_hash();
 $options = getopt('', ['backup:', 'report-dir:', 'suite:']);
 $backup = realpath($options['backup'] ?? '') ?: '';
@@ -46,7 +46,7 @@ foreach ($suites as $suite) {
         $childEnvironment = $environment;
         $childEnvironment['DB_NAME'] = $clone;
         $log = $directory . '/workflow_' . $suite . '.log';
-        $process = proc_open([PHP_BINARY, '-d', 'output_buffering=65536', __DIR__ . '/batch' . $suite . '_runtime.php'], [0 => ['pipe', 'r'], 1 => ['file', $log, 'w'], 2 => ['redirect', 1]], $pipes, dirname(__DIR__), $childEnvironment);
+        $process = proc_open([PHP_BINARY, '-d', 'output_buffering=65536', '-d', 'session.save_path=' . sys_get_temp_dir(), __DIR__ . '/batch' . $suite . '_runtime.php'], [0 => ['pipe', 'r'], 1 => ['file', $log, 'w'], 2 => ['redirect', 1]], $pipes, dirname(__DIR__), $childEnvironment);
         if (!is_resource($process)) throw new RuntimeException('Could not launch workflow checks.');
         fclose($pipes[0]);
         $code = proc_close($process);

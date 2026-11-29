@@ -1,7 +1,17 @@
 <?php
+/**
+ * FR/UC: UC22 — Công bố điểm thi.
+ * Vai trò: publication.manage.
+ * Mô tả: Phục vụ thao tác công bố điểm thi.
+ * Luồng: Chọn kỳ -> kiểm tra điều kiện -> xác nhận công bố.
+ * Dữ liệu: publication_events, scores, exam_grading_states.
+ */
 declare(strict_types=1);
-require_once __DIR__.'/../includes/publication_service.php';
-require_once __DIR__.'/../includes/workflow_layout.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__.'/../includes/publication/publication_service.php';
+require_once __DIR__.'/../includes/layout/workflow_layout.php';
 require_permission('publication.manage');
 $pdo=db();$periods=publication_periods($pdo);
 $period=(int)($_POST['period_id'] ?? $_GET['period_id'] ?? ($periods[0]['id'] ?? 0));

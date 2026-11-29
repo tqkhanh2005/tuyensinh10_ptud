@@ -112,4 +112,4 @@ DROP PROCEDURE IF EXISTS `batchB_add_exam_invariants`;
 -- Capacity remains a server-side aggregate invariant: it cannot be expressed
 -- safely with a normal CHECK constraint because it depends on row counts.
 -- Candidate-to-period membership is not a first-class relation in the current
--- schema; see includes/exam_service.php for the explicit [MISSING SPECIFICATION].
+-- schema; see includes/exam/exam_service.php for the explicit [MISSING SPECIFICATION].

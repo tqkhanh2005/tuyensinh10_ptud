@@ -1,9 +1,19 @@
 <?php
+/**
+ * FR/UC: UC18 — Cập nhật trường.
+ * Vai trò: school.manage.
+ * Mô tả: Phục vụ thao tác cập nhật trường.
+ * Luồng: Chọn trường -> kiểm tra thông tin -> lưu kết quả.
+ * Dữ liệu: schools.
+ */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/school_edit_service.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/schools/school_edit_service.php';
 
 require_permission('school.manage');
 
@@ -49,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Sửa trường học';
 $activePage = 'schools';

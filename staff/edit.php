@@ -1,8 +1,18 @@
 <?php
+/**
+ * FR/UC: UC06 — Sửa cán bộ.
+ * Vai trò: staff.update.
+ * Mô tả: Phục vụ thao tác sửa cán bộ.
+ * Luồng: Chọn cán bộ -> kiểm tra hồ sơ -> lưu kết quả.
+ * Dữ liệu: staff, users.
+ */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/staff_service.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/staff/staff_service.php';
 require_permission('staff.update');
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
@@ -56,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Sửa cán bộ - giáo viên';
 $activePage = 'staff';

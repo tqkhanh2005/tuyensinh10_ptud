@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 date_default_timezone_set('Asia/Ho_Chi_Minh');
-require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/core/db.php';
 $directory = $argv[1] ?? '';
 if (!$directory || !is_dir($directory)) throw new RuntimeException('Supply an existing backup directory outside the web root.');
 $directory = realpath($directory);

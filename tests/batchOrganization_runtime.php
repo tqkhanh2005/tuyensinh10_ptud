@@ -3,14 +3,16 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: ''))exit(2);
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 define('ADMISSION_BYPASS_CARD_RELEASE_CHECKS', false);
-require_once __DIR__.'/../includes/exam_service.php';
-require_once __DIR__.'/../includes/council_service.php';
-require_once __DIR__.'/../includes/school_admission_service.php';
+define('ADMISSION_BYPASS_TIME_LIMITS', false);
+require_once __DIR__.'/../includes/exam/exam_service.php';
+require_once __DIR__.'/../includes/councils/council_service.php';
+require_once __DIR__.'/../includes/schools/school_admission_service.php';
 $pdo=db();$pdo->exec((string)file_get_contents(__DIR__.'/../database/016_exam_organization.sql'));
+$pdo->exec('UPDATE admission_periods SET status="closed" WHERE status="published"'); // Disposable clone only.
 $checks=0;$assert=static function(bool $ok,string $label)use(&$checks):void{if(!$ok)throw new RuntimeException($label);echo 'PASS TEST ',++$checks,': ',$label,PHP_EOL;};
 $reject=static function(callable $fn,string $label)use($assert):void{$caught=false;try{$fn();}catch(Throwable $e){$caught=true;}$assert($caught,$label);};
 $actor=(int)$pdo->query('SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.code="so_gdtd" ORDER BY u.id LIMIT 1')->fetchColumn();
-$students=$pdo->query('SELECT * FROM candidates ORDER BY id')->fetchAll();$a=$students[0];$b=$students[1];
+$students=$pdo->query('SELECT c.* FROM candidates c JOIN schools s ON s.id=c.middle_school_id WHERE s.school_code IN ("THCS_NGUYEN_DU","THCS_LE_QUY_DON") AND c.eligible=1 AND c.status="active" ORDER BY c.id LIMIT 720')->fetchAll();$a=$students[0];$b=$students[1];
 $profiles=$pdo->query('SELECT * FROM candidates ORDER BY id')->fetchAll();
 $schools=$pdo->query('SELECT * FROM schools WHERE school_code IN ("THPT_NGUYEN_THI_MINH_KHAI","THPT_TRAN_PHU","THPT_MARIE_CURIE") ORDER BY id')->fetchAll();
 $data=['name'=>'[MÔ PHỎNG] Tổ chức thi TP.HCM','academic_year'=>'2026-2027','mode'=>'simulation'];$now=new DateTimeImmutable('now');
@@ -59,7 +61,7 @@ $reject(fn()=>invigilator_assign($pdo,$roomIds[1],$subjects[0],$staff[2],$staff[
 $reject(fn()=>exam_schedule_save($pdo,$period,['subject_code'=>'VAN','exam_date'=>$date2,'start_time'=>'14:00'],$actor),'A schedule with assigned teachers cannot be silently changed');
 $reject(fn()=>exam_cards_release($pdo,$period,$actor),'Missing invigilators prevent release');
 foreach($roomIds as $i=>$room)foreach($subjects as $j=>$subject){if($i===0 && $j===0)continue;invigilator_assign($pdo,$room,$subject,$staff[$i*2],$staff[$i*2+1]);}
-$assert((int)$pdo->query('SELECT COUNT(*) FROM exam_invigilator_assignments')->fetchColumn()===108,'Eighteen rooms times three subjects have 108 invigilator positions');
+$assert((int)$pdo->query('SELECT COUNT(*) FROM exam_invigilator_assignments ia JOIN exam_subjects es ON es.id=ia.exam_subject_id WHERE es.admission_period_id='.$period)->fetchColumn()===108,'Eighteen rooms times three subjects have 108 invigilator positions');
 $pdo->prepare('UPDATE staff SET active=0 WHERE id=?')->execute([$staff[0]]);
 $assert((bool)exam_organization_readiness($pdo,$period)['errors'],'Inactive invigilator prevents readiness');
 $pdo->prepare('UPDATE staff SET active=1 WHERE id=?')->execute([$staff[0]]);
@@ -103,7 +105,8 @@ try {
     $admin=$session($actor);$student=$session((int)$a['user_id']);
     $page=$http('/exam/organization.php?period_id='.$period,$admin);
     $assert($page['status']===200 && !preg_match('/Warning:|Fatal error/',$page['body']) && str_contains($page['body'],'MÔ PHỎNG'),'Organization page renders the full released simulation without PHP errors');
-    $assert(substr_count($page['body'],'SIM26')===51 && str_contains($page['body'],'Trang 1 / 15'),'Roster pagination limits the first page to fifty students');
+    $page=$http('/exam/organization_roster.php?period_id='.$period,$admin);
+    $assert(substr_count($page['body'],'SIM26')===50 && str_contains($page['body'],'Trang 1 / 15'),'Roster pagination limits the first page to fifty students');
     $assert($http('/exam/organization.php?period_id='.$period,$student)['status']===403,'Students cannot manage organization');
     $assert($http('/exam/roster.php?period_id='.$period,$student)['status']===403,'Students cannot download the full roster');
     $page=$http('/exam/card.php?period_id='.$period,$student);
@@ -111,13 +114,14 @@ try {
     $page=$http('/',$student);
     $assert($page['status']===200 && str_contains($page['body'],$card['exam_number']) && str_contains($page['body'],'MÔ PHỎNG'),'Candidate homepage shows the released period number and simulation label');
     $assert($http('/exam/card.php?period_id='.$period.'&candidate_id='.$b['id'],$student)['status']===403,'Card endpoint rejects another candidate identifier');
-    $assert($http('/exam/card.php?period_id=375',$student)['status']===404,'Card endpoint cannot mix the released period with a different draft');
+    $draft=period_configuration_save($pdo,0,$data,$actor);
+    $assert($http('/exam/card.php?period_id='.$draft,$student)['status']===404,'Card endpoint cannot mix the released period with a different draft');
     $page=$http('/exam/roster.php?period_id='.$period,$admin);
     $lines=array_values(array_filter(explode("\n",trim($page['body']))));
     $assert($page['status']===200 && count($lines)===721 && str_contains($page['headers'],'text/csv'),'Admin CSV has one header and all 720 students');
     $assert(str_contains($page['body'],'MÔ PHỎNG'),'CSV explicitly identifies simulated data');
     $assert($http('/exam/organization_number.php?period_id='.$period,$admin,['csrf_token'=>'bad','action'=>'number'])['status']===400,'Organization endpoint rejects bad CSRF');
-    $page=$http('/exam/organization_schedule.php?period_id=375',$admin,['csrf_token'=>$admin['csrf'],'action'=>'schedule','subject_code'=>'VAN','exam_date'=>$date,'start_time'=>'08:00']);
+    $page=$http('/exam/organization_schedule.php?period_id='.$draft,$admin,['csrf_token'=>$admin['csrf'],'action'=>'schedule','subject_code'=>'VAN','exam_date'=>$date,'start_time'=>'08:00']);
     $assert($page['status']===302,'HTTP saves a valid draft schedule and redirects');
     $page=$http('/exam/organization_number.php?period_id='.$period,$admin,['csrf_token'=>$admin['csrf'],'action'=>'number','prefix'=>'SIM26']);
     $assert($page['status']===200 && str_contains($page['body'],'được khóa'),'HTTP writer explains the release lock');

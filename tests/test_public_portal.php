@@ -4,10 +4,10 @@
  */
 declare(strict_types=1);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/portal_helper.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/portal/portal_helper.php';
 
 echo "===============================================\n";
 echo "TEST SUITE: PUBLIC PORTAL INSPECTION\n";
@@ -86,7 +86,7 @@ $_SESSION = [
     ]
 ];
 ob_start();
-include __DIR__ . '/../includes/navbar.php';
+include __DIR__ . '/../includes/layout/navbar.php';
 $adminNavbarHtml = ob_get_clean();
 
 assertCondition(str_contains($adminNavbarHtml, '/admin/index.php'), "Navbar provides portal return link for Admin (/admin/index.php)");
@@ -102,7 +102,7 @@ $_SESSION = [
     ]
 ];
 ob_start();
-include __DIR__ . '/../includes/navbar.php';
+include __DIR__ . '/../includes/layout/navbar.php';
 $teacherNavbarHtml = ob_get_clean();
 
 assertCondition(str_contains($teacherNavbarHtml, '/teacher/index.php'), "Navbar provides portal return link for Teacher (/teacher/index.php)");
@@ -118,7 +118,7 @@ $_SESSION = [
     ]
 ];
 ob_start();
-include __DIR__ . '/../includes/navbar.php';
+include __DIR__ . '/../includes/layout/navbar.php';
 $candidateNavbarHtml = ob_get_clean();
 
 assertCondition(str_contains($candidateNavbarHtml, '/#candidate-portal-dashboard'), "Navbar returns Candidate to their dashboard instead of the admin-only candidate list");

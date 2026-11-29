@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
-require_once __DIR__.'/../includes/admission_period_configuration.php';
-require_once __DIR__.'/../includes/test_data_cleanup_service.php';
+require_once __DIR__.'/../includes/admission/admission_period_configuration.php';
+require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
 $options=getopt('', ['backup:']);$file=$options['backup'] ?? '';
 $meta=json_decode((string)file_get_contents($file.'.json'),true,512,JSON_THROW_ON_ERROR);$pdo=db();
 if(empty($meta['restore_verified']) || !hash_equals($meta['sha256'],hash_file('sha256',$file)) || $meta['fingerprints']!==cleanup_fingerprints(cleanup_snapshot($pdo))) throw new RuntimeException('A current restored-and-verified backup is required.');

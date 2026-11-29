@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 ini_set('session.save_path',sys_get_temp_dir());
-require_once __DIR__.'/../includes/admission_selection_service.php';
+require_once __DIR__.'/../includes/admission/admission_selection_service.php';
 $checks=0;
 function check(bool $ok,string $message): void {global $checks;if(!$ok)throw new RuntimeException($message);$checks++;}
 $input=['policy'=>['priority_groups'=>['none'=>0,'priority'=>1.5],'encouragement_awards'=>['none'=>0],'bonus_cap'=>3.5],'subjects'=>[['id'=>1,'name'=>'Ngữ văn'],['id'=>2,'name'=>'Toán'],['id'=>3,'name'=>'Ngoại ngữ']],'bonus_reviews'=>[],'quotas'=>[],'candidates'=>[],'papers'=>[],'aspirations'=>[]];

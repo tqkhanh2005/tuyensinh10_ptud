@@ -1,41 +1,54 @@
-# Tuyển sinh lớp 10 TP.HCM
+﻿# Tuyển sinh lớp 10 TP.HCM
 
-Ứng dụng PHP/MySQL phục vụ đồ án tuyển sinh lớp 10 thường THPT công lập. Bản hiện tại dùng dữ liệu mô phỏng; không phải cổng tuyển sinh chính thức. Giao diện Cần Thơ chỉ là tham khảo thiết kế.
+Ứng dụng PHP/MySQL phục vụ đồ án tuyển sinh lớp 10 thường THPT công lập. Dữ liệu mô phỏng không phải kết quả tuyển sinh chính thức. Cần Thơ chỉ là tham khảo thiết kế; khi chưa có dữ liệu TP.HCM phù hợp thì hiển thị trạng thái trống.
 
-## Tài liệu bàn giao
+## Tìm code theo chức năng
 
-- [Tệp đã dọn và quy ước bàn giao tài khoản](docs/project_cleanup.md)
+- [FR_MAP: 38 use case → trang → service/hàm → bảng CSDL → test](docs/FR_MAP.md)
+- [Cây thư mục và phạm vi](docs/PROJECT_TREE.md)
+- [Luồng demo và tour code 5 phút](docs/DEMO_FLOW.md)
+- [Vai trò và giới hạn theo trường](docs/ROLE_FLOW.md)
+- [Đường dẫn cũ → mới](docs/FILE_MOVES.md)
+- [Chỉ mục test theo nghiệp vụ và cách chạy](tests/README.md)
+- [Kết quả sắp xếp và giới hạn kiểm chứng](docs/project_cleanup.md)
+- [Dữ liệu tham khảo còn giữ, cần quyết định riêng](docs/LEGACY_DATA.md)
 
-- [Mở hai bản demo, tài khoản và kịch bản 15 phút](docs/demo_environment.md)
+## Chạy cục bộ
 
-- [Báo cáo phạm vi, 38 use case và 5 sơ đồ hiện thực](docs/scope_and_implementation.md)
-- [Bản PDF phục vụ báo cáo và bảo vệ](docs/report/bao_cao_pham_vi_hien_thuc_TPHCM.pdf)
+Với Apache/MySQL trong XAMPP ở máy hiện tại, mở http://localhost/tuyensinh10_ptud/ sau khi cấu hình CSDL.
+URL cũ của các trang vẫn giữ nguyên; mã dùng chung đã chuyển vào includes theo chức năng.
 
-- [Cài đặt, sao lưu và khôi phục](docs/installation_and_recovery.md)
-- [Sử dụng theo từng vai trò và kịch bản trình diễn](docs/handover_guide.md)
-- [Thứ tự vận hành và chạy kiểm tra](docs/operating_workflow.md)
-- [Phạm vi và giới hạn](docs/project_context.md)
-
-## Chạy tại máy hiện tại
-
-Khởi động MySQL và Apache trong XAMPP, mở `http://localhost/tuyensinh10_ptud_copy/`.
-
-Hoặc từ thư mục dự án chạy:
+Hoặc dùng PHP có sẵn trong PATH:
 
 ```powershell
-C:/xampp/php/php.exe -S 127.0.0.1:4000 router.php
+php -S 127.0.0.1:4000 router.php
 ```
 
-Sau đó mở `http://127.0.0.1:4000/`. Máy chủ PHP này chỉ phục vụ phát triển cục bộ. Không cần cài Node để chạy ứng dụng PHP; `npm start` chỉ là lựa chọn khởi động máy chủ PHP qua Node.
+Mở http://127.0.0.1:4000/. Node không bắt buộc; server.js chỉ là cách khởi động PHP qua npm start.
+Launcher có danh sách đường dẫn XAMPP ổ C: và phương án dùng PHP trong PATH. Với máy cài ở ổ D:, dùng trực tiếp đường dẫn PHP phù hợp hoặc cấu hình PATH; đợt dọn này không sửa launcher.
 
-Kết nối CSDL nhận các biến môi trường `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`. Giá trị mặc định dành cho XAMPP cục bộ, không phải cấu hình triển khai Internet. Không lưu mật khẩu hoặc bản SQL vào kho mã hay thư mục web.
+Mã có dùng kiểu trả về never (PHP 8.1 trở lên). PHP 8.0.30 trên máy hiện tại đã qua kiểm tra cú pháp và một số test, nhưng kết quả đó không chứng minh mọi luồng tương thích PHP 8.0.
 
-## Kiểm tra bàn giao
+Kết nối CSDL lấy DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS từ môi trường; xem includes/core/db.php. Không lưu mật khẩu trong repo. Giữ SQL nền và migration 001–019; không chạy lại toàn bộ migration lên dữ liệu đang dùng chỉ để demo.
 
-1. Tạo bản sao bằng `database/backup_database.php` vào thư mục riêng ngoài web.
-2. Thử khôi phục bằng `database/verify_database_backup.php`.
-3. Chạy toàn bộ `tests/run_isolated_workflows.php` trên các bản sao tạm.
-4. Chạy `tests/test_post_import_portal.php` với máy chủ và thư mục phiên riêng.
-5. Dùng `database/check_handover.php` đối chiếu bằng chứng với đúng mã nguồn và CSDL hiện tại.
+## Kiểm tra nhanh không ghi CSDL
 
-Tham số chi tiết nằm trong hướng dẫn cài đặt. Công cụ bàn giao đánh dấu khả năng bàn giao **mô phỏng**, không chứng nhận thuật toán xét tuyển chính thức.
+```powershell
+php tests/selection_preview_runtime.php
+php tests/exam_publication_runtime.php
+php tests/appeal_publication_guard_runtime.php
+```
+
+Ba test lần lượt kiểm tra xét tuyển, điều kiện công bố điểm và ranh giới phúc khảo/công bố. Chúng không thay thế bộ quy trình CSDL hoặc kiểm thử trình duyệt.
+
+## Kiểm tra quy trình và bàn giao
+
+1. Sao lưu vào thư mục riêng ngoài web bằng database/backup_database.php.
+2. Xác minh khôi phục bằng database/verify_database_backup.php.
+3. Dùng tests/run_isolated_workflows.php với --backup và --report-dir để chạy trên CSDL bản sao.
+4. Kiểm tra HTTP bằng tests/test_post_import_portal.php với --base-url và --session-dir riêng.
+5. Dùng database/check_handover.php đối chiếu báo cáo với đúng mã nguồn và dữ liệu.
+
+Các công cụ sao lưu/khôi phục/runner hiện ghi cố định MySQL tại C:/xampp/mysql/bin; máy này có D:/xampp. Chưa chạy bộ CSDL cô lập trong đợt sắp xếp vì thiếu môi trường và bản sao lưu đã xác minh. Không chạy trực tiếp các batch có fixture trên CSDL đang dùng.
+
+Tài liệu bàn giao cũ và outputs đã được người dùng xác nhận xóa ở commit 55cbee9. Tài liệu mới ở docs mô tả mã hiện tại; không lặp lại số kiểm tra lịch sử như kết quả của lần chạy này.

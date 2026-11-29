@@ -1,9 +1,19 @@
 <?php
+/**
+ * FR/UC: UC28 — Theo dõi phúc khảo.
+ * Vai trò: candidate; chính chủ.
+ * Mô tả: Phục vụ thao tác theo dõi phúc khảo.
+ * Luồng: Chọn đơn -> kiểm tra hạn và phân công -> xử lý hoặc xem trạng thái.
+ * Dữ liệu: appeal_requests, appeal_results.
+ */
 declare(strict_types=1);
-require_once __DIR__.'/../includes/config.php';
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/candidate_service.php';
-require_once __DIR__.'/../includes/appeal_service.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__.'/../includes/core/config.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/candidates/candidate_service.php';
+require_once __DIR__.'/../includes/appeals/appeal_service.php';
 
 require_role('candidate');
 
@@ -22,7 +32,7 @@ if ($tamperId && $tamperId !== (int)$candidate['id']) {
     exit('403 Forbidden: Bạn không có quyền theo dõi phúc khảo của thí sinh khác.');
 }
 
-require_once __DIR__.'/../includes/candidate_exam_periods.php';
+require_once __DIR__.'/../includes/portal/candidate_exam_periods.php';
 $candidatePeriods=candidate_exam_periods($pdo,(int)$candidate['id']);
 $periodId = (int)($_GET['period_id'] ?? ($candidatePeriods[0]['id'] ?? 0));
 $error = '';
@@ -38,7 +48,7 @@ if ($periodId <= 0) {
     }
 }
 ?>
-<?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Theo dõi trạng thái phúc khảo', 'appeals-track'); ?>
+<?php require_once __DIR__ . '/../includes/layout/workflow_layout.php'; workflow_layout_start('Theo dõi trạng thái phúc khảo', 'appeals-track'); ?>
 <h1>Theo dõi trạng thái phúc khảo</h1>
 <?php if(($_SESSION['appeal_submitted_period'] ?? null)===$periodId):unset($_SESSION['appeal_submitted_period']);?><p class="alert alert-success" role="status">Đã gửi yêu cầu phúc khảo. Bạn có thể theo dõi trạng thái bên dưới.</p><?php endif;?>
 <p><a href="<?=e(url('/results/exam.php?period_id='.$periodId))?>">Xem điểm thi</a> · <a href="<?=e(url('/appeals/register.php?period_id='.$periodId))?>">Đăng ký phúc khảo</a></p>

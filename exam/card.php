@@ -1,10 +1,20 @@
 <?php
+/**
+ * FR/UC: UC16 — Xem phiếu dự thi.
+ * Vai trò: exam_card.view; đối chiếu hồ sơ.
+ * Mô tả: Phục vụ thao tác xem phiếu dự thi.
+ * Luồng: Chọn kỳ và phạm vi -> kiểm tra điều kiện -> thực hiện bước đã chọn.
+ * Dữ liệu: room_assignments, exam_candidate_numbers, exam_organization_states.
+ */
 
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/candidate_service.php';
-require_once __DIR__ . '/../includes/exam_service.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/candidates/candidate_service.php';
+require_once __DIR__ . '/../includes/exam/exam_service.php';
 require_permission('exam_card.view');
 $u = auth_user();
 $candRow = candidate_find_by_user((int)$u['id']);

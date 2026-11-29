@@ -1,5 +1,12 @@
 <?php
 /**
+ * FR/UC: FR cổng theo vai trò — Giới hạn dữ liệu theo tài khoản và trường.
+ * Vai trò: Thí sinh chính chủ; giáo viên; quản trị.
+ * Mô tả: Hiển thị phần nội dung về giới hạn dữ liệu theo tài khoản và trường.
+ * Luồng: Xác định tài khoản -> giới hạn phạm vi -> lấy dữ liệu hiển thị.
+ * Dữ liệu: users, staff, schools, candidates và dữ liệu theo kỳ.
+ */
+/**
  * Giao diện Cổng thông tin Thí sinh (Candidate Portal View)
  * Đảm bảo:
  * - Hiển thị đúng dữ liệu thí sinh hiện tại từ server session
@@ -8,14 +15,14 @@
  * - Bảo mật: Escape toàn bộ output, không lộ SQL/Stack trace
  */
 declare(strict_types=1);
-require __DIR__.'/../../includes/candidate_portal_data.php';
+require __DIR__.'/../../includes/portal/candidate_portal_data.php';
 
 $pageTitle = 'Cổng thông tin Thí sinh - TUYỂN SINH LỚP 10';
 $activePage = 'candidate-portal';
 $bodyClass = 'tw-bg-slate-50 tw-text-slate-800';
 
-require __DIR__ . '/../../includes/header.php';
-require __DIR__ . '/../../includes/navbar.php';
+require __DIR__ . '/../../includes/layout/header.php';
+require __DIR__ . '/../../includes/layout/navbar.php';
 ?>
 
 <main class="container py-4 py-md-5" style="margin-top: 5rem;">
@@ -506,8 +513,8 @@ require __DIR__ . '/../../includes/navbar.php';
 </main>
 
 <?php 
-require __DIR__ . '/../../includes/footer.php';
-require __DIR__ . '/../../includes/scripts.php';
+require __DIR__ . '/../../includes/layout/footer.php';
+require __DIR__ . '/../../includes/layout/scripts.php';
 ?>
 </body>
 </html>

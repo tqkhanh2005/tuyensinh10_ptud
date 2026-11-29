@@ -1,9 +1,19 @@
 <?php
+/**
+ * FR/UC: UC01–02, UC04, UC16, UC37–38 — Tổ chức thi và chấm thi.
+ * Vai trò: Người có quyền tương ứng; thí sinh xem phiếu của mình.
+ * Mô tả: Phục vụ thao tác tổ chức thi và chấm thi.
+ * Luồng: Chọn kỳ và phạm vi -> kiểm tra điều kiện -> thực hiện bước đã chọn.
+ * Dữ liệu: exam_sites, exam_rooms, exam_papers, scores.
+ */
 
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/exam_service.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/exam/exam_service.php';
 require_permission('exam.manage');
 $pdo = db();
 $periodId = (int)($_POST['period_id'] ?? $_GET['period_id'] ?? $pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());
@@ -20,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $sites = exam_sites($pdo, $periodId);
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Quản lý điểm thi';
 $activePage = 'councils';
@@ -97,11 +107,7 @@ admin_layout_start('Quản lý điểm thi', 'councils', [
             <td class="fw-semibold text-dark"><?= e($s['name']) ?></td>
             <td class="text-muted small"><?= e($s['address'] ?? 'Chưa cập nhật') ?></td>
             <td class="text-end font-monospace"><?= e((string)$s['capacity']) ?> thí sinh</td>
-            <td class="text-end">
-              <a class="btn btn-sm btn-outline-primary px-2.5" href="<?= e(url('/exam/rooms.php?site_id=' . (int)$s['id'])) ?>">
-                Quản lý phòng
-              </a>
-            </td>
+            <td class="text-end"></td>
           </tr>
         <?php endforeach; ?>
         <?php if (!$sites): ?>

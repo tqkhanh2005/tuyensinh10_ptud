@@ -8,10 +8,10 @@ declare(strict_types=1);
  *   C:\xampp\php\php.exe tests\test_portal_zoning.php
  */
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/portal_helper.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/portal/portal_helper.php';
 
 $pdo = db();
 $results = [];

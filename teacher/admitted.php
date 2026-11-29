@@ -1,11 +1,21 @@
 <?php
+/**
+ * FR/UC: UC34 — Danh sách trúng tuyển và nhập học.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác danh sách trúng tuyển và nhập học.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: admission_results, enrollment_confirmations.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/portal_helper.php';
-require_once __DIR__ . '/../includes/teacher_layout.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/portal/portal_helper.php';
+require_once __DIR__ . '/../includes/layout/teacher_layout.php';
 
 require_teacher_access();
 
@@ -86,9 +96,9 @@ try {
 
 $pageCount=max(1,(int)ceil(count($admittedList)/50));$page=min($pageCount,max(1,(int)($_GET['page']??1)));$admittedList=array_slice($admittedList,($page-1)*50,50);$pagePath='/teacher/admitted.php';
 $periodQuery=$pdo->prepare('SELECT enrollment_end FROM admission_periods WHERE id=?');$periodQuery->execute([$periodId]);$enrollmentEnd=$periodQuery->fetchColumn() ?: null;
-require_once __DIR__.'/../includes/enrollment_service.php';
+require_once __DIR__.'/../includes/enrollment/enrollment_service.php';
 teacher_layout_start('Danh sách trúng tuyển', 'admitted', ['Danh sách trúng tuyển' => '']);
-require_once __DIR__.'/../includes/admission_period_configuration.php';
+require_once __DIR__.'/../includes/admission/admission_period_configuration.php';
 ?>
 <form method="get" class="mb-3"><label class="form-label w-100">Kỳ tuyển sinh<select name="period_id" class="form-select" onchange="this.form.submit()"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$p['id']==$periodId?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label><noscript><button>Xem</button></noscript></form>
 <?php if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='simulation'):?><div class="alert alert-warning">MÔ PHỎNG — Danh sách phục vụ dự án, không phải kết quả chính thức.</div><?php endif;?>
@@ -189,7 +199,7 @@ require_once __DIR__.'/../includes/admission_period_configuration.php';
   </div>
 </div>
 
-<?php require __DIR__.'/../includes/list_pagination.php';?>
+<?php require __DIR__.'/../includes/core/list_pagination.php';?>
 <!-- Bảng trúng tuyển -->
 <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
   <div class="table-responsive">

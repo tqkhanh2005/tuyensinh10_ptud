@@ -9,9 +9,9 @@ declare(strict_types=1);
  * Run from the project root: php tests/batchB_runtime.php
  */
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/exam_service.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/exam/exam_service.php';
 
 $pdo = db();
 $token = 'B' . date('YmdHis') . bin2hex(random_bytes(3));

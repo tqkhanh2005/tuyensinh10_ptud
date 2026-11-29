@@ -1,11 +1,20 @@
 <?php
+/**
+ * FR/UC: FR cổng giáo viên; UC14–15, UC24, UC28, UC34–36 — Cổng giáo viên theo trường.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác cổng giáo viên theo trường.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: staff, schools, candidates và dữ liệu theo kỳ.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/portal_helper.php';
-require_once __DIR__ . '/../includes/teacher_layout.php';
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/portal/portal_helper.php';
+require_once __DIR__ . '/../includes/layout/teacher_layout.php';
 
 require_teacher_access();
 
@@ -245,5 +254,5 @@ teacher_layout_start('Quản lý thí sinh / Học sinh', 'candidates', ['Quản
 
 <?php
 $pagePath='/teacher/students.php';
-require __DIR__.'/../includes/list_pagination.php';
+require __DIR__.'/../includes/core/list_pagination.php';
 teacher_layout_end();

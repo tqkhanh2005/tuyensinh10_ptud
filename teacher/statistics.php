@@ -1,11 +1,21 @@
 <?php
+/**
+ * FR/UC: UC36 — Xem thống kê.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác xem thống kê.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: candidates, aspirations, admission_results, enrollment_confirmations.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/portal_helper.php';
-require_once __DIR__ . '/../includes/teacher_layout.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/portal/portal_helper.php';
+require_once __DIR__ . '/../includes/layout/teacher_layout.php';
 
 require_teacher_access();
 
@@ -22,7 +32,7 @@ $schoolId = (int)($teacherInfo['school_id'] ?? 0);
 
 $pdo = db();
 
-require_once __DIR__.'/../includes/teacher_reporting_service.php';
+require_once __DIR__.'/../includes/portal/teacher_reporting_service.php';
 $periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY (status="published") DESC,id DESC')->fetchAll();$periodId=(int)($_GET['period_id']??($periods[0]['id']??0));
 $report=teacher_period_report($pdo,$schoolId,$schoolLevel,$periodId);$summary=$report['summary'];$academicBreakdown=$report['academic'];$schoolBreakdown=$report['schools'];
 

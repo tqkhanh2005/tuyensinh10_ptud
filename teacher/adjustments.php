@@ -1,13 +1,23 @@
 <?php
+/**
+ * FR/UC: UC14 — Gửi điều chỉnh hồ sơ.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác gửi điều chỉnh hồ sơ.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: adjustment_requests, candidates, staff, schools.
+ */
 
 declare(strict_types=1);
-require_once __DIR__.'/../includes/adjustment_presentation.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/portal_helper.php';
-require_once __DIR__ . '/../includes/candidate_service.php';
-require_once __DIR__ . '/../includes/teacher_layout.php';
+require_once __DIR__.'/../includes/candidates/adjustment_presentation.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/portal/portal_helper.php';
+require_once __DIR__ . '/../includes/candidates/candidate_service.php';
+require_once __DIR__ . '/../includes/layout/teacher_layout.php';
 
 require_teacher_access();
 if (!auth_is_admin() && auth_teacher_level() !== 'THCS') {
@@ -374,5 +384,5 @@ teacher_layout_start('Yêu cầu điều chỉnh hồ sơ', 'adjustments', ['Yê
 
 <?php
 $pagePath='/teacher/adjustments.php';
-require __DIR__.'/../includes/list_pagination.php';
+require __DIR__.'/../includes/core/list_pagination.php';
 teacher_layout_end();

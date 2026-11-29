@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 ini_set('session.save_path',sys_get_temp_dir());
-require_once __DIR__.'/../includes/appeal_service.php';
-require_once __DIR__.'/../includes/publication_service.php';
+require_once __DIR__.'/../includes/appeals/appeal_service.php';
+require_once __DIR__.'/../includes/publication/publication_service.php';
 
 // No database connection or writes: verify the publication boundary before any score read.
 final class GuardStatement extends PDOStatement {

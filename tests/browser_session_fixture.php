@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli')exit(2);
-require_once __DIR__.'/../includes/db.php';
+require_once __DIR__.'/../includes/core/db.php';
 $directory=realpath($argv[1]??'');$root=strtolower(str_replace('\\','/',dirname(__DIR__))).'/';
 if(!$directory || str_starts_with(strtolower(str_replace('\\','/',$directory)).'/',$root))throw new RuntimeException('Private session directory required.');
 $pdo=db();$accounts=[];$queries=[

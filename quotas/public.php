@@ -1,8 +1,18 @@
 <?php
+/**
+ * FR/UC: UC35 — Xem chỉ tiêu.
+ * Vai trò: Khách; giáo viên theo trang riêng.
+ * Mô tả: Phục vụ thao tác xem chỉ tiêu.
+ * Luồng: Chọn kỳ -> xem hoặc thiết lập chỉ tiêu -> công bố theo quyền.
+ * Dữ liệu: admission_quotas, schools, admission_periods.
+ */
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/quota_workflow_service.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/admission/quota_workflow_service.php';
 $pdo=db();
 $periodId=(int)($_GET['period_id']??0);
 $search = is_scalar($_GET['q'] ?? '') ? trim((string)($_GET['q'] ?? '')) : '';
@@ -10,7 +20,7 @@ $error = '';
 try { $rows = quota_public_rows($pdo, $periodId, $search); }
 catch (Throwable $e) { error_log('Public quotas: ' . $e->getMessage()); $rows = []; $error = 'Không thể tải chỉ tiêu. Vui lòng thử lại sau.'; }
 ?>
-<?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Chỉ tiêu tuyển sinh', 'quotas'); ?>
+<?php require_once __DIR__ . '/../includes/layout/workflow_layout.php'; workflow_layout_start('Chỉ tiêu tuyển sinh', 'quotas'); ?>
 <link rel="stylesheet" href="<?= e(url('/quotas/quotas.css')) ?>">
 <section class="quota-page">
 <h1>Chỉ tiêu tuyển sinh lớp 10 tại TP.HCM</h1>

@@ -1,11 +1,21 @@
 <?php
+/**
+ * FR/UC: UC15 — Đăng ký nguyện vọng.
+ * Vai trò: Giáo viên có trường liên kết còn hoạt động; quản trị.
+ * Mô tả: Phục vụ thao tác đăng ký nguyện vọng.
+ * Luồng: Xác định trường phụ trách -> chọn kỳ -> xem hoặc thao tác trong phạm vi.
+ * Dữ liệu: aspirations, admission_quotas, candidates.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/portal_helper.php';
-require_once __DIR__ . '/../includes/teacher_layout.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/portal/portal_helper.php';
+require_once __DIR__ . '/../includes/layout/teacher_layout.php';
 
 require_teacher_access();
 
@@ -231,5 +241,5 @@ teacher_layout_start('Theo dõi Nguyện vọng đăng ký', 'aspirations', ['Ng
 
 <?php
 $pagePath='/teacher/aspirations.php';
-require __DIR__.'/../includes/list_pagination.php';
+require __DIR__.'/../includes/core/list_pagination.php';
 teacher_layout_end();

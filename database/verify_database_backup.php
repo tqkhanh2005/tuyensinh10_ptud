@@ -2,8 +2,8 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 date_default_timezone_set('Asia/Ho_Chi_Minh');
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/test_data_cleanup_service.php';
+require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/maintenance/test_data_cleanup_service.php';
 $file=$argv[1]??'';
 $metadata=json_decode((string)file_get_contents($file.'.json'),true,512,JSON_THROW_ON_ERROR);
 if(!is_file($file) || !hash_equals($metadata['sha256'],hash_file('sha256',$file))) throw new RuntimeException('Backup checksum mismatch');

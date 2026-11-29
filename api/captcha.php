@@ -1,9 +1,16 @@
 <?php
 /**
+ * FR/UC: UC29 — Đăng nhập.
+ * Vai trò: Khách; tài khoản và vai trò còn hoạt động.
+ * Mô tả: Phục vụ thao tác đăng nhập.
+ * Luồng: Mở cổng -> chọn thông tin -> xem dữ liệu hoặc trạng thái trống.
+ * Dữ liệu: users, roles, user_roles.
+ */
+/**
  * Dynamic Captcha Generator API
  * Returns JSON { "image": "<svg>...</svg>", "token": "..." }
  */
-require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/core/config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');

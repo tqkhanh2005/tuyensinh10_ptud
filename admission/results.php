@@ -1,10 +1,20 @@
 <?php
+/**
+ * FR/UC: UC25 — Xem kết quả xét tuyển.
+ * Vai trò: admission.view; chính chủ.
+ * Mô tả: Phục vụ thao tác xem kết quả xét tuyển.
+ * Luồng: Chọn kỳ -> kiểm tra điều kiện -> thực hiện bước và xem kết quả.
+ * Dữ liệu: admission_results, admission_runs, publication_events.
+ */
 
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/candidate_service.php';
-require_once __DIR__ . '/../includes/admission_service.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/candidates/candidate_service.php';
+require_once __DIR__ . '/../includes/admission/admission_service.php';
 require_permission('admission.view');
 $u = auth_user();
 $candidate = candidate_find_by_user((int)$u['id']);
@@ -21,16 +31,29 @@ if ($tamperId && $tamperId !== (int)$candidate['id']) {
     exit('403 Forbidden: Bạn không có quyền truy cập dữ liệu của thí sinh khác.');
 }
 $pdo = db();
-require_once __DIR__.'/../includes/candidate_exam_periods.php';
+require_once __DIR__.'/../includes/portal/candidate_exam_periods.php';
 $periods=candidate_exam_periods($pdo,(int)$candidate['id']);
 $periodId = (int)($_GET['period_id'] ?? ($periods[0]['id'] ?? 0));
 $rows = $periodId ? candidate_admission_result($pdo, (int)$candidate['id'], $periodId) : [];
+
+// Thí sinh đã đăng nhập: bấm vào trường trúng tuyển để mở form xác nhận nhập học.
+// (Tra cứu công khai bằng CCCD ở ket-qua.php không có liên kết này.)
+$enrollUrl = url('/enrollment/confirm.php?period_id=' . $periodId);
+$enrollment = null;
+if ($periodId && auth_has_permission('enrollment.confirm') && array_filter($rows, static fn($r) => ($r['result_status'] ?? '') === 'admitted')) {
+    try {
+        $enrollment = enrollment_context($pdo, (int)$candidate['id'], $periodId);
+    } catch (Throwable $e) {
+        error_log('Enrollment context error: ' . $e->getMessage());
+    }
+}
+$enrollConfirmed = $enrollment && !empty($enrollment['confirmation']) && empty($enrollment['error']);
 $pageTitle = 'Kết quả xét tuyển - TUYỂN SINH LỚP 10';
 $activePage = 'admission-results';
 $bodyClass = 'tw-bg-surface tw-text-on-surface';
 
-require __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/navbar.php';
+require __DIR__ . '/../includes/layout/header.php';
+require __DIR__ . '/../includes/layout/navbar.php';
 ?>
 
 <main class="container py-5" style="margin-top: 5rem;">
@@ -132,7 +155,20 @@ require __DIR__ . '/../includes/navbar.php';
                   </span>
                 </td>
                 <td>
-                  <div class="fw-bold text-dark"><?= e(($r['school_code'] ?? '') . ' - ' . ($r['school_name'] ?? '')) ?></div>
+                  <?php if ($isAdmitted && $enrollment !== null): ?>
+                    <a class="fw-bold text-decoration-none" href="<?= e($enrollUrl) ?>" title="Bấm để xác nhận nhập học">
+                      <?= e(($r['school_code'] ?? '') . ' - ' . ($r['school_name'] ?? '')) ?>
+                    </a>
+                    <?php if ($enrollConfirmed): ?>
+                      <div class="small text-success"><i class="fas fa-check-circle me-1"></i>Đã xác nhận nhập học</div>
+                    <?php elseif (!empty($enrollment['can_confirm'])): ?>
+                      <div class="small text-primary">Bấm vào tên trường để xác nhận nhập học</div>
+                    <?php elseif (!empty($enrollment['error'])): ?>
+                      <div class="small text-muted"><?= e($enrollment['error']) ?></div>
+                    <?php endif; ?>
+                  <?php else: ?>
+                    <div class="fw-bold text-dark"><?= e(($r['school_code'] ?? '') . ' - ' . ($r['school_name'] ?? '')) ?></div>
+                  <?php endif; ?>
                 </td>
                 <td class="text-center fw-semibold text-secondary">
                   <?= is_numeric($r['score_total']) ? number_format((float)$r['score_total'], 2) : e((string)$r['score_total']) ?>
@@ -167,7 +203,7 @@ require __DIR__ . '/../includes/navbar.php';
   <?php endif; ?>
 </main>
 
-<?php require __DIR__ . '/../includes/footer.php'; ?>
-<?php require __DIR__ . '/../includes/scripts.php'; ?>
+<?php require __DIR__ . '/../includes/layout/footer.php'; ?>
+<?php require __DIR__ . '/../includes/layout/scripts.php'; ?>
 </body>
 </html>

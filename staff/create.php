@@ -1,8 +1,18 @@
 <?php
+/**
+ * FR/UC: UC05 — Thêm cán bộ.
+ * Vai trò: staff.create.
+ * Mô tả: Phục vụ thao tác thêm cán bộ.
+ * Luồng: Chọn cán bộ -> kiểm tra hồ sơ -> lưu kết quả.
+ * Dữ liệu: staff, users, user_roles.
+ */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/staff_service.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/staff/staff_service.php';
 require_permission('staff.create');
 
 $errors = [];
@@ -63,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Thêm cán bộ - giáo viên';
 $activePage = 'staff';

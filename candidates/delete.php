@@ -1,10 +1,20 @@
 <?php
+/**
+ * FR/UC: UC33 — Ngừng hoạt động thí sinh.
+ * Vai trò: candidate.delete.
+ * Mô tả: Phục vụ thao tác ngừng hoạt động thí sinh.
+ * Luồng: Chọn hồ sơ -> kiểm tra thông tin -> lưu hoặc hiển thị.
+ * Dữ liệu: candidates, users và các phụ thuộc.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/candidate_service.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/candidates/candidate_service.php';
 
 require_permission('candidate.delete');
 

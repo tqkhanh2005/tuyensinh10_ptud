@@ -1,9 +1,19 @@
 <?php
+/**
+ * FR/UC: UC25 — Xem kết quả xét tuyển.
+ * Vai trò: admission.view; chính chủ.
+ * Mô tả: Phục vụ thao tác xem kết quả xét tuyển.
+ * Luồng: Chọn kỳ -> đối chiếu công bố và phạm vi -> hiển thị kết quả.
+ * Dữ liệu: admission_results, admission_runs, publication_events.
+ */
 declare(strict_types=1);
-require_once __DIR__.'/../includes/config.php';
-require_once __DIR__.'/../includes/auth.php';
-require_once __DIR__.'/../includes/candidate_service.php';
-require_once __DIR__.'/../includes/publication_service.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__.'/../includes/core/config.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_once __DIR__.'/../includes/candidates/candidate_service.php';
+require_once __DIR__.'/../includes/publication/publication_service.php';
 
 require_role('candidate');
 
@@ -36,7 +46,7 @@ if ($periodId <= 0) {
     }
 }
 ?>
-<?php require_once __DIR__ . '/../includes/workflow_layout.php'; workflow_layout_start('Xem kết quả tuyển sinh', 'admission-results'); ?>
+<?php require_once __DIR__ . '/../includes/layout/workflow_layout.php'; workflow_layout_start('Xem kết quả tuyển sinh', 'admission-results'); ?>
 <h1>Xem kết quả tuyển sinh</h1>
 <form method="get">
     <label>Kỳ tuyển sinh
@@ -56,7 +66,7 @@ if ($periodId <= 0) {
         <td><?=e($r['candidate_code'])?></td>
         <td><?=e($r['full_name'])?></td>
         <td><?=e((string)$r['priority_order'])?></td>
-        <td><?=e($r['school_name'] ?? '')?></td>
+        <td><?php if (($r['result_status'] ?? '') === 'admitted' && auth_has_permission('enrollment.confirm')): ?><a href="<?=e(url('/enrollment/confirm.php?period_id=' . $periodId))?>" title="Bấm để xác nhận nhập học"><?=e($r['school_name'] ?? '')?></a> <small>(bấm để xác nhận nhập học)</small><?php else: ?><?=e($r['school_name'] ?? '')?><?php endif; ?></td>
         <td><?=e((string)$r['admission_score'])?></td>
         <td><?=e((string)$r['result_status'])?></td>
     </tr>

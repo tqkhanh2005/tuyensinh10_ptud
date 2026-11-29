@@ -1,10 +1,20 @@
 <?php
+/**
+ * FR/UC: UC31–33 — Quản lý hồ sơ thí sinh.
+ * Vai trò: Quản trị có quyền; thí sinh xem hồ sơ của mình.
+ * Mô tả: Phục vụ thao tác quản lý hồ sơ thí sinh.
+ * Luồng: Chọn hồ sơ -> kiểm tra thông tin -> lưu hoặc hiển thị.
+ * Dữ liệu: candidates, users, schools.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/db.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/core/db.php';
 
 require_auth();
 if (!auth_has_permission('candidate.create') && !auth_has_permission('candidate.manage')) {

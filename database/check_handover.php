@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
-require_once __DIR__.'/../includes/db.php';
-require_once __DIR__.'/../includes/test_data_cleanup_service.php';
-require_once __DIR__.'/../includes/handover_service.php';
+require_once __DIR__.'/../includes/core/db.php';
+require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
+require_once __DIR__.'/../includes/maintenance/handover_service.php';
 $options=getopt('',['backup:','workflow-report:','portal-report:','report:']);
 $pdo=db();$before=cleanup_fingerprints(cleanup_snapshot($pdo));$checks=[];
 $check=static function(bool $ok,string $label)use(&$checks){$checks[]=['ok'=>$ok,'label'=>$label];echo ($ok?'PASS: ':'FAIL: '),$label,PHP_EOL;};

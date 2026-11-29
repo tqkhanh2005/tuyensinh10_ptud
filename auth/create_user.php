@@ -1,4 +1,11 @@
 <?php
+/**
+ * FR/UC: UC12, UC29–30 — Tài khoản và phiên đăng nhập.
+ * Vai trò: Người dùng.
+ * Mô tả: Phục vụ thao tác tài khoản và phiên đăng nhập.
+ * Luồng: Nhập thông tin -> kiểm tra tài khoản -> thông báo kết quả.
+ * Dữ liệu: users, roles, user_roles.
+ */
 
 declare(strict_types=1);
 
@@ -7,7 +14,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/core/db.php';
 
 if ($argc < 4) {
     fwrite(STDERR, "Usage: php auth/create_user.php <username> <password> <role>\n");

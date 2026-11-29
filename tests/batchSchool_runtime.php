@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: '')) { http_response_code(404); exit(2); }
-require_once __DIR__.'/../includes/hcm_school_workflow_setup.php';
-require_once __DIR__.'/../includes/candidate_service.php';
-require_once __DIR__.'/../includes/test_data_cleanup_service.php';
+define('ADMISSION_BYPASS_TIME_LIMITS', false);
+require_once __DIR__.'/../includes/schools/hcm_school_workflow_setup.php';
+require_once __DIR__.'/../includes/candidates/candidate_service.php';
+require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
 $pdo=db(); $checks=0;
 $assert=static function(bool $ok,string $label) use(&$checks): void {
     if (!$ok) throw new RuntimeException($label);
@@ -17,7 +18,7 @@ $root=dirname(__DIR__); $temporary=sys_get_temp_dir().'/ts10_school_'.bin2hex(ra
 mkdir($temporary,0700,true); $server=null;
 try {
     $candidateBefore=$pdo->query('SELECT * FROM candidates ORDER BY id')->fetchAll();
-    $assert(count($candidateBefore)===720,'Use all 720 imported student profiles');
+    $assert(count($candidateBefore)>=720,'Imported student profiles are available alongside later records');
     $schools=hcm_high_schools_setup($pdo); $teacherCredentials=[];
     $teachers=hcm_teacher_setup($pdo,static function(array $account) use(&$teacherCredentials): void { $teacherCredentials[$account['username']]=$account; });
     $assert(count($teachers)===2 && count($schools)===3,'Prepare two teachers and three verified HCM high schools');
@@ -26,18 +27,20 @@ try {
     foreach (['THCS_NGUYEN_DU','THCS_LE_QUY_DON'] as $code) {
         $find=$pdo->prepare('SELECT c.* FROM candidates c JOIN schools s ON s.id=c.middle_school_id WHERE s.school_code=? ORDER BY c.id'); $find->execute([$code]); $students[$code]=$find->fetchAll();
         $find=$pdo->prepare('SELECT u.* FROM users u JOIN staff st ON st.user_id=u.id JOIN schools s ON s.id=st.school_id WHERE s.school_code=?'); $find->execute([$code]); $teacherUsers[$code]=$find->fetch();
-        $assert(count($students[$code])===360,'School '.$code.' has 360 students');
+        $assert(count($students[$code])>=360,'School '.$code.' retains its imported cohort');
     }
     $pdo->exec('INSERT INTO admission_periods(name,academic_year,status,registration_start,registration_end) VALUES("Mô phỏng nguyện vọng TP.HCM — CSDL riêng","SIMULATION","published",DATE_SUB(NOW(),INTERVAL 1 DAY),DATE_ADD(NOW(),INTERVAL 1 DAY))');
     $period=(int)$pdo->lastInsertId(); $schoolIds=array_column($schools,'id');
     $a=$students['THCS_NGUYEN_DU'][0]; $b=$students['THCS_LE_QUY_DON'][0];
     // Exercise the real save service for every imported profile, in varied priority orders.
-    foreach ($candidateBefore as $index=>$candidate) {
+    $cohort=array_merge(...array_values($students));
+    foreach ($cohort as $index=>$candidate) {
         $ordered=$index%2 ? array_reverse($schoolIds) : $schoolIds;
         aspiration_save((int)$candidate['id'],$period,$ordered,(int)$candidate['user_id']);
         if (array_map('intval',array_column(aspiration_get((int)$candidate['id'],$period),'school_id'))!==$ordered) throw new RuntimeException('Saved order differs from submitted order');
     }
-    $assert((int)$pdo->query('SELECT COUNT(*) FROM aspirations')->fetchColumn()===2160,'All 720 students retain the submitted order across 2160 aspirations');
+    $count=$pdo->prepare('SELECT COUNT(*) FROM aspirations WHERE admission_period_id=?'); $count->execute([$period]);
+    $assert((int)$count->fetchColumn()===count($cohort)*3,'Every cohort student retains three ordered aspirations in this period');
     $pdo->exec('INSERT INTO admission_periods(name,academic_year,status) VALUES("Lịch sử mô phỏng riêng","SIMULATION-HISTORY","closed")');
     $history=(int)$pdo->lastInsertId();
     $pdo->prepare('INSERT INTO aspirations(candidate_id,admission_period_id,school_id,priority_order) VALUES(?,?,?,1)')->execute([$a['id'],$history,$schoolIds[0]]);
@@ -93,13 +96,13 @@ try {
     $admin=(int)$pdo->query('SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.code="so_gdtd" ORDER BY u.id LIMIT 1')->fetchColumn(); $sd=$session($admin);
     foreach ([['THCS_NGUYEN_DU',$sa],['THCS_LE_QUY_DON',$sb]] as [$code,$teacherSession]) {
         $seen=[];
-        for ($page=1;$page<=8;$page++) {
+        for ($page=1;$page<=ceil(count($students[$code])/50);$page++) {
             $response=$http('/teacher/students.php?page='.$page,$teacherSession);
             if ($response['status']!==200 || preg_match('/Warning:|Fatal error/',$response['body'])) throw new RuntimeException('Student listing failed');
             preg_match_all('/data-candidate-id="([0-9]+)"/',$response['body'],$match); $seen=array_merge($seen,array_map('intval',$match[1]));
         }
         $expected=array_map('intval',array_column($students[$code],'id')); sort($seen); sort($expected);
-        $assert($seen===$expected,'Eight HTTP pages expose exactly the 360 own-school students: '.$code);
+        $assert($seen===$expected,'HTTP pagination exposes exactly the own-school students: '.$code);
     }
     $response=$http('/teacher/students.php?q='.urlencode($a['national_id']),$sa);
     $assert($response['status']===200 && str_contains($response['body'],'data-candidate-id="'.$a['id'].'"'),'Teacher search finds own student');

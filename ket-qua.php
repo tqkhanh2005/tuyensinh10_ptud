@@ -1,9 +1,19 @@
 <?php
+require_once __DIR__.'/includes/core/auth.php';
+require_route_role(__FILE__);
+
+/**
+ * FR/UC: FR cổng công khai — Thông tin tuyển sinh TP.HCM.
+ * Vai trò: Khách và người dùng theo quyền.
+ * Mô tả: Phục vụ thao tác thông tin tuyển sinh tp.hcm.
+ * Luồng: Mở cổng -> chọn thông tin -> xem dữ liệu hoặc trạng thái trống.
+ * Dữ liệu: Dữ liệu TP.HCM và bản ghi đã công bố; không tự tạo dữ liệu khi trống.
+ */
 /**
  * Trang Tra cứu kết quả Tuyển sinh 10
  */
-require_once __DIR__ . '/includes/config.php';
-require_once __DIR__ . '/includes/publication_service.php';
+require_once __DIR__ . '/includes/core/config.php';
+require_once __DIR__ . '/includes/publication/publication_service.php';
 
 $pageTitle = 'Tra cứu kết quả - TUYỂN SINH LỚP 10';
 $activePage = 'ket-qua';
@@ -13,6 +23,7 @@ $searchResult = null;
 $searchError = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf();
     $cccd = trim($_POST['cccd'] ?? '');
     $captchaText = strtoupper(trim($_POST['captchaText'] ?? ''));
     $captchaToken = trim($_POST['captchaToken'] ?? '');
@@ -38,12 +49,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'SELECT id, candidate_code, national_id, full_name, date_of_birth, gender,
                         exam_number, exam_site_name, exam_room_name, exam_schedule
                  FROM candidates
-                 WHERE national_id = :identifier
-                    OR candidate_code = :identifier
-                    OR exam_number = :identifier
+                 WHERE user_id = :owner AND (national_id = :identifier
+                    OR candidate_code = :code
+                    OR exam_number = :number)
                  LIMIT 1'
             );
-            $candidateStmt->execute(['identifier' => $cccd]);
+            $candidateStmt->execute(['owner'=>(int)auth_user()['user_id'],'identifier'=>$cccd,'code'=>$cccd,'number'=>$cccd]);
             $candidate = $candidateStmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$candidate) {
@@ -78,8 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require __DIR__ . '/includes/header.php';
-require __DIR__ . '/includes/navbar.php';
+require __DIR__ . '/includes/layout/header.php';
+require __DIR__ . '/includes/layout/navbar.php';
 ?>
 
 <main class="container py-5" style="margin-top: 5rem;">
@@ -109,7 +120,7 @@ require __DIR__ . '/includes/navbar.php';
 
       <!-- Card Form tra cứu -->
       <div class="card border-0 shadow-sm rounded-4 bg-white p-4 p-md-5 mb-4">
-        <form method="post" action="<?= url('/ket-qua.php') ?>">
+        <form method="post" action="<?= url('/ket-qua.php') ?><?=csrf_field()?>">
           <!-- Nhập SBD hoặc CCCD -->
           <div class="mb-4">
             <label for="input-cccd" class="form-label fw-bold text-dark mb-2">
@@ -305,8 +316,8 @@ require __DIR__ . '/includes/navbar.php';
   </div>
 </main>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
+<?php require __DIR__ . '/includes/layout/footer.php'; ?>
+<?php require __DIR__ . '/includes/layout/scripts.php'; ?>
 
 <script>
   var captchaTimerRemaining = 120;

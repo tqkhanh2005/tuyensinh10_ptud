@@ -15,7 +15,7 @@ RewriteRule ^ - [L]
 # Dinh tuyen cac trang chuc nang (khong dung RewriteBase / de tranh loi thu muc con)
 RewriteRule ^ket-qua/?$ ket-qua.php [L,QSA]
 RewriteRule ^auth/login/?$ auth/login.php [L,QSA]
-RewriteRule ^login/?$ auth/login.php [L,QSA]
+RewriteRule ^login(?:\.php)?/?$ auth/login.php [L,QSA]
 RewriteRule ^captcha/image/?$ api/captcha.php [L,QSA]
 
 # Fallback ve index.php

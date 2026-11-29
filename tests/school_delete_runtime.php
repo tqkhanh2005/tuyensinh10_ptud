@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/school_admission_service.php';
+require_once __DIR__ . '/../includes/schools/school_admission_service.php';
 
 function delete_check(bool $condition, string $message): void
 {

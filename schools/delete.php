@@ -1,10 +1,20 @@
 <?php
+/**
+ * FR/UC: UC19 — Xóa trường.
+ * Vai trò: school.manage.
+ * Mô tả: Phục vụ thao tác xóa trường.
+ * Luồng: Chọn trường -> kiểm tra thông tin -> lưu kết quả.
+ * Dữ liệu: schools và các bảng tham chiếu.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/school_admission_service.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
+require_once __DIR__ . '/../includes/schools/school_admission_service.php';
 
 require_permission('school.manage');
 
@@ -56,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Xóa trường học';
 $activePage = 'schools';

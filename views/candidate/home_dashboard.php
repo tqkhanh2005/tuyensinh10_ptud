@@ -1,5 +1,12 @@
 <?php
 /**
+ * FR/UC: FR cổng theo vai trò — Giới hạn dữ liệu theo tài khoản và trường.
+ * Vai trò: Thí sinh chính chủ; giáo viên; quản trị.
+ * Mô tả: Hiển thị phần nội dung về giới hạn dữ liệu theo tài khoản và trường.
+ * Luồng: Xác định tài khoản -> giới hạn phạm vi -> lấy dữ liệu hiển thị.
+ * Dữ liệu: users, staff, schools, candidates và dữ liệu theo kỳ.
+ */
+/**
  * Phân đoạn Dashboard Thí sinh trên Trang chủ khi Thí sinh đã đăng nhập
  */
 declare(strict_types=1);
@@ -8,14 +15,14 @@ if (!auth_check() || !auth_has_role('candidate')) {
     return;
 }
 
-require_once __DIR__ . '/../../includes/portal_helper.php';
-require_once __DIR__ . '/../../includes/candidate_service.php';
+require_once __DIR__ . '/../../includes/portal/portal_helper.php';
+require_once __DIR__ . '/../../includes/candidates/candidate_service.php';
 
 $candInfo = auth_get_candidate_info();
 if (!$candInfo) {
     return;
 }
-require_once __DIR__.'/../../includes/exam_service.php';
+require_once __DIR__.'/../../includes/exam/exam_service.php';
 $homeExamCard=exam_card_for_user(db(),(int)auth_user()['user_id']);
 $candInfo['exam_number']=$homeExamCard['exam_number'] ?? null;
 $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration(db(),(int)$homeExamCard['admission_period_id']):null;

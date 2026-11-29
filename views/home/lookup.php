@@ -1,5 +1,12 @@
 <?php
 /**
+ * FR/UC: FR cổng công khai — Thông tin tuyển sinh TP.HCM.
+ * Vai trò: Khách và người dùng theo quyền.
+ * Mô tả: Hiển thị phần nội dung về thông tin tuyển sinh tp.hcm.
+ * Luồng: Mở cổng -> chọn thông tin -> xem dữ liệu hoặc trạng thái trống.
+ * Dữ liệu: Dữ liệu TP.HCM và bản ghi đã công bố; không tự tạo dữ liệu khi trống.
+ */
+/**
  * Home View: Tra Cứu Kết Quả Section
  */
 ?>

@@ -1,9 +1,19 @@
 <?php
+/**
+ * FR/UC: UC30 — Đổi mật khẩu.
+ * Vai trò: Người dùng đã đăng nhập.
+ * Mô tả: Phục vụ thao tác đổi mật khẩu.
+ * Luồng: Nhập thông tin -> kiểm tra tài khoản -> thông báo kết quả.
+ * Dữ liệu: users; xử lý đổi mật khẩu còn trong trang.
+ */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/auth.php';
+
+require_once __DIR__ . '/../includes/core/config.php';
+require_once __DIR__ . '/../includes/core/auth.php';
 
 require_auth();
 
@@ -49,6 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (!$row || !(bool)$row['active']) {
                 $errors[] = 'Tài khoản không còn hoạt động.';
+            } elseif (password_verify($newPassword, (string)$row['password_hash'])) {
+                $errors[] = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
             } elseif (!password_verify($currentPassword, (string)$row['password_hash'])) {
                 $errors[] = 'Mật khẩu hiện tại không chính xác.';
             }
@@ -63,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 try {
                     $pdo->beginTransaction();
-                    $stmt = $pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id AND active = 1');
+                    $stmt = $pdo->prepare('UPDATE users SET password_hash = :hash, must_change_password = 0 WHERE id = :id AND active = 1');
                     $stmt->execute(['hash' => $newHash, 'id' => (int)$user['user_id']]);
                     if ($stmt->rowCount() !== 1) {
                         throw new RuntimeException('Không thể cập nhật mật khẩu.');
@@ -82,8 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/navbar.php';
+require __DIR__ . '/../includes/layout/header.php';
+require __DIR__ . '/../includes/layout/navbar.php';
 ?>
 
 <main class="container py-5" style="margin-top: 5rem;">
@@ -128,6 +140,6 @@ require __DIR__ . '/../includes/navbar.php';
     </div>
 </main>
 
-<?php require __DIR__ . '/../includes/footer.php'; require __DIR__ . '/../includes/scripts.php'; ?>
+<?php require __DIR__ . '/../includes/layout/footer.php'; require __DIR__ . '/../includes/layout/scripts.php'; ?>
 </body>
 </html>

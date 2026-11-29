@@ -1,6 +1,16 @@
 <?php
+/**
+ * FR/UC: UC20–21, UC25; FR kế hoạch kỳ — Kế hoạch và xét tuyển.
+ * Vai trò: Người có quyền theo thao tác; thí sinh xem kết quả của mình.
+ * Mô tả: Phục vụ thao tác kế hoạch và xét tuyển.
+ * Luồng: Chọn kỳ -> kiểm tra điều kiện -> thực hiện bước và xem kết quả.
+ * Dữ liệu: admission_periods, admission_period_configs, admission_runs, admission_results.
+ */
 declare(strict_types=1);
-require_once __DIR__.'/../includes/admission_service.php';
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__.'/../includes/admission/admission_service.php';
 require_permission('admission.manage');$pdo=db();$run=(int)($_GET['run_id'] ?? 0);
 $q=$pdo->prepare('SELECT admission_period_id,status FROM admission_runs WHERE id=?');$q->execute([$run]);$r=$q->fetch();
 if(!$r){http_response_code(404);exit('Không tìm thấy lượt xét tuyển.');}
