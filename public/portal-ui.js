@@ -18,6 +18,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const table = region.querySelector('table');
     if (!table) return;
     const columns = Math.max(0, ...Array.from(table.rows, row => Array.from(row.cells).reduce((sum, cell) => sum + cell.colSpan, 0)));
+    // Apply the same alignment to a simple column's heading and values.
+    // Skip grouped headers/rows so colspan and rowspan keep their original layout.
+    const headingRows = table.tHead?.rows;
+    if (headingRows?.length === 1 && Array.from(headingRows[0].cells).every(cell => cell.colSpan === 1 && cell.rowSpan === 1)) {
+      Array.from(headingRows[0].cells).forEach((header, index) => {
+        const label = header.textContent.trim().toLocaleLowerCase('vi');
+        const explicit = ['text-start', 'text-center', 'text-end'].find(name => header.classList.contains(name));
+        let alignment = explicit ? {'text-start':'text', 'text-center':'center', 'text-end':'number'}[explicit] : 'text';
+        if (!explicit && /^(stt|nv|nguyện vọng|giới tính|trạng thái)$/.test(label)) alignment = 'center';
+        if (!explicit && /^(điểm( thi| cộng| xét tuyển| toán| văn| ngoại ngữ)?|chỉ tiêu|sức chứa|trúng tuyển|còn chỗ|bài thi|có mặt|vắng|đã cấp phách|có điểm|đã ghép phách)$/.test(label)) alignment = 'number';
+        const className = `portal-cell-${alignment}`;
+        header.classList.add(className);
+        Array.from(table.tBodies).forEach(body => Array.from(body.rows).forEach(row => {
+          if (row.cells.length === columns && Array.from(row.cells).every(cell => cell.colSpan === 1 && cell.rowSpan === 1)) row.cells[index].classList.add(className);
+        }));
+      });
+    }
     if (columns && !table.querySelector('td')) {
       const body = table.tBodies[0] || table.createTBody();
       const cell = body.insertRow().insertCell();

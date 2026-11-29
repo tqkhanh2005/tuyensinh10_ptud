@@ -181,8 +181,8 @@ function teacher_layout_start(string $pageTitle = 'Cổng thông tin Giáo viên
       }
     }
   </style>
-<link href="<?= asset('portal-responsive.css') ?>" rel="stylesheet" />
-  <script src="<?= asset('portal-ui.js') ?>" defer></script>
+<link href="<?= asset('portal-responsive.css') ?>?v=<?= filemtime(__DIR__.'/../../public/portal-responsive.css') ?>" rel="stylesheet" />
+  <script src="<?= asset('portal-ui.js') ?>?v=<?= filemtime(__DIR__.'/../../public/portal-ui.js') ?>" defer></script>
 </head>
 <body>
 <div class="teacher-layout-wrapper">
