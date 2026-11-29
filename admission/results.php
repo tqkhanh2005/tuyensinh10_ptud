@@ -59,13 +59,13 @@ require __DIR__ . '/../includes/layout/navbar.php';
 <main class="container py-5" style="margin-top: 5rem;">
 <?php if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='simulation'):?><div class="alert alert-warning">MÔ PHỎNG — Kết quả phục vụ dự án, không phải kết quả chính thức.</div><?php endif;?>
   <!-- Tiêu đề trang & Tóm tắt hồ sơ thí sinh -->
-  <div class="row align-items-center mb-4 g-3">
+  <div class="row align-items-center mb-4 g-3 candidate-page-heading">
     <div class="col-lg-7">
       <h1 class="h3 fw-bold text-dark mb-1">Kết quả xét tuyển Tuyển sinh Lớp 10</h1>
       <p class="text-muted mb-0">Tra cứu kết quả xét tuyển các nguyện vọng đã đăng ký theo từng kỳ tuyển sinh.</p>
     </div>
     <div class="col-lg-5">
-      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white candidate-summary">
         <div class="d-flex align-items-center gap-3">
           <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle" style="width: 48px; height: 48px; min-width: 48px;">
             <i class="fas fa-user-graduate fs-5"></i>

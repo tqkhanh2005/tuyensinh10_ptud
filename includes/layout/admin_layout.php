@@ -221,8 +221,8 @@ function admin_layout_start(string $pageTitle = 'Quản trị hệ thống', str
       }
     }
   </style>
-<link href="<?= asset('portal-responsive.css') ?>" rel="stylesheet" />
-  <script src="<?= asset('portal-ui.js') ?>" defer></script>
+<link href="<?= asset('portal-responsive.css') ?>?v=<?= filemtime(__DIR__.'/../../public/portal-responsive.css') ?>" rel="stylesheet" />
+  <script src="<?= asset('portal-ui.js') ?>?v=<?= filemtime(__DIR__.'/../../public/portal-ui.js') ?>" defer></script>
 </head>
 <body>
 <div class="admin-layout-wrapper">

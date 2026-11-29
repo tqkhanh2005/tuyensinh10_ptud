@@ -128,6 +128,144 @@ body :is(a,button,input,select,textarea):focus-visible {
   .auth-login-page [id^="captcha-image-"] { flex: 1 1 auto; }
   .auth-login-page [id^="captcha-section-"] > .tw-flex > div:last-child { margin-left: auto; }
 }
+/* Consistent geometry across all three shared page shells. */
+:root {
+  --portal-control-height: 2.75rem;
+  --portal-space: 1rem;
+}
+html { scrollbar-gutter: stable; }
+.portal-content-body { padding: 1.5rem; }
+.workflow-content { width: 100%; padding: 1.25rem; }
+.workflow-content > :last-child { margin-bottom: 0; }
+.workflow-content > :is(.card,.alert,.table-responsive,form) { max-width: 100%; }
+.workflow-content > :is(.card,.alert,.table-responsive) { margin-bottom: var(--portal-space); }
+.portal-content-body :is(h1,h2,h3), .workflow-content :is(h1,h2,h3) { line-height: 1.4; }
+.portal-topbar { align-items: center; }
+.portal-topbar h1 { margin-bottom: 0; }
+
+/* Bootstrap rows already have gutters: adding flex gap makes columns wrap. */
+.workflow-content form.row { gap: 0; row-gap: 0; }
+.workflow-content form > fieldset { min-width: 0; width: 100%; }
+.workflow-content form > fieldset.row { width: calc(100% + var(--bs-gutter-x)); }
+.workflow-content form.card { flex-direction: column; align-items: stretch; }
+.workflow-content form:not(.row):not(.card) > label:has(select,input:not([type=checkbox]):not([type=radio]),textarea) {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.workflow-content form > select { flex: 1 1 16rem; width: 16rem; }
+.workflow-content form > label > :is(select,input,textarea) { width: 100%; }
+:is(main,.portal-content-body) form :is(.form-control,.form-select,textarea,.form-check) { margin-bottom: 0; }
+:is(main,.portal-content-body) form .btn { margin-top: 0; }
+:is(main,.portal-content-body) form label { margin-bottom: 0; }
+:is(main,.portal-content-body) form label:has(+ .form-control,+ .form-select,+ .input-group) { margin-bottom: .375rem; }
+/* Standalone filters also occur outside workflow-content (for example councils). */
+:is(main,.portal-content-body) form:not(.row):not(.card):has(> label select):has(> button) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .75rem;
+}
+:is(main,.portal-content-body) form:not(.row):not(.card):has(> button) > label:has(select) {
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin-bottom: 0 !important;
+}
+:is(main,.portal-content-body) form:not(.row):not(.card):has(> label select) > button {
+  margin: 0 !important;
+}
+.workflow-content .row label:has(> .form-control,> .form-select) {
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+  width: 100%;
+  margin-bottom: 0 !important;
+}
+:is(main,.portal-content-body) form :is(.form-control,.form-select) + :is(label,.form-label) { margin-top: .75rem; }
+:is(main,.portal-content-body) form.row > :is([class*="col-"],.col):has(> .btn),
+.workflow-content fieldset.row > :is([class*="col-"],.col):has(> .btn) { align-self: flex-end; }
+:is(main,.portal-content-body) form.row > .d-flex:has(> .btn) { flex-wrap: nowrap; }
+:is(main,.portal-content-body) form.row > .d-flex > .btn.w-100 { width: auto !important; flex: 1 1 auto; }
+:is(main,.portal-content-body) form.row > :is([class*="col-"],.col) > .btn,
+.workflow-content fieldset.row > :is([class*="col-"],.col) > .btn { margin-bottom: 0 !important; }
+:is(main,.portal-content-body) :is(input.form-control,select.form-select:not([multiple]):not([size])),
+.workflow-content :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),select:not([multiple]):not([size])) {
+  height: var(--portal-control-height);
+  padding-top: .5625rem;
+  padding-bottom: .5625rem;
+  line-height: 1.5;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+:is(main,.portal-content-body) .btn, .workflow-content button:not(.btn) {
+  min-height: var(--portal-control-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: .5625rem;
+  padding-bottom: .5625rem;
+  line-height: 1.5;
+  box-sizing: border-box;
+  vertical-align: middle;
+  transform: none;
+  transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s;
+}
+.workflow-content button:not(.btn) { border: 1px solid transparent; }
+:is(main,.portal-content-body) .btn:is(:hover,:focus,:active) { transform: none; }
+:is(.d-flex,.d-inline-flex,.workflow-content form)[class*="gap-"] > .btn + .btn,
+.workflow-content form > .btn + .btn { margin-left: 0; }
+.workflow-content td form { margin: 0; align-items: center; }
+.workflow-content td form > select { flex-basis: 10rem; width: 10rem; }
+.workflow-content textarea { resize: vertical; }
+
+/* Navigation keeps the same border, weight and dimensions in every state. */
+.public-nav-links { flex-wrap: nowrap; gap: clamp(.75rem, 1.4vw, 1.5rem); }
+.public-nav-links > *, .public-nav-links button { white-space: nowrap; flex-shrink: 0; }
+.public-nav-links :is(a,button) { font-weight: 600 !important; }
+.sidebar-nav-link, .sidebar-nav-link.active { font-weight: 600 !important; }
+:is(.nav-tabs,.nav-pills,#schoolTabs) { flex-wrap: nowrap; overflow-x: auto; gap: .5rem; }
+:is(.nav-tabs,.nav-pills) .nav-item { flex-shrink: 0; }
+:is(.nav-tabs,.nav-pills) .nav-link { white-space: nowrap; font-weight: 600; }
+#schoolTabs .tab-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-weight: 700 !important;
+  border: 0 !important;
+  box-shadow: inset 0 -3px transparent;
+  transition: color .15s, box-shadow .15s;
+}
+#schoolTabs .tab-btn.active { box-shadow: inset 0 -3px #1769aa !important; }
+.candidate-page-heading { align-items: center; }
+.candidate-summary { height: 100%; display: flex; justify-content: center; }
+#candidate-portal-dashboard .tw-grid > a { height: 100%; }
+
+/* Header and body cells share alignment; wide tables scroll within the card. */
+.table { font-variant-numeric: tabular-nums; }
+.table > :not(caption) > * > * { padding: .75rem; vertical-align: middle; }
+.table thead th { color: #475569; background-color: #f8fafc; font-weight: 600; }
+.table :is(th,td).portal-cell-number { text-align: right; }
+.table :is(th,td).portal-cell-center { text-align: center; }
+.table :is(th,td).portal-cell-text { text-align: left; }
+.portal-data-table { table-layout: auto; }
+.table-responsive :is(th,td) { overflow-wrap: break-word; }
+.table-responsive .btn { white-space: nowrap; }
+
+@media (max-width: 767.98px) {
+  .portal-content-body { padding: 1rem; }
+  .workflow-content { padding: 1rem; }
+  .workflow-content form:not(.row):not(.card) > label:has(select,input,textarea),
+  .workflow-content form > select { flex-basis: 100%; width: 100%; }
+  .workflow-content form > .btn, .workflow-content form > button:not(.btn) { flex: 1 1 auto; }
+  .workflow-content td form > select { flex-basis: 10rem; width: 10rem; }
+  :is(main,.portal-content-body) :is(select,input,textarea) { font-size: 1rem; }
+  .candidate-page-heading > div { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+  .btn, .nav-link, .sidebar-nav-link, .tab-btn { transition: none !important; }
+}
 @media print {
   .portal-topbar, .admin-sidebar, .teacher-sidebar, .sidebar-backdrop { display: none !important; }
   .admin-main-wrapper, .teacher-main-wrapper { margin: 0; width: 100%; }
