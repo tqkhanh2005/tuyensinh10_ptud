@@ -19,6 +19,20 @@ $periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY id DESC')->
 $periodId=(int)($_GET['period_id']??($periods[0]['id']??0));
 $type=$_GET['type']??null;
 $error='';
+$notice='';
+// Xóa hội đồng tạo sai (chỉ khi chưa phát sinh dữ liệu).
+if($_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')==='delete'){
+    require_csrf();
+    try{
+        council_delete($pdo,(int)($_POST['council_id']??0));
+        $notice='Đã xóa hội đồng và các tài khoản do hội đồng tạo.';
+    }catch(InvalidArgumentException $e){
+        $error=$e->getMessage();
+    }catch(Throwable $e){
+        error_log('Council delete error: '.$e->getMessage());
+        $error='Không thể xóa hội đồng. Vui lòng thử lại sau.';
+    }
+}
 try{
     $councils=council_list($pdo,$periodId,$type);
 }catch(Throwable $e){
@@ -46,6 +60,9 @@ admin_layout_start('Quản lý hội đồng thi', 'councils', ['Quản lý kỳ
 <?php if ($error): ?>
   <div class="alert alert-danger mb-4"><?= e($error) ?></div>
 <?php endif; ?>
+<?php if ($notice): ?>
+  <div class="alert alert-success mb-4"><?= e($notice) ?></div>
+<?php endif; ?>
 <div class="table-responsive bg-white rounded-4 shadow-sm">
   <table class="table table-hover align-middle mb-0">
     <thead class="table-light">
@@ -56,6 +73,7 @@ admin_layout_start('Quản lý hội đồng thi', 'councils', ['Quản lý kỳ
         <th>Môn phụ trách</th>
         <th>Thời gian</th>
         <th>Trạng thái</th>
+        <th class="text-end">Thao tác</th>
       </tr>
     </thead>
     <tbody>
@@ -67,11 +85,20 @@ admin_layout_start('Quản lý hội đồng thi', 'councils', ['Quản lý kỳ
           <td class="text-muted"><?= e($c['subjects'] ?? 'Chưa cập nhật') ?></td>
           <td class="text-muted small"><?= e(trim(($c['start_at'] ?? '') . ' - ' . ($c['end_at'] ?? ''), ' -') ?: 'Chưa cập nhật') ?></td>
           <td><span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill"><?= e($c['status']) ?></span></td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary" href="<?= e(url('/councils/view.php?id=' . (int)$c['id'])) ?>">Xem</a>
+            <form method="post" action="<?= e(url('/councils/index.php?period_id=' . $periodId)) ?>" class="d-inline" onsubmit="return confirm('Xóa hội đồng này? Các tài khoản đăng nhập do hội đồng tạo cũng sẽ bị xóa. Không thể hoàn tác.');">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="council_id" value="<?= (int)$c['id'] ?>">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+            </form>
+          </td>
         </tr>
       <?php endforeach; ?>
       <?php if (!$councils): ?>
         <tr>
-          <td colspan="6" class="text-center py-5 text-muted">Chưa có hội đồng trong kỳ này.</td>
+          <td colspan="7" class="text-center py-5 text-muted">Chưa có hội đồng trong kỳ này.</td>
         </tr>
       <?php endif; ?>
     </tbody>

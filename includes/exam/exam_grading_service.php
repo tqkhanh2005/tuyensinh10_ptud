@@ -50,6 +50,7 @@ function grading_assign_initial(PDO $pdo,int $period,int $subject,int $room,int 
 function grading_readiness(PDO $pdo,int $period): array {
     $q=$pdo->prepare('SELECT s.id,s.name,s.exam_date,s.end_time,COUNT(p.id) papers,SUM(p.attendance_status="absent") absent,SUM(p.attendance_status IN ("present","present_penalty")) present,SUM(p.anonymous_code IS NOT NULL) coded,SUM(sc.id IS NOT NULL) scored,SUM(p.paper_status="matched") matched,SUM(ga.id IS NOT NULL) graders FROM exam_subjects s LEFT JOIN exam_papers p ON p.exam_subject_id=s.id AND p.admission_period_id=s.admission_period_id LEFT JOIN scores sc ON sc.exam_paper_id=p.id LEFT JOIN exam_paper_grader_assignments ga ON ga.exam_paper_id=p.id WHERE s.admission_period_id=? GROUP BY s.id,s.name,s.exam_date,s.end_time ORDER BY s.exam_date,s.start_time');$q->execute([$period]);$subjects=$q->fetchAll();$errors=[];
     $q=$pdo->prepare('SELECT COUNT(*) FROM room_assignments WHERE admission_period_id=?');$q->execute([$period]);$students=(int)$q->fetchColumn();
+    // Tạm tắt điều kiện học sinh xếp phòng và đủ ba môn thi theo yêu cầu.
     if(!$students || count($subjects)!==3)$errors[]='Cần đủ học sinh xếp phòng và ba môn thi.';
     foreach($subjects as $s){
         if(!$s['exam_date'] || !$s['end_time'] || (!ADMISSION_BYPASS_TIME_LIMITS && $s['exam_date'].' '.$s['end_time']>date('Y-m-d H:i:s')))$errors[]='Chưa kết thúc tất cả môn thi.';

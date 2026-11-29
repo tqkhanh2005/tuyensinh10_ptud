@@ -11,10 +11,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/../core/auth.php';
 require_once __DIR__ . '/../portal/portal_helper.php';
 
+/** Sở GD&ĐT và 4 vai trò hội đồng dùng khung có sidebar chức năng (admin_layout). */
+function workflow_uses_admin_shell(): bool
+{
+    return auth_is_admin() || in_array(auth_actor(), ['council_chair','paper_officer','score_officer','appeal_officer'], true);
+}
+
 /** Shared presentation for workflow pages. Each route retains its own permission checks. */
 function workflow_layout_start(string $title, string $activePage = ''): void
 {
-    if (auth_is_admin()) {
+    if (workflow_uses_admin_shell()) {
         require_once __DIR__ . '/admin_layout.php';
         admin_layout_start($title, $activePage);
     } elseif (auth_is_teacher()) {
@@ -36,7 +42,7 @@ function workflow_layout_start(string $title, string $activePage = ''): void
 function workflow_layout_end(): void
 {
     echo '</div>';
-    if (auth_is_admin()) {
+    if (workflow_uses_admin_shell()) {
         admin_layout_end();
     } elseif (auth_is_teacher()) {
         teacher_layout_end();

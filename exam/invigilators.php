@@ -17,9 +17,12 @@ require_permission('invigilation.assign');
 $pdo=db();
 $roomId=(int)($_GET['room_id']??$_POST['room_id']??0);
 $subjectId=(int)($_GET['subject_id']??$_POST['subject_id']??0);
-$q=$pdo->prepare('SELECT r.name AS room_name,s.name AS site_name,s.admission_period_id FROM exam_rooms r JOIN exam_sites s ON s.id=r.exam_site_id WHERE r.id=?');
+$q=$pdo->prepare('SELECT r.name AS room_name,r.exam_site_id,s.name AS site_name,s.admission_period_id FROM exam_rooms r JOIN exam_sites s ON s.id=r.exam_site_id WHERE r.id=?');
 $q->execute([$roomId]);$roomContext=$q->fetch();
 $periodId=$roomContext?(int)$roomContext['admission_period_id']:0;
+// Chủ tịch chỉ phân công ở phòng thuộc điểm thi của hội đồng mình.
+$councilScope=auth_council_scope();
+if($councilScope && $roomContext && (int)$roomContext['exam_site_id']!==(int)$councilScope['exam_site_id'])rbac_forbidden();
 $subjects=[];
 if($roomContext){
     $q=$pdo->prepare('SELECT id,name FROM exam_subjects WHERE admission_period_id=? ORDER BY exam_date,start_time,id');
@@ -34,7 +37,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         $message='Phân công cán bộ coi thi thành công.';
     }catch(Throwable $e){$error=$e->getMessage();}
 }
-$staff=$pdo->query('SELECT id,full_name,active FROM staff ORDER BY active DESC,full_name')->fetchAll();
+// Chỉ cán bộ thuộc hội đồng coi thi (vai trò Cán bộ coi thi) mới được chọn.
+$staff=array_map(static fn(array $r):array=>$r+['active'=>1],$roomContext?invigilator_candidates($pdo,$roomId):[]);
 $assignments=[];
 if($roomId>0&&$subjectId>0){
     $q=$pdo->prepare('SELECT a.id,a.staff_id,a.position,a.status,s.full_name FROM exam_invigilator_assignments a JOIN staff s ON s.id=a.staff_id WHERE a.exam_room_id=:r AND a.exam_subject_id=:s ORDER BY a.position');$q->execute(['r'=>$roomId,'s'=>$subjectId]);$assignments=$q->fetchAll();
@@ -53,6 +57,7 @@ if($roomId>0&&$subjectId>0){
 <p class="text-muted">Lưu phân công môn hiện tại trước khi chuyển môn. Có thể phân công cùng giáo viên cho nhiều môn nếu không trùng lịch.</p>
 <?php endif;?>
 <?php if($message):?><p><?=e($message)?></p><?php endif;?><?php if($error):?><p><?=e($error)?></p><?php endif;?>
+<?php if($roomContext && !$staff):?><p class="alert alert-warning">Hội đồng coi thi của điểm thi này chưa có thành viên vai trò Cán bộ coi thi. Nhờ Sở GD&amp;ĐT bổ sung thành viên vào hội đồng.</p><?php endif;?>
 <?php if($roomContext && in_array($subjectId,array_map('intval',array_column($subjects,'id')),true)):?>
 <form method="post"><?=csrf_field()?><input type="hidden" name="room_id" value="<?=$roomId?>"><input type="hidden" name="subject_id" value="<?=$subjectId?>">
 <label>Giám thị 1 <select name="staff1" required><option value="">-- Chọn --</option><?php foreach($staff as $s): if((int)$s['active']!==1)continue;?><option value="<?=$s['id']?>"><?=e($s['full_name'])?></option><?php endforeach;?></select></label>

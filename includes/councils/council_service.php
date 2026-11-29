@@ -15,7 +15,7 @@ const COUNCIL_TYPES = ['invigilation', 'grading', 'appeal', 'question'];
 function council_member_roles(string $type): array
 {
     return [
-        'invigilation'=>['council_chair'=>'Chủ tịch Hội đồng coi thi'],
+        'invigilation'=>['council_chair'=>'Chủ tịch Hội đồng coi thi','invigilator'=>'Cán bộ coi thi'],
         'grading'=>['paper_officer'=>'Cán bộ nhập phách','score_officer'=>'Cán bộ nhập điểm'],
         'appeal'=>['appeal_officer'=>'Hội đồng chấm thi phúc khảo'],
         'question'=>['ra đề'=>'Ra đề','phản biện'=>'Phản biện','thẩm định'=>'Thẩm định'],
@@ -70,7 +70,7 @@ function council_sites(PDO $pdo, int $periodId): array
     return $q->fetchAll();
 }
 
-function council_validate_members(PDO $pdo, array $members, string $type): array
+function council_validate_members(PDO $pdo, array $members, string $type, int $periodId = 0): array
 {
     if (!$members) {
         throw new InvalidArgumentException('[MISSING SPECIFICATION] Số lượng tối thiểu thành viên hội đồng chưa được đặc tả.');
@@ -92,7 +92,17 @@ function council_validate_members(PDO $pdo, array $members, string $type): array
         }
         $normalized[]=['staff_id'=>$staffId,'role_name'=>$role!==''?$role:null,'task_name'=>$task!==''?$task:null];
     }
+    if($type==='invigilation'){
+        $chairs=count(array_filter($normalized,static fn(array $m):bool=>$m['role_name']==='council_chair'));
+        if($chairs!==1)throw new InvalidArgumentException('Hội đồng coi thi phải có đúng một Chủ tịch Hội đồng coi thi.');
+    }
     $placeholders=implode(',',array_fill(0,count($ids),'?'));
+    if($type==='invigilation' && $periodId>0){
+        // Mỗi cán bộ chỉ thuộc một hội đồng coi thi trong cùng kỳ tuyển sinh.
+        $q=$pdo->prepare("SELECT st.full_name,c.name AS council_name FROM council_members cm JOIN councils c ON c.id=cm.council_id AND c.council_type='invigilation' AND c.admission_period_id=? JOIN staff st ON st.id=cm.staff_id WHERE cm.staff_id IN ($placeholders) LIMIT 1");
+        $q->execute(array_merge([$periodId],array_keys($ids)));
+        if($dup=$q->fetch())throw new InvalidArgumentException('Cán bộ '.$dup['full_name'].' đã thuộc hội đồng coi thi "'.$dup['council_name'].'" trong kỳ này. Mỗi cán bộ chỉ được thuộc một hội đồng coi thi.');
+    }
     $q=$pdo->prepare("SELECT id,active FROM staff WHERE id IN ($placeholders)");
     $q->execute(array_keys($ids));
     $found=[];
@@ -107,6 +117,94 @@ function council_validate_members(PDO $pdo, array $members, string $type): array
 }
 
 require_once __DIR__.'/../exam/exam_organization_service.php';
+
+require_once __DIR__.'/../core/excel_service.php';
+
+/** Các cột của file Excel nhập thành viên hội đồng. */
+function council_import_headers(): array
+{
+    return ['Họ và tên','Đơn vị công tác','Email','Vai trò','Nhiệm vụ'];
+}
+
+function council_import_key(string $value): string
+{
+    return preg_replace('/\s+/u',' ',mb_strtolower(trim($value),'UTF-8')) ?? '';
+}
+
+/** Kiểm tra file tải lên rồi đọc thành danh sách thành viên (staff_id, role_name, task_name). */
+function council_import_members(PDO $pdo, array $file, string $type): array
+{
+    if(($file['error'] ?? UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK || !is_uploaded_file((string)($file['tmp_name'] ?? '')))throw new InvalidArgumentException('Không thể tải file. Vui lòng chọn file Excel (.xlsx) hoặc CSV.');
+    if(($file['size'] ?? 0)>2*1024*1024)throw new InvalidArgumentException('File không được vượt quá 2 MB.');
+    $ext=strtolower(pathinfo((string)($file['name'] ?? ''),PATHINFO_EXTENSION));
+    if(!in_array($ext,['xlsx','csv'],true))throw new InvalidArgumentException('Sai định dạng file. Chỉ chấp nhận file Excel .xlsx hoặc .csv.');
+    return council_import_table($pdo,excel_parse_upload((string)$file['tmp_name'],(string)$file['name']),$type);
+}
+
+/**
+ * Đối chiếu từng dòng với bảng staff: ưu tiên email, nếu không có thì họ tên + đơn vị.
+ * Sai dòng nào báo rõ dòng đó và không nhập gì cả.
+ */
+function council_import_table(PDO $pdo, array $table, string $type): array
+{
+    if(!in_array($type,COUNCIL_TYPES,true))throw new InvalidArgumentException('Loại hội đồng không hợp lệ.');
+    $headers=array_map(static fn($v)=>council_import_key((string)$v),array_shift($table) ?? []);
+    $aliases=['name'=>['họ và tên','họ tên','tên cán bộ'],'workplace'=>['đơn vị công tác','đơn vị','nơi công tác'],'email'=>['email'],'role'=>['vai trò'],'task'=>['nhiệm vụ']];
+    $map=[];
+    foreach($aliases as $key=>$names){
+        $found=array_keys(array_filter($headers,static fn($h)=>in_array($h,$names,true)));
+        if(count($found)>1)throw new InvalidArgumentException('File có nhiều hơn một cột "'.$names[0].'".');
+        if($found)$map[$key]=$found[0];
+    }
+    if(!isset($map['name']))throw new InvalidArgumentException('File phải có cột "Họ và tên". Hãy dùng file mẫu.');
+
+    $byEmail=[];$byNameWork=[];$byName=[];
+    foreach($pdo->query('SELECT id,full_name,workplace,email,active FROM staff')->fetchAll() as $s){
+        $row=['id'=>(int)$s['id'],'active'=>(int)$s['active']];
+        if(trim((string)$s['email'])!=='')$byEmail[council_import_key((string)$s['email'])][]=$row;
+        $byNameWork[council_import_key((string)$s['full_name']).'|'.council_import_key((string)$s['workplace'])][]=$row;
+        $byName[council_import_key((string)$s['full_name'])][]=$row;
+    }
+    $roleMap=[];
+    foreach(council_member_roles($type) as $code=>$label){$roleMap[council_import_key($code)]=$code;$roleMap[council_import_key($label)]=$code;}
+
+    $members=[];$errors=[];$seen=[];$line=1;
+    foreach($table as $cells){
+        $line++;
+        if(!array_filter($cells,static fn($v)=>trim((string)$v)!==''))continue;
+        if(count($members)>=300)throw new InvalidArgumentException('Mỗi lần chỉ nhập tối đa 300 thành viên.');
+        $get=static fn(string $k):string=>isset($map[$k])?trim((string)($cells[$map[$k]] ?? '')):'';
+        $name=$get('name');$workplace=$get('workplace');$email=$get('email');$roleText=$get('role');
+        if($name===''){$errors[]='Dòng '.$line.': thiếu họ và tên.';continue;}
+        if($email!==''){
+            $matches=$byEmail[council_import_key($email)] ?? [];
+            $where='email "'.$email.'"';
+        }elseif($workplace!==''){
+            $matches=$byNameWork[council_import_key($name).'|'.council_import_key($workplace)] ?? [];
+            $where='"'.$name.'" tại "'.$workplace.'"';
+        }else{
+            $matches=$byName[council_import_key($name)] ?? [];
+            $where='"'.$name.'"';
+        }
+        if(!$matches){$errors[]='Dòng '.$line.': không tìm thấy cán bộ '.$where.' trong danh sách cán bộ.';continue;}
+        if(count($matches)>1){$errors[]='Dòng '.$line.': có nhiều cán bộ trùng '.$where.'. Hãy ghi thêm Email hoặc Đơn vị công tác.';continue;}
+        if($matches[0]['active']!==1){$errors[]='Dòng '.$line.': cán bộ '.$where.' không còn hoạt động.';continue;}
+        $staffId=$matches[0]['id'];
+        if(isset($seen[$staffId])){$errors[]='Dòng '.$line.': cán bộ '.$where.' bị trùng với dòng '.$seen[$staffId].'.';continue;}
+        if($roleText===''){
+            if($type!=='invigilation'){$errors[]='Dòng '.$line.': thiếu vai trò.';continue;}
+            $role='invigilator';
+        }else{
+            $role=$roleMap[council_import_key($roleText)] ?? null;
+            if($role===null){$errors[]='Dòng '.$line.': vai trò "'.$roleText.'" không thuộc loại hội đồng này.';continue;}
+        }
+        $seen[$staffId]=$line;
+        $members[]=['staff_id'=>$staffId,'role_name'=>$role,'task_name'=>$get('task')];
+    }
+    if($errors)throw new InvalidArgumentException(implode("\n",array_slice($errors,0,10)).(count($errors)>10?"\n... và ".(count($errors)-10).' lỗi khác.':''));
+    if(!$members)throw new InvalidArgumentException('File không có dòng dữ liệu.');
+    return $members;
+}
 
 /** Mật khẩu mặc định của tài khoản hội đồng (không bắt buộc đổi; cán bộ có thể tự đổi trong menu Tài khoản). */
 const COUNCIL_DEFAULT_PASSWORD='1111';
@@ -151,7 +249,7 @@ function council_create(PDO $pdo, array $data): int
     $name=trim((string)($data['name']??''));
     $siteId=(int)($data['exam_site_id']??0);
     $subjectIds=array_values(array_unique(array_map('intval',(array)($data['exam_subject_ids']??[]))));
-    $members=council_validate_members($pdo,(array)($data['members']??[]),$type);
+    $members=council_validate_members($pdo,(array)($data['members']??[]),$type,$periodId);
     if($periodId<1 || !in_array($type,COUNCIL_TYPES,true) || $name==='') throw new InvalidArgumentException('Thông tin hội đồng không hợp lệ.');
     if(!empty($data['start_at']) && !empty($data['end_at']) && strtotime((string)$data['end_at']) < strtotime((string)$data['start_at'])) throw new InvalidArgumentException('Thời gian kết thúc không được trước thời gian bắt đầu.');
 
@@ -193,7 +291,8 @@ function council_create(PDO $pdo, array $data): int
             if($fullName===false)throw new RuntimeException('Cán bộ không còn hoạt động.');
             $ins->execute(['c'=>$councilId,'s'=>$m['staff_id'],'r'=>$m['role_name'],'task'=>$m['task_name']]);
             $memberId=(int)$pdo->lastInsertId();
-            if($type==='question')continue;
+            // Hội đồng ra đề và Cán bộ coi thi chỉ là thành viên, không có tài khoản đăng nhập riêng.
+            if($type==='question' || $m['role_name']==='invigilator')continue;
             $username=council_unique_username($pdo,$type,(string)$fullName);
             $password=COUNCIL_DEFAULT_PASSWORD;
             $q=$pdo->prepare('SELECT id FROM roles WHERE code=? AND active=1');$q->execute([$m['role_name']]);$roleId=$q->fetchColumn();
@@ -217,6 +316,31 @@ function council_find(PDO $pdo,int $id):?array
     $q=$pdo->prepare('SELECT cm.*,s.full_name,s.workplace,s.staff_role FROM council_members cm JOIN staff s ON s.id=cm.staff_id WHERE cm.council_id=:c ORDER BY cm.id');$q->execute(['c'=>$id]);$c['members']=$q->fetchAll();
     $q=$pdo->prepare('SELECT exam_subject_id FROM council_subjects WHERE council_id=:c ORDER BY exam_subject_id');$q->execute(['c'=>$id]);$c['subject_ids']=array_map('intval',$q->fetchAll(PDO::FETCH_COLUMN));
     return $c;
+}
+
+/**
+ * Xóa hội đồng tạo sai: xóa thành viên, môn phụ trách và tài khoản đăng nhập do hội đồng tạo ra.
+ * Nếu hội đồng đã phát sinh dữ liệu (phân công coi thi/chấm thi/phúc khảo, nhập điểm...) thì cơ sở dữ liệu
+ * từ chối xóa và toàn bộ thao tác được hoàn tác, không mất dữ liệu nào.
+ */
+function council_delete(PDO $pdo,int $id): void
+{
+    if(!council_find($pdo,$id))throw new InvalidArgumentException('Hội đồng không tồn tại hoặc đã được xóa.');
+    try{
+        $pdo->beginTransaction();
+        $q=$pdo->prepare('SELECT ca.user_id FROM council_member_accounts ca JOIN council_members cm ON cm.id=ca.council_member_id WHERE cm.council_id=?');
+        $q->execute([$id]);
+        $userIds=array_map('intval',$q->fetchAll(PDO::FETCH_COLUMN));
+        $pdo->prepare('DELETE ca FROM council_member_accounts ca JOIN council_members cm ON cm.id=ca.council_member_id WHERE cm.council_id=?')->execute([$id]);
+        $del=$pdo->prepare('DELETE FROM users WHERE id=? AND id NOT IN (SELECT user_id FROM council_member_accounts)');
+        foreach($userIds as $uid)$del->execute([$uid]);
+        $pdo->prepare('DELETE FROM councils WHERE id=?')->execute([$id]);
+        $pdo->commit();
+    }catch(PDOException $e){
+        if($pdo->inTransaction())$pdo->rollBack();
+        if($e->getCode()==='23000')throw new InvalidArgumentException('Hội đồng đã phát sinh dữ liệu (phân công coi thi, chấm thi, phúc khảo hoặc nhập điểm) nên không thể xóa.');
+        throw $e;
+    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 
 function invigilator_context(PDO $pdo,int $roomId,int $subjectId):array

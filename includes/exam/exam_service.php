@@ -393,6 +393,28 @@ function exam_card_for_user(PDO $pdo, int $userId, ?int $periodId=null): ?array 
     return $row ?: null;
 }
 
+/** Cán bộ được phép phân công coi thi tại phòng: thành viên vai trò "Cán bộ coi thi" của hội đồng coi thi gắn với điểm thi của phòng. */
+function invigilator_candidates(PDO $pdo,int $roomId): array {
+    $q=$pdo->prepare(
+        'SELECT DISTINCT st.id,st.full_name
+         FROM exam_rooms r
+         JOIN exam_sites s ON s.id=r.exam_site_id
+         JOIN councils c ON c.council_type="invigilation" AND c.status="established" AND c.exam_site_id=s.id AND c.admission_period_id=s.admission_period_id
+         JOIN council_members cm ON cm.council_id=c.id AND cm.role_name="invigilator"
+         JOIN staff st ON st.id=cm.staff_id AND st.active=1
+         WHERE r.id=:room ORDER BY st.full_name,st.id'
+    );
+    $q->execute(['room'=>$roomId]);
+    return $q->fetchAll();
+}
+
+function invigilator_assert_members(PDO $pdo,int $roomId,array $staffIds): void {
+    $allowed=array_map('intval',array_column(invigilator_candidates($pdo,$roomId),'id'));
+    foreach($staffIds as $sid){
+        if(!in_array((int)$sid,$allowed,true))throw new InvalidArgumentException('Chỉ được phân công cán bộ thuộc hội đồng coi thi của điểm thi này với vai trò Cán bộ coi thi.');
+    }
+}
+
 function invigilator_assign(PDO $pdo,int $roomId,int $subjectId,int $staff1,int $staff2):void {
     if($staff1<1 || $staff2<1 || $staff1===$staff2) throw new InvalidArgumentException('Giám thị 1 và 2 phải là hai người khác nhau.');
     $context = $pdo->prepare(
@@ -415,6 +437,7 @@ function invigilator_assign(PDO $pdo,int $roomId,int $subjectId,int $staff1,int 
         if(!isset($active[$sid])) throw new InvalidArgumentException('Cán bộ coi thi không tồn tại.');
         if($active[$sid]!==1) throw new InvalidArgumentException('Cán bộ coi thi không hoạt động.');
     }
+    invigilator_assert_members($pdo,$roomId,[$staff1,$staff2]);
 
     $pdo->beginTransaction();
     try {
@@ -495,6 +518,7 @@ function invigilator_replace(PDO $pdo,int $assignmentId,int $replacementStaffId)
         exam_organization_editable($pdo,(int)$a['admission_period_id']);
         if($a['status']!=='assigned') throw new InvalidArgumentException('Phân công hiện tại không còn ở trạng thái được thay thế.');
         if((int)$a['staff_id']===$replacementStaffId) throw new InvalidArgumentException('Cán bộ thay thế phải khác cán bộ hiện tại.');
+        invigilator_assert_members($pdo,(int)$a['exam_room_id'],[$replacementStaffId]);
 
         $s=$pdo->prepare('SELECT id,active FROM staff WHERE id=:id LIMIT 1 FOR UPDATE');$s->execute(['id'=>$replacementStaffId]);$staff=$s->fetch();
         if(!$staff) throw new InvalidArgumentException('Cán bộ thay thế không tồn tại.');

@@ -14,11 +14,12 @@ require_route_role(__FILE__);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/exam/exam_service.php';
-require_permission('exam.manage');
+require_permission('room.assign'); // Chủ tịch Hội đồng coi thi tạo phòng cho điểm thi của hội đồng mình
 $pdo = db();
 $siteId = (int)($_GET['site_id'] ?? $_POST['site_id'] ?? 0);
 $context=$pdo->prepare('SELECT admission_period_id FROM exam_sites WHERE id=?');$context->execute([$siteId]);$periodId=(int)$context->fetchColumn();
 $error = '';
+if ($siteId < 1) $error = 'Hội đồng chưa được gắn điểm thi. Nhờ Sở GD&ĐT cập nhật điểm thi phụ trách cho hội đồng.';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     try {
@@ -36,19 +37,18 @@ require_once __DIR__ . '/../includes/layout/admin_layout.php';
 $pageTitle = 'Quản lý phòng thi';
 $activePage = 'councils';
 
-admin_layout_start('Quản lý phòng thi', 'councils', [
-    'Quản lý kỳ thi' => url('/exam/organization.php?period_id=' . $periodId),
-    'Điểm thi' => url('/exam/sites.php?period_id=' . $periodId),
-    'Phòng thi' => '',
+admin_layout_start('Tạo phòng thi', 'councils', [
+    'Hội đồng coi thi' => url('/councils/dashboard.php'),
+    'Tạo phòng thi' => '',
 ]);
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1">Quản lý phòng thi</h1>
-    <p class="text-muted mb-0">Thiết lập phòng thi và sức chứa theo điểm thi.</p>
+    <h1 class="h3 fw-bold mb-1">Tạo phòng thi</h1>
+    <p class="text-muted mb-0">Tạo phòng thi và sức chứa cho điểm thi do hội đồng phụ trách.</p>
   </div>
-  <a class="btn btn-outline-secondary" href="<?= e(url('/exam/sites.php?period_id=' . $periodId)) ?>">
-    Quay lại điểm thi
+  <a class="btn btn-outline-primary" href="<?= e(url('/exam/rooms_assign.php?site_id=' . $siteId . '&period_id=' . $periodId)) ?>">
+    Sắp xếp thí sinh vào phòng
   </a>
 </div>
 

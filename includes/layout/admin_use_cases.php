@@ -3,9 +3,9 @@ declare(strict_types=1);
 require_once __DIR__.'/role_navigation.php';
 
 /**
- * Menu bên trái của Sở GD&ĐT.
- * - Nhóm "KỲ THI" (khôi phục theo bản cũ): Kế hoạch kỳ tuyển sinh + Tổ chức thi (lịch thi, điểm thi).
- * - Nhóm "CHỨC NĂNG": các chức năng theo ma trận use case hiện tại.
+ * Menu bên trái của Sở GD&ĐT, gom theo nhóm để gọn:
+ * - KỲ THI: Kế hoạch kỳ tuyển sinh, Tổ chức thi (gồm phân bổ thí sinh vào điểm thi), Chạy xét tuyển.
+ * - CHỨC NĂNG: Quản lý (trường, cán bộ giáo viên), Thành lập hội đồng, Công bố (kết quả thi, kết quả tuyển sinh), Xem thống kê.
  * Quyền vẫn do require_route_role + auth_has_permission kiểm tra; menu chỉ hiển thị.
  */
 function admin_use_case_groups(): array {
@@ -21,7 +21,24 @@ function admin_use_case_groups(): array {
         foreach(['/admission/period_deadlines.php'=>'/admission/manage.php','/admission/period_sources.php'=>'/admission/manage.php','/exam/organization_release.php'=>'/exam/organization_number.php'] as $alias=>$canonical){
             if(str_ends_with($requestPath,$alias)){$requestPath=$canonical;break;}
         }
-        $definitions=[
+        // Mỗi mục: [tên, đường dẫn, quyền] hoặc nhóm [tên, [các mục con]].
+        $build=static function(array $definitions,bool $withPeriod) use ($requestPath,$period):array{
+            $make=static function(array $entry) use ($requestPath,$period,$withPeriod):?array{
+                [$name,$path,$permission]=$entry;
+                if(!auth_has_permission($permission))return null;
+                $params=($withPeriod && $period && $path!=='/admission/create.php')?['period_id'=>$period]:[];
+                return ['title'=>$name,'url'=>url($path.($params?'?'.http_build_query($params):'')),'active'=>str_ends_with($requestPath,$path)];
+            };
+            $items=[];
+            foreach($definitions as $definition){
+                if(is_array($definition[1])){
+                    $children=array_values(array_filter(array_map($make,$definition[1])));
+                    if($children)$items[]=['title'=>$definition[0],'children'=>$children,'active'=>(bool)array_filter($children,static fn($c)=>$c['active'])];
+                }elseif($item=$make($definition))$items[]=$item;
+            }
+            return $items;
+        };
+        $examItems=$build([
             ['Kế hoạch kỳ tuyển sinh',[
                 ['Danh sách kỳ','/admission/index.php','admission.manage'],
                 ['Thiết lập kế hoạch tuyển sinh','/admission/manage.php','admission.manage'],
@@ -31,26 +48,31 @@ function admin_use_case_groups(): array {
             ['Tổ chức thi',[
                 ['Thiết lập lịch thi (môn thi)','/exam/organization_schedule.php','exam.manage'],
                 ['Quản lý điểm thi','/exam/sites.php','exam.manage'],
+                ['Phân bổ thí sinh vào điểm thi','/exam/allocate.php','exam.allocate'],
+                ['Cấp SBD và phát hành phiếu dự thi','/exam/organization_number.php','exam.manage'],
             ]],
-        ];
-        $items=[];
-        foreach($definitions as [$label,$entries]){
-            $children=[];
-            foreach($entries as [$name,$path,$permission]){
-                if(!auth_has_permission($permission))continue;
-                $params=($period && $path!=='/admission/create.php')?['period_id'=>$period]:[];
-                $children[]=['title'=>$name,'url'=>url($path.($params?'?'.http_build_query($params):'')),'active'=>str_ends_with($requestPath,$path)];
-            }
-            if($children)$items[]=['title'=>$label,'children'=>$children,'active'=>(bool)array_filter($children,static fn($c)=>$c['active'])];
-        }
-        if($items)$groups[]=['title'=>'KỲ THI','items'=>$items];
+            ['Chạy xét tuyển','/admission/calculate.php','admission.manage'],
+        ],true);
+        if($examItems)$groups[]=['title'=>'KỲ THI','items'=>$examItems];
+
+        $functionItems=$build([
+            ['Quản lý',[
+                ['Quản lý danh sách trường','/schools/index.php','school.manage'],
+                ['Quản lý cán bộ giáo viên','/staff/index.php','staff.manage'],
+            ]],
+            ['Thành lập hội đồng','/councils/index.php','council.manage'],
+            ['Công bố',[
+                ['Công bố kết quả thi','/publication/exam.php','publication.manage'],
+                ['Công bố kết quả tuyển sinh','/publication/admission.php','publication.manage'],
+            ]],
+            ['Xem thống kê','/statistics/index.php','statistics.view'],
+        ],false);
+        $groups[]=['title'=>'CHỨC NĂNG','items'=>$functionItems];
+        return $groups;
     }
 
     $items=[];
-    foreach(role_navigation() as [$label,$path]){
-        if(auth_actor()==='so_gdtd' && $path==='/quotas/index.php')continue; // đã có "Thiết lập chỉ tiêu" trong Kế hoạch kỳ tuyển sinh
-        $items[]=['title'=>$label,'url'=>url($path),'active'=>str_contains($_SERVER['REQUEST_URI'] ?? '',$path)];
-    }
+    foreach(role_navigation() as [$label,$path])$items[]=['title'=>$label,'url'=>url($path),'active'=>str_contains($_SERVER['REQUEST_URI'] ?? '',$path)];
     $groups[]=['title'=>'CHỨC NĂNG','items'=>$items];
     return $groups;
 }

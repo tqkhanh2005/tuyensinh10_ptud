@@ -24,17 +24,17 @@ function role_route_policy(): array
         foreach ($routes as $route) $map[$route] = $roles;
     };
     $add(array_keys(role_policy()), ['auth/change-password.php','auth/logout.php']);
-    $add(['so_gdtd'], ['admin/index.php','schools/index.php','schools/create.php','schools/edit.php','schools/delete.php','quotas/index.php','councils/index.php','councils/create.php','councils/create_question.php','councils/create_invigilation.php','councils/create_grading.php','councils/create_appeal.php','exam/allocate.php','publication/index.php','publication/exam.php','publication/admission.php','statistics/index.php']);
+    $add(['so_gdtd'], ['admin/index.php','schools/index.php','schools/create.php','schools/edit.php','schools/delete.php','quotas/index.php','councils/index.php','councils/view.php','councils/create.php','councils/create_question.php','councils/create_invigilation.php','councils/create_grading.php','councils/create_appeal.php','exam/allocate.php','publication/index.php','publication/exam.php','publication/admission.php','statistics/index.php']);
     // Khôi phục: tạo/quản lý kỳ tuyển sinh, môn thi, điểm thi, phòng thi (tiền đề của Thành lập hội đồng).
-    $add(['so_gdtd'], ['admission/index.php','admission/create.php','admission/manage.php','admission/rules.php','admission/period_deadlines.php','admission/period_history.php','admission/period_sources.php','admission/period_status.php',
-        'exam/sites.php','exam/rooms.php','exam/roster.php','exam/organization.php','exam/organization_schedule.php','exam/organization_number.php','exam/organization_allocate.php','exam/organization_release.php','exam/organization_roster.php']);
+    $add(['so_gdtd'], ['admission/index.php','admission/create.php','admission/manage.php','admission/rules.php','admission/period_deadlines.php','admission/period_history.php','admission/period_sources.php','admission/period_status.php','admission/calculate.php','admission/selection_preview.php','admission/selection_review.php','admission/selection_report.php','admission/export.php',
+        'exam/sites.php','exam/roster.php','exam/organization.php','exam/organization_schedule.php','exam/organization_number.php','exam/organization_allocate.php','exam/organization_release.php','exam/organization_roster.php']);
     $add(['so_gdtd','teacher_thcs','teacher_thpt'], ['staff/index.php','staff/create.php','staff/edit.php','staff/delete.php','staff/import.php','staff/template.php','staff/reset_password.php']);
     $add(['teacher_thcs'], ['candidates/index.php','candidates/create.php','candidates/edit.php','candidates/delete.php','candidates/import.php','candidates/template.php','adjustments/index.php','adjustments/review.php','teacher/students.php']);
     $add(['teacher_thcs','teacher_thpt'], ['teacher/index.php']);
     $add(['teacher_thpt'], ['teacher/admitted.php','admitted/index.php']);
     $add(['candidate'], ['candidates/portal.php','aspirations/index.php','exam/card.php','results/exam.php','results/admission.php','results/quotas.php','admission/results.php','quotas/public.php','adjustments/create.php','appeals/track.php','appeals/register.php','enrollment/confirm.php','enrollment/receipt.php','ket-qua.php']);
     $add(['council_chair','paper_officer','score_officer','appeal_officer'], ['councils/dashboard.php']);
-    $add(['council_chair'], ['exam/rooms_assign.php','exam/room_allocation.php','exam/room_directory.php','exam/invigilators.php','exam/organization_invigilators.php']);
+    $add(['council_chair'], ['exam/rooms.php','exam/rooms_assign.php','exam/room_allocation.php','exam/room_directory.php','exam/invigilators.php','exam/organization_invigilators.php']);
     $add(['paper_officer'], ['exam/papers.php','exam/attendance.php']);
     $add(['score_officer'], ['exam/scores.php','exam/scores_import.php']);
     $add(['appeal_officer'], ['appeals/update_result.php','appeals/import.php','appeals/requests.php']);

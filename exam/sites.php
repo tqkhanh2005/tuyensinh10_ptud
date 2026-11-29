@@ -107,11 +107,7 @@ admin_layout_start('Quản lý điểm thi', 'councils', [
             <td class="fw-semibold text-dark"><?= e($s['name']) ?></td>
             <td class="text-muted small"><?= e($s['address'] ?? 'Chưa cập nhật') ?></td>
             <td class="text-end font-monospace"><?= e((string)$s['capacity']) ?> thí sinh</td>
-            <td class="text-end">
-              <a class="btn btn-sm btn-outline-primary px-2.5" href="<?= e(url('/exam/rooms.php?site_id=' . (int)$s['id'])) ?>">
-                Quản lý phòng
-              </a>
-            </td>
+            <td class="text-end"></td>
           </tr>
         <?php endforeach; ?>
         <?php if (!$sites): ?>

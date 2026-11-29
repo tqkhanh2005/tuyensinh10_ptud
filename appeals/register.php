@@ -72,7 +72,6 @@ workflow_layout_start('Đăng ký phúc khảo','appeals');
 <p>Chọn môn đã công bố điểm, nhập lý do và kiểm tra thông tin trước khi xác nhận gửi. Mỗi môn chỉ đăng ký một lần.</p>
 <p><a href="<?=e(url('/results/exam.php?period_id='.$periodId))?>">Xem điểm thi</a> · <a href="<?=e(url('/appeals/track.php?period_id='.$periodId))?>">Theo dõi phúc khảo</a></p>
 <?php if($error):?><p class="alert alert-warning" role="alert"><?=e($error)?></p><?php endif;?>
-<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3"><label class="form-label">Kỳ tuyển sinh <?php candidate_exam_period_options($candidatePeriods,$periodId);?></label><button class="btn btn-outline-primary mb-2">Xem môn được phép phúc khảo</button></form>
 <?php if($confirmation):?>
 <section class="card p-3 mb-3" aria-labelledby="appeal-confirm-title">
 <h2 class="h5" id="appeal-confirm-title">Kiểm tra và xác nhận yêu cầu</h2>

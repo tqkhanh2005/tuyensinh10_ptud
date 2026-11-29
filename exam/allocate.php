@@ -57,6 +57,6 @@ $candidateTotal=(int)$pdo->query('SELECT COUNT(*) FROM candidates')->fetchColumn
                         </select>
                     </td>
                 </tr><?php endforeach; ?>
-        </table><button name="mode" value="manual">Xác nhận phân bố thủ công</button>
+        </table><button name="mode" value="manual">Xác nhận</button>
     </form>
 <?php workflow_layout_end(); ?>

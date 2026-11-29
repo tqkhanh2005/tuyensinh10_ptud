@@ -35,6 +35,19 @@ require_once __DIR__.'/../includes/portal/candidate_exam_periods.php';
 $periods=candidate_exam_periods($pdo,(int)$candidate['id']);
 $periodId = (int)($_GET['period_id'] ?? ($periods[0]['id'] ?? 0));
 $rows = $periodId ? candidate_admission_result($pdo, (int)$candidate['id'], $periodId) : [];
+
+// Thí sinh đã đăng nhập: bấm vào trường trúng tuyển để mở form xác nhận nhập học.
+// (Tra cứu công khai bằng CCCD ở ket-qua.php không có liên kết này.)
+$enrollUrl = url('/enrollment/confirm.php?period_id=' . $periodId);
+$enrollment = null;
+if ($periodId && auth_has_permission('enrollment.confirm') && array_filter($rows, static fn($r) => ($r['result_status'] ?? '') === 'admitted')) {
+    try {
+        $enrollment = enrollment_context($pdo, (int)$candidate['id'], $periodId);
+    } catch (Throwable $e) {
+        error_log('Enrollment context error: ' . $e->getMessage());
+    }
+}
+$enrollConfirmed = $enrollment && !empty($enrollment['confirmation']) && empty($enrollment['error']);
 $pageTitle = 'Kết quả xét tuyển - TUYỂN SINH LỚP 10';
 $activePage = 'admission-results';
 $bodyClass = 'tw-bg-surface tw-text-on-surface';
@@ -142,7 +155,20 @@ require __DIR__ . '/../includes/layout/navbar.php';
                   </span>
                 </td>
                 <td>
-                  <div class="fw-bold text-dark"><?= e(($r['school_code'] ?? '') . ' - ' . ($r['school_name'] ?? '')) ?></div>
+                  <?php if ($isAdmitted && $enrollment !== null): ?>
+                    <a class="fw-bold text-decoration-none" href="<?= e($enrollUrl) ?>" title="Bấm để xác nhận nhập học">
+                      <?= e(($r['school_code'] ?? '') . ' - ' . ($r['school_name'] ?? '')) ?>
+                    </a>
+                    <?php if ($enrollConfirmed): ?>
+                      <div class="small text-success"><i class="fas fa-check-circle me-1"></i>Đã xác nhận nhập học</div>
+                    <?php elseif (!empty($enrollment['can_confirm'])): ?>
+                      <div class="small text-primary">Bấm vào tên trường để xác nhận nhập học</div>
+                    <?php elseif (!empty($enrollment['error'])): ?>
+                      <div class="small text-muted"><?= e($enrollment['error']) ?></div>
+                    <?php endif; ?>
+                  <?php else: ?>
+                    <div class="fw-bold text-dark"><?= e(($r['school_code'] ?? '') . ' - ' . ($r['school_name'] ?? '')) ?></div>
+                  <?php endif; ?>
                 </td>
                 <td class="text-center fw-semibold text-secondary">
                   <?= is_numeric($r['score_total']) ? number_format((float)$r['score_total'], 2) : e((string)$r['score_total']) ?>

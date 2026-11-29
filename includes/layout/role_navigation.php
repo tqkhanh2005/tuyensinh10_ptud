@@ -10,7 +10,7 @@ function role_navigation(): array
         'teacher_thcs'=>[['Quản lý thí sinh của trường','/candidates/index.php'],$staff,['Duyệt yêu cầu chỉnh sửa hồ sơ','/adjustments/index.php']],
         'teacher_thpt'=>[['Học sinh trúng tuyển của trường','/teacher/admitted.php'],$staff],
         'candidate'=>[['Đăng ký nguyện vọng','/aspirations/index.php'],['Xem thư dự thi','/exam/card.php'],['Xem kết quả thi','/results/exam.php'],['Xem kết quả tuyển sinh','/admission/results.php'],['Xem chỉ tiêu','/quotas/public.php'],['Gửi yêu cầu chỉnh sửa','/adjustments/create.php'],['Theo dõi phúc khảo','/appeals/track.php']],
-        'council_chair'=>[['Sắp xếp thí sinh vào phòng thi','/exam/rooms_assign.php'],['Phân công cán bộ/giáo viên','/exam/organization_invigilators.php']],
+        'council_chair'=>[['Tạo phòng thi','/exam/rooms.php'],['Sắp xếp thí sinh vào phòng thi','/exam/rooms_assign.php'],['Phân công cán bộ/giáo viên','/exam/organization_invigilators.php']],
         'paper_officer'=>[['Quản lý phách','/exam/papers.php']],
         'score_officer'=>[['Nhập điểm','/exam/scores.php']],
         'appeal_officer'=>[['Cập nhật kết quả đã phúc khảo','/appeals/update_result.php']],

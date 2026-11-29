@@ -66,7 +66,7 @@ if ($periodId <= 0) {
         <td><?=e($r['candidate_code'])?></td>
         <td><?=e($r['full_name'])?></td>
         <td><?=e((string)$r['priority_order'])?></td>
-        <td><?=e($r['school_name'] ?? '')?></td>
+        <td><?php if (($r['result_status'] ?? '') === 'admitted' && auth_has_permission('enrollment.confirm')): ?><a href="<?=e(url('/enrollment/confirm.php?period_id=' . $periodId))?>" title="Bấm để xác nhận nhập học"><?=e($r['school_name'] ?? '')?></a> <small>(bấm để xác nhận nhập học)</small><?php else: ?><?=e($r['school_name'] ?? '')?><?php endif; ?></td>
         <td><?=e((string)$r['admission_score'])?></td>
         <td><?=e((string)$r['result_status'])?></td>
     </tr>

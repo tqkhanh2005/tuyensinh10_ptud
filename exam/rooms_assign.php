@@ -64,6 +64,6 @@ $rooms = exam_rooms($pdo, $siteId);
                     </td>
                 </tr><?php endforeach; ?>
         </table>
-        <button name="mode" value="manual">Xác nhận sắp xếp thủ công</button>
+        <button name="mode" value="manual">Xác nhận</button>
     </form>
 <?php workflow_layout_end(); ?>
