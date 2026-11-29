@@ -7,5 +7,8 @@
  * Dữ liệu: appeal_requests, appeal_results, score_change_logs, appeal_grader_assignments.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 $appealMode='assign';
 require __DIR__.'/update_result.php';

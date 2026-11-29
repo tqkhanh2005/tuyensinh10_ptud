@@ -7,6 +7,9 @@
  * Dữ liệu: admission_periods, admission_period_configs, admission_runs, admission_results.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 require_once __DIR__.'/../includes/admission/admission_service.php';
 require_permission('admission.manage');$pdo=db();$run=(int)($_GET['run_id'] ?? 0);
 $q=$pdo->prepare('SELECT admission_period_id,status FROM admission_runs WHERE id=?');$q->execute([$run]);$r=$q->fetch();

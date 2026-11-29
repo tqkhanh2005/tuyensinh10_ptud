@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 /**
  * FR/UC: UC12 — Đăng xuất.
  * Vai trò: Người dùng đang có phiên.

@@ -10,6 +10,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../core/db.php';
 require_once __DIR__ . '/../exam/exam_grading_service.php';
+require_once __DIR__.'/council_appeal_assignment.php';
 
 const UC03_HEADERS = ['appeal_id', 'Số phách', 'SBD', 'Điểm cũ', 'Người chấm phúc khảo', 'Điểm mới', 'Lý do/biên bản thay đổi'];
 
@@ -213,11 +214,11 @@ function admin_appeals(PDO $pdo, int $periodId, ?int $subjectId = null): array
          LEFT JOIN appeal_grader_assignments aga ON aga.appeal_request_id = ar.id
          LEFT JOIN council_members acm ON acm.id = aga.council_member_id
          LEFT JOIN staff astaff ON astaff.id = acm.staff_id
-         LEFT JOIN users assigned_user ON assigned_user.id = astaff.user_id
+         LEFT JOIN users assigned_user ON assigned_user.id = COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=acm.id),astaff.user_id)
          LEFT JOIN exam_paper_grader_assignments ig ON ig.exam_paper_id = ar.exam_paper_id
          LEFT JOIN council_members icm ON icm.id = ig.council_member_id
          LEFT JOIN staff istaff ON istaff.id = icm.staff_id
-         LEFT JOIN users iuser ON iuser.id = istaff.user_id
+         LEFT JOIN users iuser ON iuser.id = COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=icm.id),istaff.user_id)
          WHERE ar.admission_period_id = :p';
     $params = ['p' => $periodId];
     if ($subjectId !== null && $subjectId > 0) {
@@ -245,8 +246,8 @@ function appeal_grader_candidates(PDO $pdo, int $appealId): array
           AND c.status = "established"
          JOIN council_subjects cs ON cs.council_id = c.id AND cs.exam_subject_id = ar.exam_subject_id
          JOIN council_members cm ON cm.council_id = c.id
-         JOIN staff st ON st.id = cm.staff_id AND st.active = 1 AND st.user_id IS NOT NULL
-         JOIN users u ON u.id = st.user_id AND u.active = 1
+         JOIN staff st ON st.id = cm.staff_id AND st.active = 1 AND COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=cm.id),st.user_id) IS NOT NULL
+         JOIN users u ON u.id = COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=cm.id),st.user_id) AND u.active = 1
          LEFT JOIN exam_paper_grader_assignments ig
            ON ig.exam_paper_id = ar.exam_paper_id AND ig.council_member_id = cm.id
          WHERE ar.id = :appeal
@@ -267,16 +268,16 @@ function assign_appeal_grader(PDO $pdo, int $appealId, int $councilMemberId, int
                     cm.id AS council_member_id, cm.staff_id,
                     c.id AS council_id,c.admission_period_id AS council_period_id, c.council_type, c.status AS council_status,
                     cs.exam_subject_id AS council_subject_id,
-                    st.active AS staff_active, st.user_id AS grader_user_id,
+                    st.active AS staff_active, COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=cm.id),st.user_id) AS grader_user_id,
                     gu.active AS grader_user_active,
                     ig.id AS initial_grader_assignment_id,
-                    ist.user_id AS initial_grader_user_id
+                    COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=icm.id),ist.user_id) AS initial_grader_user_id
              FROM appeal_requests ar
              JOIN council_members cm ON cm.id = :member_id
              JOIN councils c ON c.id = cm.council_id
              JOIN council_subjects cs ON cs.council_id = c.id AND cs.exam_subject_id = ar.exam_subject_id
              JOIN staff st ON st.id = cm.staff_id
-             LEFT JOIN users gu ON gu.id = st.user_id
+             LEFT JOIN users gu ON gu.id = COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=cm.id),st.user_id)
              LEFT JOIN exam_paper_grader_assignments ig ON ig.exam_paper_id = ar.exam_paper_id
              LEFT JOIN council_members icm ON icm.id = ig.council_member_id
              LEFT JOIN staff ist ON ist.id = icm.staff_id
@@ -320,8 +321,9 @@ function assign_appeal_grader(PDO $pdo, int $appealId, int $councilMemberId, int
 function set_appeal_grading(PDO $pdo, int $appealId, int $currentUserId): void
 {
     $pdo->beginTransaction();try{
+    council_appeal_claim($pdo,$appealId,$currentUserId);
     $q = $pdo->prepare(
-        'SELECT ar.status,ar.admission_period_id, aga.council_member_id, st.user_id AS assigned_user_id
+        'SELECT ar.status,ar.admission_period_id, aga.council_member_id, COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=cm.id),st.user_id) AS assigned_user_id
          FROM appeal_requests ar
          LEFT JOIN appeal_grader_assignments aga ON aga.appeal_request_id = ar.id
          LEFT JOIN council_members cm ON cm.id = aga.council_member_id
@@ -348,8 +350,8 @@ function validate_appeal_result(PDO $pdo, int $appealId, $newScore, string $reas
     $reason = trim($reason);
     $q = $pdo->prepare(
         'SELECT ar.id, ar.status, ar.admission_period_id, ar.original_score, ar.exam_paper_id,
-                s.max_score, aga.council_member_id, ast.user_id AS assigned_user_id,
-                ig.id AS initial_grader_assignment_id, ist.user_id AS initial_grader_user_id
+                s.max_score, aga.council_member_id, COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=acm.id),ast.user_id) AS assigned_user_id,
+                ig.id AS initial_grader_assignment_id, COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=icm.id),ist.user_id) AS initial_grader_user_id
          FROM appeal_requests ar
          JOIN exam_subjects s ON s.id = ar.exam_subject_id
          LEFT JOIN appeal_grader_assignments aga ON aga.appeal_request_id = ar.id
@@ -414,7 +416,7 @@ function uc03_validate_import(PDO $pdo, int $periodId, int $subjectId, array $pa
                         ar.status, ar.original_score, p.anonymous_code,
                         c.candidate_code, s.max_score,
                         aga.council_member_id, au.username AS assigned_username,
-                        ast.user_id AS assigned_user_id,
+                        COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=acm.id),ast.user_id) AS assigned_user_id,
                         ig.id AS initial_grader_assignment_id,
                         iu.id AS initial_grader_user_id
                  FROM appeal_requests ar
@@ -424,11 +426,11 @@ function uc03_validate_import(PDO $pdo, int $periodId, int $subjectId, array $pa
                  LEFT JOIN appeal_grader_assignments aga ON aga.appeal_request_id = ar.id
                  LEFT JOIN council_members acm ON acm.id = aga.council_member_id
                  LEFT JOIN staff ast ON ast.id = acm.staff_id
-                 LEFT JOIN users au ON au.id = ast.user_id
+                 LEFT JOIN users au ON au.id = COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=acm.id),ast.user_id)
                  LEFT JOIN exam_paper_grader_assignments ig ON ig.exam_paper_id = ar.exam_paper_id
                  LEFT JOIN council_members icm ON icm.id = ig.council_member_id
                  LEFT JOIN staff ist ON ist.id = icm.staff_id
-                 LEFT JOIN users iu ON iu.id = ist.user_id
+                 LEFT JOIN users iu ON iu.id = COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=icm.id),ist.user_id)
                  WHERE ar.id = :id LIMIT 1'
             );
             $q->execute(['id' => $appealId]);
@@ -470,13 +472,14 @@ function uc03_validate_import(PDO $pdo, int $periodId, int $subjectId, array $pa
 /** Ghi kết quả theo người được phân công và giữ lịch sử thay đổi điểm. */
 function complete_appeal(PDO $pdo, int $appealId, float $newScore, string $reason, int $graderUserId): void
 {
+    appeal_assert_separate_staff($pdo,$appealId,$graderUserId);
     $pdo->beginTransaction();
     try {
         $q = $pdo->prepare(
             'SELECT ar.id, ar.status, ar.admission_period_id, ar.original_score, ar.exam_paper_id,
                     ar.exam_subject_id, c.user_id AS candidate_user_id, s.max_score,
-                    aga.council_member_id, ast.user_id AS assigned_user_id,
-                    ig.id AS initial_grader_assignment_id, ist.user_id AS initial_grader_user_id
+                    aga.council_member_id, COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=acm.id),ast.user_id) AS assigned_user_id,
+                    ig.id AS initial_grader_assignment_id, COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=icm.id),ist.user_id) AS initial_grader_user_id
              FROM appeal_requests ar
              JOIN candidates c ON c.id = ar.candidate_id
              JOIN exam_subjects s ON s.id = ar.exam_subject_id
@@ -496,6 +499,7 @@ function complete_appeal(PDO $pdo, int $appealId, float $newScore, string $reaso
         if(!is_finite($newScore))throw new InvalidArgumentException('Điểm mới phải hữu hạn.');
         if (!in_array($appeal['status'],['pending','grading'],true)) throw new RuntimeException('Đơn phúc khảo không còn cho phép cập nhật.');
         if (empty($appeal['initial_grader_assignment_id'])) throw new RuntimeException('[MISSING SPECIFICATION / DATA DEPENDENCY] Chưa xác định người chấm bài ban đầu.');
+        appeal_assert_separate_staff($pdo,$appealId,$graderUserId);
         if ((int)$appeal['initial_grader_user_id'] === $graderUserId) throw new RuntimeException('Người chấm bài ban đầu không được chấm phúc khảo chính bài thi đó.');
         if ((int)$appeal['assigned_user_id'] !== $graderUserId) throw new RuntimeException('Bạn chưa được phân công cho đơn phúc khảo này.');
 
@@ -579,8 +583,8 @@ function complete_appeal_batch(PDO $pdo, array $items, int $graderUserId): void
             $q = $pdo->prepare(
                 'SELECT ar.id, ar.status, ar.admission_period_id, ar.original_score, ar.exam_paper_id,
                         c.user_id AS candidate_user_id, s.max_score,
-                        aga.council_member_id, ast.user_id AS assigned_user_id,
-                        ig.id AS initial_grader_assignment_id, ist.user_id AS initial_grader_user_id
+                        aga.council_member_id, COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=acm.id),ast.user_id) AS assigned_user_id,
+                        ig.id AS initial_grader_assignment_id, COALESCE((SELECT ca.user_id FROM council_member_accounts ca WHERE ca.council_member_id=icm.id),ist.user_id) AS initial_grader_user_id
                  FROM appeal_requests ar
                  JOIN candidates c ON c.id = ar.candidate_id
                  JOIN exam_subjects s ON s.id = ar.exam_subject_id
@@ -600,7 +604,8 @@ function complete_appeal_batch(PDO $pdo, array $items, int $graderUserId): void
         if(!is_finite($newScore))throw new InvalidArgumentException('Điểm mới phải hữu hạn.');
             if ($appeal['status'] !== 'grading') throw new RuntimeException('Đơn #' . $appealId . ' không ở trạng thái Đang chấm.');
             if (empty($appeal['initial_grader_assignment_id'])) throw new RuntimeException('[MISSING SPECIFICATION / DATA DEPENDENCY] Chưa xác định người chấm bài ban đầu cho đơn #' . $appealId . '.');
-            if ((int)$appeal['initial_grader_user_id'] === $graderUserId) throw new RuntimeException('Người chấm bài ban đầu không được chấm phúc khảo đơn #' . $appealId . '.');
+            appeal_assert_separate_staff($pdo,$appealId,$graderUserId);
+        if ((int)$appeal['initial_grader_user_id'] === $graderUserId) throw new RuntimeException('Người chấm bài ban đầu không được chấm phúc khảo đơn #' . $appealId . '.');
             if ((int)$appeal['assigned_user_id'] !== $graderUserId) throw new RuntimeException('Bạn chưa được phân công cho đơn #' . $appealId . '.');
             if ($reason === '') throw new InvalidArgumentException('Đơn #' . $appealId . ' thiếu lý do/biên bản thay đổi.');
 

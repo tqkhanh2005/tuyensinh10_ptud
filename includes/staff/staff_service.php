@@ -13,7 +13,9 @@ require_once __DIR__ . '/../core/auth.php';
 
 function staff_active_schools(): array
 {
-    $stmt = db()->query('SELECT id, school_code, name, level FROM schools WHERE active = 1 ORDER BY level ASC, name ASC');
+    $scope=auth_school_scope();
+
+    $stmt = db()->query('SELECT id, school_code, name, level FROM schools WHERE active = 1 AND '.($scope===null?'1=1':'id='.(int)$scope).' ORDER BY level ASC, name ASC');
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
@@ -100,26 +102,31 @@ function staff_validate_account(array $input): array
 
 function staff_find(int $id): ?array
 {
+    $scope=auth_school_scope();
+
     $stmt = db()->prepare('SELECT * FROM staff WHERE id = :id LIMIT 1');
     $stmt->execute(['id' => $id]);
     $row = $stmt->fetch();
+    if($row)auth_assert_school((int)$row['school_id']);
     return $row ?: null;
 }
 
 function staff_list(): array
 {
+    $scope=auth_school_scope();
+
     $stmt = db()->query('
         SELECT s.*, u.username,
                (
                    SELECT 1
                    FROM user_roles ur
                    JOIN roles r ON r.id = ur.role_id
-                   WHERE ur.user_id = u.id AND r.code = "teacher" AND r.active = 1
+                   WHERE ur.user_id = u.id AND r.code IN ("teacher_thcs","teacher_thpt") AND r.active = 1
                    LIMIT 1
                ) AS is_teacher
         FROM staff s
         LEFT JOIN users u ON u.id = s.user_id
-        ORDER BY s.active DESC, s.full_name ASC, s.id ASC
+        WHERE '.($scope===null?'1=1':'s.school_id='.(int)$scope).' ORDER BY s.active DESC, s.full_name ASC, s.id ASC
     ');
     return $stmt->fetchAll();
 }
@@ -151,6 +158,8 @@ function staff_has_duplicate(array $data, ?int $excludeId = null): bool
 
 function staff_create(array $data): int
 {
+    auth_assert_school((int)($data['school_id'] ?? 0));
+
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -179,6 +188,8 @@ function staff_create(array $data): int
 /** Tạo hồ sơ cán bộ và tài khoản trong cùng giao dịch để không bỏ sót liên kết. */
 function staff_create_with_account(array $staffData, array $accountData): int
 {
+    auth_assert_school((int)($staffData['school_id'] ?? 0));
+
     $pdo = db();
 
     // 1. Validate school_id
@@ -222,9 +233,10 @@ function staff_create_with_account(array $staffData, array $accountData): int
         // Tạo user
         $userStmt = $pdo->prepare(
             'INSERT INTO users (username, password_hash, full_name, role, email, phone, active, created_at, updated_at)
-             VALUES (:username, :password_hash, :full_name, "teacher", :email, :phone, 1, NOW(), NOW())'
+             VALUES (:username, :password_hash, :full_name, :account_role, :email, :phone, 1, NOW(), NOW())'
         );
         $userStmt->execute([
+            'account_role' => $sch['level']==='THCS'?'teacher_thcs':'teacher_thpt',
             'username' => $username,
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'full_name' => $staffData['full_name'],
@@ -234,8 +246,8 @@ function staff_create_with_account(array $staffData, array $accountData): int
         $userId = (int)$pdo->lastInsertId();
 
         // Gán role teacher trong user_roles
-        $roleStmt = $pdo->prepare('SELECT id FROM roles WHERE code = "teacher" AND active = 1 LIMIT 1');
-        $roleStmt->execute();
+        $roleStmt = $pdo->prepare('SELECT id FROM roles WHERE code = ? AND active = 1 LIMIT 1');
+        $roleStmt->execute([$sch['level']==='THCS'?'teacher_thcs':'teacher_thpt']);
         $roleId = (int)$roleStmt->fetchColumn();
         if ($roleId <= 0) {
             throw new RuntimeException('Vai trò giáo viên (teacher) chưa tồn tại trong hệ thống.');
@@ -274,6 +286,9 @@ function staff_create_with_account(array $staffData, array $accountData): int
 
 function staff_update(int $id, array $data): bool
 {
+    auth_assert_school((int)($data['school_id'] ?? 0));
+    staff_find($id);
+
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -338,6 +353,8 @@ function staff_has_active_dependencies(int $id): bool
 /** Ngừng hoạt động sau khi kiểm tra các nhiệm vụ còn sử dụng cán bộ. */
 function staff_deactivate(int $id): bool
 {
+    staff_find($id);
+
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -381,7 +398,7 @@ function staff_get_account_info(int $staffId): ?array
                    SELECT 1
                    FROM user_roles ur
                    JOIN roles r ON r.id = ur.role_id
-                   WHERE ur.user_id = u.id AND r.code = "teacher" AND r.active = 1
+                   WHERE ur.user_id = u.id AND r.code IN ("teacher_thcs","teacher_thpt") AND r.active = 1
                ) AS is_teacher
         FROM users u
         WHERE u.id = :user_id
@@ -413,6 +430,8 @@ function staff_get_account_info(int $staffId): ?array
  */
 function staff_reset_password(int $staffId, string $newPassword): bool
 {
+    staff_find($staffId);
+
     $staff = staff_find($staffId);
     if (!$staff) {
         throw new RuntimeException('Không tìm thấy cán bộ - giáo viên.');
@@ -441,7 +460,7 @@ function staff_reset_password(int $staffId, string $newPassword): bool
         FROM user_roles ur
         JOIN roles r ON r.id = ur.role_id
         WHERE ur.user_id = :user_id
-          AND r.code = "teacher"
+          AND r.code IN ("teacher_thcs","teacher_thpt")
           AND r.active = 1
         LIMIT 1
     ');

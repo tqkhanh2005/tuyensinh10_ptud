@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 /**
  * FR/UC: UC20–21, UC25; FR kế hoạch kỳ — Kế hoạch và xét tuyển.
  * Vai trò: Người có quyền theo thao tác; thí sinh xem kết quả của mình.

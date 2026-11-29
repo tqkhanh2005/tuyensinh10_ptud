@@ -7,6 +7,9 @@
  * Dữ liệu: councils, council_members, council_subjects.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/councils/council_service.php';
@@ -14,7 +17,7 @@ require_permission('council.manage');
 $pdo=db();$periodId=(int)($_POST['admission_period_id']??$_GET['period_id']??$pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());
 $councilType=$councilType ?? null;
 $councilLabels=['question'=>'Hội đồng ra đề','invigilation'=>'Hội đồng coi thi','grading'=>'Hội đồng chấm thi','appeal'=>'Hội đồng phúc khảo'];
-$error='';$data=['council_type'=>'invigilation','name'=>'','exam_site_id'=>'','exam_subject_ids'=>[],'start_at'=>'','end_at'=>'','location'=>'','members'=>[]];
+$createdCredentials=null;$error='';$data=['council_type'=>'invigilation','name'=>'','exam_site_id'=>'','exam_subject_ids'=>[],'start_at'=>'','end_at'=>'','location'=>'','members'=>[]];
 if($councilType!==null)$data['council_type']=$councilType;
 $periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY id DESC')->fetchAll();
 $staff=council_staff($pdo);$sites=council_sites($pdo,$periodId);$subjects=council_subjects($pdo,$periodId);
@@ -26,8 +29,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  try{
      if($councilType!==null && $data['council_type']!==$councilType)throw new InvalidArgumentException('Loại hội đồng không khớp chức năng đang mở.');
      council_create($pdo,array_merge($data,['admission_period_id'=>$periodId]));
-     header('Location: '.url('/councils/index.php?period_id='.$periodId.'&created=1'));
-     exit;
+     $createdCredentials=$GLOBALS['council_created_credentials'] ?? [];
+     $data['members']=[];
  }catch(InvalidArgumentException $e){
      $error=$e->getMessage();
  }catch(Throwable $e){
@@ -46,13 +49,16 @@ admin_layout_start($councilTitle, 'councils', ['Hội đồng thi' => url('/coun
 <div class="row justify-content-center"><div class="col-xxl-10"><div class="bg-white rounded-4 shadow-sm p-4 p-md-5">
 <h1 class="h3 fw-bold mb-1"><?=e($councilTitle)?></h1><p class="text-muted">Chọn cán bộ, môn thi và phạm vi phụ trách của hội đồng.</p>
 <?php if($error):?><div class="alert alert-danger"><?=e($error)?></div><?php endif;?>
+<?php if($createdCredentials!==null):?><div class="alert alert-success">Đã thành lập hội đồng. Giao tài khoản dưới đây trực tiếp cho cán bộ; mật khẩu tạm chỉ hiển thị trong lần tạo này. Cán bộ phải đổi mật khẩu khi đăng nhập.</div>
+<?php if($createdCredentials):?><table class="table"><thead><tr><th>Cán bộ</th><th>Vai trò</th><th>Tài khoản</th><th>Mật khẩu tạm</th></tr></thead><tbody><?php foreach($createdCredentials as $account):?><tr><td><?=e($account['name'])?></td><td><?=e($account['role'])?></td><td><?=e($account['username'])?></td><td><code><?=e($account['password'])?></code></td></tr><?php endforeach;?></tbody></table><?php endif;?>
+<?php endif;?>
 <form method="get" class="mb-3"><label class="form-label">Kỳ tuyển sinh<select class="form-select" name="period_id"><?php foreach($periods as $p):?><option value="<?=(int)$p['id']?>" <?=(int)$p['id']===$periodId?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label> <button class="btn btn-outline-primary">Chọn kỳ</button></form>
 <form method="post"><?=csrf_field()?><input type="hidden" name="admission_period_id" value="<?=e((string)$periodId)?>">
 <div class="row g-3"><div class="col-md-4"><label class="form-label">Loại hội đồng *</label><select class="form-select" name="council_type" id="council_type" required><?php foreach($councilLabels as $typeCode=>$typeLabel):if($councilType!==null && $councilType!==$typeCode)continue;?><option value="<?=e($typeCode)?>" <?=$data['council_type']===$typeCode?'selected':''?>><?=e($typeLabel)?></option><?php endforeach;?></select></div>
 <div class="col-md-8"><label class="form-label">Tên hội đồng *</label><input class="form-control" name="name" value="<?=e($data['name'])?>" required></div>
 <div class="col-md-6" id="site_wrap"><label class="form-label">Điểm thi phụ trách</label><select class="form-select" name="exam_site_id"><option value="">-- Chọn điểm thi --</option><?php foreach($sites as $s):?><option value="<?=$s['id']?>" <?=$data['exam_site_id']==$s['id']?'selected':''?>><?=e($s['site_code'].' - '.$s['name'])?></option><?php endforeach;?></select></div>
 <fieldset class="col-md-6" id="subject_wrap"><legend class="form-label fs-6">Môn thi phụ trách</legend>
-<?php if(!$subjects):?><div class="alert alert-warning">Kỳ đang chọn chưa có môn thi. Chọn lại kỳ tuyển sinh hoặc <a href="<?=e(url('/exam/organization_schedule.php?period_id='.$periodId))?>">thiết lập môn và lịch thi cho kỳ này</a> trước khi tạo hội đồng.</div><?php else:?>
+<?php if(!$subjects):?><div class="alert alert-warning">Kỳ đang chọn chưa có môn thi. Chọn kỳ tuyển sinh đã có môn thi trước khi tạo hội đồng.</div><?php else:?>
 <div class="d-flex flex-column gap-2"><?php foreach($subjects as $s):?><label class="form-check"><input class="form-check-input council-subject" type="<?=in_array($data['council_type'],['question','appeal'],true)?'radio':'checkbox'?>" name="exam_subject_ids[]" value="<?=(int)$s['id']?>" <?=in_array((int)$s['id'],$data['exam_subject_ids'],true)?'checked':''?>><span class="form-check-label"><?=e($s['subject_code'].' — '.$s['name'])?></span></label><?php endforeach;?></div>
 <div class="form-text" id="subject_hint">Hội đồng chấm thi chọn một hoặc nhiều môn. Hội đồng ra đề/phúc khảo chọn đúng một môn.</div>
 <?php endif;?></fieldset>
@@ -66,16 +72,10 @@ const initialMembers=<?=json_encode($data['members'],JSON_UNESCAPED_UNICODE|JSON
 const staff=<?=json_encode(array_map(fn($s)=>['id'=>(int)$s['id'],'name'=>$s['full_name'],'active'=>(int)$s['active']],$staff),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;
 const box=document.getElementById('members');const type=document.getElementById('council_type');
 function html(value){return String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-const councilRoles={
- question:['ra đề','phản biện','thẩm định'],
- invigilation:['Chủ tịch','Phó chủ tịch','Thư ký','Giám thị','Giám sát','Ủy viên'],
- grading:['Chủ tịch','Phó chủ tịch','Thư ký','Tổ trưởng chấm thi','Cán bộ chấm thi','Ủy viên'],
- appeal:['Chủ tịch','Phó chủ tịch','Thư ký','Cán bộ chấm phúc khảo','Ủy viên']
-};
+const councilRoles=<?=json_encode(array_combine(COUNCIL_TYPES,array_map('council_member_roles',COUNCIL_TYPES)),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;
 function roleOptions(value=''){
- return '<option value="">-- Chọn vai trò --</option>'+(councilRoles[type.value]||[]).map(role=>`<option value="${html(role)}" ${role===value?'selected':''}>${html(role)}</option>`).join('');
-}
-function addMember(row={}){const d=document.createElement('div');d.className='row g-2 align-items-end mb-2 member-row';let opts='<option value="">-- Chọn cán bộ --</option>';staff.filter(s=>s.active===1).forEach(s=>opts+=`<option value="${s.id}" ${String(row.staff_id||'')===String(s.id)?'selected':''}>${html(s.name)}</option>`);d.innerHTML=`<div class="col-md-4"><label class="form-label">Cán bộ</label><select class="form-select" name="staff_id[]" required>${opts}</select></div><div class="col-md-3 role"><label class="form-label">Vai trò</label><select class="form-select" name="role_name[]" required>${roleOptions(row.role_name||'')}</select></div><div class="col-md-4"><label class="form-label">Nhiệm vụ</label><input class="form-control" name="task_name[]" value="${html(row.task_name||'')}"></div><div class="col-md-1"><button type="button" class="btn btn-outline-danger remove">Xóa</button></div>`;d.querySelector('.remove').onclick=()=>d.remove();box.appendChild(d);}
+ return '<option value="">-- Chọn vai trò --</option>'+Object.entries(councilRoles[type.value]||{}).map(([code,label])=>`<option value="${html(code)}" ${code===value?'selected':''}>${html(label)}</option>`).join('');
+}function addMember(row={}){const d=document.createElement('div');d.className='row g-2 align-items-end mb-2 member-row';let opts='<option value="">-- Chọn cán bộ --</option>';staff.filter(s=>s.active===1).forEach(s=>opts+=`<option value="${s.id}" ${String(row.staff_id||'')===String(s.id)?'selected':''}>${html(s.name)}</option>`);d.innerHTML=`<div class="col-md-4"><label class="form-label">Cán bộ</label><select class="form-select" name="staff_id[]" required>${opts}</select></div><div class="col-md-3 role"><label class="form-label">Vai trò</label><select class="form-select" name="role_name[]" required>${roleOptions(row.role_name||'')}</select></div><div class="col-md-4"><label class="form-label">Nhiệm vụ</label><input class="form-control" name="task_name[]" value="${html(row.task_name||'')}"></div><div class="col-md-1"><button type="button" class="btn btn-outline-danger remove">Xóa</button></div>`;d.querySelector('.remove').onclick=()=>d.remove();box.appendChild(d);}
 function sync(){
 const single=['question','appeal'].includes(type.value);
 document.getElementById('create_council').disabled=type.value!=='invigilation' && !document.querySelector('.council-subject');

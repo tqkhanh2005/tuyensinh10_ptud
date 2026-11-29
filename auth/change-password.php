@@ -8,6 +8,9 @@
  */
 
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
@@ -56,6 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (!$row || !(bool)$row['active']) {
                 $errors[] = 'Tài khoản không còn hoạt động.';
+            } elseif (password_verify($newPassword, (string)$row['password_hash'])) {
+                $errors[] = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
             } elseif (!password_verify($currentPassword, (string)$row['password_hash'])) {
                 $errors[] = 'Mật khẩu hiện tại không chính xác.';
             }
@@ -70,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 try {
                     $pdo->beginTransaction();
-                    $stmt = $pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id AND active = 1');
+                    $stmt = $pdo->prepare('UPDATE users SET password_hash = :hash, must_change_password = 0 WHERE id = :id AND active = 1');
                     $stmt->execute(['hash' => $newHash, 'id' => (int)$user['user_id']]);
                     if ($stmt->rowCount() !== 1) {
                         throw new RuntimeException('Không thể cập nhật mật khẩu.');

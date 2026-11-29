@@ -349,13 +349,16 @@ function staff_import_validate_batch(PDO $pdo, array $rawRows): array
  */
 function staff_import_execute(PDO $pdo, array $normalizedRows): int
 {
+    $scope=auth_school_scope();
+    if($scope!==null){$q=$pdo->prepare('SELECT name FROM schools WHERE id=?');$q->execute([$scope]);$scopeName=(string)$q->fetchColumn();foreach($normalizedRows as $row)if(trim($row['workplace'])!==$scopeName)throw new InvalidArgumentException('Chỉ nhập cán bộ thuộc trường của bạn. Đơn vị công tác phải trùng tên trường.');}
+
     if (empty($normalizedRows)) {
         throw new InvalidArgumentException('Không có dữ liệu hợp lệ để nhập vào hệ thống.');
     }
 
     $stmt = $pdo->prepare(
-        'INSERT INTO staff (full_name, workplace, phone, email, staff_role, active, created_at, updated_at)
-         VALUES (:full_name, :workplace, :phone, :email, :staff_role, :active, NOW(), NOW())'
+        'INSERT INTO staff (full_name, workplace, school_id, phone, email, staff_role, active, created_at, updated_at)
+         VALUES (:full_name, :workplace, :school_id, :phone, :email, :staff_role, :active, NOW(), NOW())'
     );
 
     $importedCount = 0;
@@ -366,6 +369,7 @@ function staff_import_execute(PDO $pdo, array $normalizedRows): int
             $stmt->execute([
                 'full_name' => $row['full_name'],
                 'workplace' => $row['workplace'],
+                'school_id' => $scope,
                 'phone' => $row['phone'],
                 'email' => $row['email'],
                 'staff_role' => $row['staff_role'],

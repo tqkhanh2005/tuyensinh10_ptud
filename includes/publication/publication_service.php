@@ -17,6 +17,23 @@ function publication_exists(PDO $pdo,int $periodId,string $type):bool {
     $q=$pdo->prepare('SELECT 1 FROM publication_events WHERE admission_period_id=:p AND publication_type=:t AND status="published" LIMIT 1');
     $q->execute(['p'=>$periodId,'t'=>$type]); return (bool)$q->fetchColumn();
 }
+
+/** Xét tuyển là bước include của công bố: tất cả bản ghi cùng một giao dịch. */
+function publish_admission_with_selection(PDO $pdo,int $period,int $actor,string $inputHash): void
+{
+    selection_actor($pdo,$actor);
+    $pdo->beginTransaction();
+    try{
+        selection_lock($pdo,$period);
+        $q=$pdo->prepare('SELECT id FROM admission_runs WHERE admission_period_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE');$q->execute([$period]);$run=(int)$q->fetchColumn();
+        $current=selection_plan(selection_inputs($pdo,$period));
+        if(!hash_equals($current['hash'],$inputHash))throw new RuntimeException('Dữ liệu đã thay đổi. Hãy tải lại và xác nhận công bố.');
+        if(!$run)$run=selection_calculate($pdo,$period,$actor,$inputHash);
+        selection_review($pdo,$period,$run,$actor);
+        publish_admission_results($pdo,$period,$actor,$run);
+        $pdo->commit();
+    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+}
 function publication_periods(PDO $pdo):array {
     return $pdo->query('SELECT id,name,academic_year,status FROM admission_periods ORDER BY id DESC')->fetchAll();
 }
@@ -28,7 +45,7 @@ function current_admission_period_id(PDO $pdo):int {
 }
 /** Kiểm tra điều kiện rà soát điểm trước khi tạo bản ghi công bố. */
 function publish_exam_results(PDO $pdo,int $periodId,int $userId):void {
-    $actor=$pdo->prepare('SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id AND r.active=1 JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE u.id=? AND u.active=1 AND p.code="publication.manage" LIMIT 1');
+    $actor=$pdo->prepare('SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id AND r.active=1 JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE u.id=? AND u.active=1 AND p.code="publication.manage" AND r.code="so_gdtd" AND (SELECT COUNT(*) FROM user_roles x WHERE x.user_id=u.id)=1 LIMIT 1');
     $actor->execute([$userId]);if(!$actor->fetchColumn())throw new RuntimeException('Không có quyền công bố điểm thi.');
     $pdo->beginTransaction();
     try {
@@ -82,9 +99,9 @@ function exam_publication_readiness(PDO $pdo,int $period): array {
 }
 /** Chỉ công bố lượt xét đáp ứng điều kiện duyệt và khớp dữ liệu. */
 function publish_admission_results(PDO $pdo,int $periodId,int $userId,?int $expectedRun=null):void {
-    $actor=$pdo->prepare('SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id AND r.active=1 JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE u.id=? AND u.active=1 AND p.code="publication.manage" LIMIT 1');
+    $actor=$pdo->prepare('SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id AND r.active=1 JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE u.id=? AND u.active=1 AND p.code="publication.manage" AND r.code="so_gdtd" AND (SELECT COUNT(*) FROM user_roles x WHERE x.user_id=u.id)=1 LIMIT 1');
     $actor->execute([$userId]);if(!$actor->fetchColumn())throw new RuntimeException('Không có quyền công bố kết quả tuyển sinh.');
-    $pdo->beginTransaction();
+    $ownsTransaction=!$pdo->inTransaction();if($ownsTransaction)$pdo->beginTransaction();
     try {
         $lock=$pdo->prepare('SELECT id FROM admission_periods WHERE id=? FOR UPDATE');$lock->execute([$periodId]);
         if(!$lock->fetchColumn())throw new RuntimeException('Kỳ tuyển sinh không tồn tại.');
@@ -98,8 +115,8 @@ function publish_admission_results(PDO $pdo,int $periodId,int $userId,?int $expe
         $upd->execute(['id'=>(int)$r['id']]);
         $ins=$pdo->prepare('INSERT INTO publication_events(admission_period_id,publication_type,status,published_by_user_id) VALUES(:p,"admission_results","published",:u)');
         $ins->execute(['p'=>$periodId,'u'=>$userId]);
-        $pdo->commit();
-    } catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+        if($ownsTransaction)$pdo->commit();
+    } catch(Throwable $e){if($ownsTransaction && $pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 function exam_results_published(PDO $pdo,int $periodId):bool{return publication_exists($pdo,$periodId,'exam_results');}
 function admission_results_published(PDO $pdo,int $periodId):bool{return publication_exists($pdo,$periodId,'admission_results');}

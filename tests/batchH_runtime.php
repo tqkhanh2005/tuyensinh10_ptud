@@ -208,7 +208,7 @@ function run_route(string $script, array $post, array $session, string $sessionI
     // string literals in the generated script.
     $env = [
         'BATCHH_ROOT' => $root,
-        'BATCHH_CONFIG' => $root . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'config.php',
+        'BATCHH_CONFIG' => $root . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'core' . DIRECTORY_SEPARATOR . 'config.php',
         'BATCHH_TARGET' => $root . DIRECTORY_SEPARATOR . ltrim($script, '/\\'),
         'BATCHH_RESULT' => $resultFile,
         'BATCHH_SESSION_ID' => $sessionId,
@@ -347,7 +347,7 @@ $diagnostic['after_config'] = $captureState();
 // test-only instrumentation: it loads the project's db.php and calls db(),
 // without creating an alternate PDO connection or replacing production code.
 try {
-    require_once $root . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'db.php';
+    require_once $root . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'core' . DIRECTORY_SEPARATOR . 'db.php';
     $childPdo = db();
     $diagnostic['child_db'] = [
         'connected' => true,

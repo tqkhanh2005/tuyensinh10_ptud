@@ -11,6 +11,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../core/db.php';
 require_once __DIR__ . '/exam_organization_service.php';
 require_once __DIR__ . '/exam_grading_service.php';
+require_once __DIR__ . '/council_score_assignment.php';
 require_once __DIR__ . '/../core/excel_service.php';
 
 function exam_sites(PDO $pdo, int $periodId): array {
@@ -805,6 +806,7 @@ function save_scores(PDO $pdo, int $userId, int $periodId, int $subjectId, array
                 throw new InvalidArgumentException('Bài thi không thuộc đúng kỳ/môn hoặc đã thay đổi trạng thái.');
             }
             if(!isset($validated[(string)$row['code']]) || (int)$validated[(string)$row['code']]['paper_id']!==(int)$row['paper_id'])throw new InvalidArgumentException('Điểm không hợp lệ hoặc dữ liệu đã thay đổi.');
+            council_score_assignment($pdo,(int)$paper['id'],$userId);
             if(period_configuration($pdo,$periodId)){$g=$pdo->prepare('SELECT 1 FROM exam_paper_grader_assignments WHERE exam_paper_id=?');$g->execute([$paper['id']]);if(!$g->fetchColumn())throw new RuntimeException('Chưa phân công người chấm ban đầu.');}
             $insert->execute(['paper' => (int)$row['paper_id'], 'code' => (string)$row['code'], 's1' => $row['score_1'], 's2' => $row['score_2'], 'total' => (float)$row['total_score'], 'user' => $userId]);
             $update->execute(['id' => (int)$row['paper_id'], 'p' => $periodId, 's' => $subjectId]);
@@ -886,7 +888,7 @@ function save_score_import_batch(PDO $pdo, int $batchId, int $userId): void {
         unset($row);
         $input=[];foreach($valid as $row)$input[$row['code']]=['score_1'=>$row['score_1'] ?? '', 'score_2'=>$row['score_2'] ?? '', 'total_score'=>$row['total_score']];
         $check=validate_score_rows($pdo,(int)$batch['admission_period_id'],(int)$batch['exam_subject_id'],$input);if($check['errors'] || count($check['valid'])!==count($valid))throw new RuntimeException('Dữ liệu preview đã thay đổi; kiểm tra lại điểm danh và điểm.');
-        if(period_configuration($pdo,(int)$batch['admission_period_id'])){$g=$pdo->prepare('SELECT 1 FROM exam_paper_grader_assignments WHERE exam_paper_id=?');foreach($valid as $row){$g->execute([$row['paper_id']]);if(!$g->fetchColumn())throw new RuntimeException('Chưa phân công người chấm ban đầu.');}}
+        if(period_configuration($pdo,(int)$batch['admission_period_id'])){$g=$pdo->prepare('SELECT 1 FROM exam_paper_grader_assignments WHERE exam_paper_id=?');foreach($valid as $row){council_score_assignment($pdo,(int)$row['paper_id'],$userId);$g->execute([$row['paper_id']]);if(!$g->fetchColumn())throw new RuntimeException('Chưa phân công người chấm ban đầu.');}}
         $insert = $pdo->prepare('INSERT INTO scores(exam_paper_id,anonymous_code,score_1,score_2,total_score,entered_by) VALUES(:p,:c,:s1,:s2,:t,:u)');
         $update = $pdo->prepare('UPDATE exam_papers SET paper_status="scored" WHERE id=:id AND paper_status="coded"');
         foreach ($valid as $row) { $insert->execute(['p' => $row['paper_id'], 'c' => $row['code'], 's1' => $row['score_1'], 's2' => $row['score_2'], 't' => $row['total_score'], 'u' => $userId]); $update->execute(['id' => $row['paper_id']]); if ($update->rowCount() !== 1) throw new InvalidArgumentException('Trạng thái bài thi đã thay đổi.'); }

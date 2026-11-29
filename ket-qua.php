@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__.'/includes/core/auth.php';
+require_route_role(__FILE__);
+
 /**
  * FR/UC: FR cổng công khai — Thông tin tuyển sinh TP.HCM.
  * Vai trò: Khách và người dùng theo quyền.
@@ -20,6 +23,7 @@ $searchResult = null;
 $searchError = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf();
     $cccd = trim($_POST['cccd'] ?? '');
     $captchaText = strtoupper(trim($_POST['captchaText'] ?? ''));
     $captchaToken = trim($_POST['captchaToken'] ?? '');
@@ -45,12 +49,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'SELECT id, candidate_code, national_id, full_name, date_of_birth, gender,
                         exam_number, exam_site_name, exam_room_name, exam_schedule
                  FROM candidates
-                 WHERE national_id = :identifier
-                    OR candidate_code = :identifier
-                    OR exam_number = :identifier
+                 WHERE user_id = :owner AND (national_id = :identifier
+                    OR candidate_code = :code
+                    OR exam_number = :number)
                  LIMIT 1'
             );
-            $candidateStmt->execute(['identifier' => $cccd]);
+            $candidateStmt->execute(['owner'=>(int)auth_user()['user_id'],'identifier'=>$cccd,'code'=>$cccd,'number'=>$cccd]);
             $candidate = $candidateStmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$candidate) {
@@ -116,7 +120,7 @@ require __DIR__ . '/includes/layout/navbar.php';
 
       <!-- Card Form tra cứu -->
       <div class="card border-0 shadow-sm rounded-4 bg-white p-4 p-md-5 mb-4">
-        <form method="post" action="<?= url('/ket-qua.php') ?>">
+        <form method="post" action="<?= url('/ket-qua.php') ?><?=csrf_field()?>">
           <!-- Nhập SBD hoặc CCCD -->
           <div class="mb-4">
             <label for="input-cccd" class="form-label fw-bold text-dark mb-2">

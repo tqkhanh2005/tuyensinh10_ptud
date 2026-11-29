@@ -7,6 +7,9 @@
  * Dữ liệu: admission_quotas, schools, admission_periods.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 require_once __DIR__.'/../includes/core/config.php';
 require_once __DIR__.'/../includes/publication/publication_service.php';
 require_permission('quota.view');

@@ -8,6 +8,9 @@
  */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__.'/../includes/core/auth.php';
 require_once __DIR__.'/../includes/exam/exam_service.php';
 require_permission('exam.manage');
 $pdo=db();$period=(int)($_GET['period_id'] ?? 0);

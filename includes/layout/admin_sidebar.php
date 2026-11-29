@@ -20,82 +20,12 @@ $roleCode = auth_has_role('so_gdtd') ? 'Sở GD&ĐT' : (auth_has_role('admin') ?
 $reqUri = (string)($_SERVER['REQUEST_URI'] ?? '');
 
 require_once __DIR__.'/admin_use_cases.php';
-$menuGroups = [
-    [
-        'title' => 'TỔNG QUAN',
-        'items' => [
-            [
-                'id' => 'admin-dashboard',
-                'title' => 'Tổng quan',
-                'url' => url('/admin/index.php'),
-                'active' => ($activePage === 'admin-dashboard' || (strpos($reqUri, '/admin') !== false && strpos($reqUri, '/admission') === false)),
-            ],
-        ],
-    ],
-    [
-        'title' => 'DỮ LIỆU CƠ SỞ',
-        'items' => [
-            [
-                'id' => 'candidates',
-                'title' => 'Quản lý thí sinh',
-                'url' => url('/candidates/index.php'),
-                'permission' => 'candidate.manage',
-                'active' => ($activePage === 'candidates' || strpos($reqUri, '/candidates') !== false),
-            ],
-            [
-                'id' => 'schools',
-                'title' => 'Quản lý trường học',
-                'url' => url('/schools/index.php'),
-                'permission' => 'school.manage',
-                'active' => ($activePage === 'schools' || strpos($reqUri, '/schools') !== false),
-            ],
-            [
-                'id' => 'adjustments',
-                'title' => 'Duyệt điều chỉnh hồ sơ',
-                'url' => url('/adjustments/index.php'),
-                'permission' => 'adjustment.review',
-                'active' => ($activePage === 'adjustments' || strpos($reqUri, '/adjustments') !== false),
-            ],
-            [
-                'id' => 'staff',
-                'title' => 'Quản lý giáo viên',
-                'url' => url('/staff/index.php'),
-                'permission' => 'staff.manage',
-                'active' => ($activePage === 'staff' || strpos($reqUri, '/staff') !== false),
-            ],
-        ],
-    ],
-    ...admin_use_case_groups(),
-    [
-        'title' => 'CÀI ĐẶT',
-        'items' => [
-            [
-                'id' => 'change-password',
-                'title' => 'Đổi mật khẩu',
-                'url' => url('/auth/change-password.php'),
-                'active' => ($activePage === 'change-password' || strpos($reqUri, '/auth/change-password') !== false),
-            ],
-            [
-                'id' => 'public-site',
-                'title' => 'Xem trang công khai',
-                'url' => url('/'),
-                'target' => '_blank',
-                'active' => false,
-            ],
-            [
-                'id' => 'logout',
-                'title' => 'Đăng xuất',
-                'url' => url('/auth/logout.php'),
-                'active' => false,
-            ],
-        ],
-    ],
-];
-?>
+$menuGroups = array_merge(admin_use_case_groups(),[['title'=>'TÀI KHOẢN','items'=>[['title'=>'Đổi mật khẩu','url'=>url('/auth/change-password.php'),'active'=>false],['title'=>'Đăng xuất','url'=>url('/auth/logout.php'),'active'=>false]]]]);
+$roleLabel=role_policy()[auth_actor()]['label'];$roleCode=$roleLabel;?>
 <aside id="adminSidebar" class="admin-sidebar d-flex flex-column flex-shrink-0 bg-white border-end shadow-sm">
   <!-- Brand / Header -->
   <div class="sidebar-header px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
-    <a href="<?= url('/admin/index.php') ?>" class="d-flex align-items-center gap-3 text-decoration-none">
+    <a href="<?= e(auth_landing_url()) ?>" class="d-flex align-items-center gap-3 text-decoration-none">
       <img src="<?= asset('img/graduate.png') ?>" alt="Logo" class="sidebar-logo">
       <div class="d-flex flex-column">
         <span class="sidebar-brand-sub fw-bold text-uppercase">SỞ GD&ĐT TP.HCM</span>

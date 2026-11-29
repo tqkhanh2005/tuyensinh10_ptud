@@ -46,7 +46,7 @@ foreach ($suites as $suite) {
         $childEnvironment = $environment;
         $childEnvironment['DB_NAME'] = $clone;
         $log = $directory . '/workflow_' . $suite . '.log';
-        $process = proc_open([PHP_BINARY, '-d', 'output_buffering=65536', __DIR__ . '/batch' . $suite . '_runtime.php'], [0 => ['pipe', 'r'], 1 => ['file', $log, 'w'], 2 => ['redirect', 1]], $pipes, dirname(__DIR__), $childEnvironment);
+        $process = proc_open([PHP_BINARY, '-d', 'output_buffering=65536', '-d', 'session.save_path=' . sys_get_temp_dir(), __DIR__ . '/batch' . $suite . '_runtime.php'], [0 => ['pipe', 'r'], 1 => ['file', $log, 'w'], 2 => ['redirect', 1]], $pipes, dirname(__DIR__), $childEnvironment);
         if (!is_resource($process)) throw new RuntimeException('Could not launch workflow checks.');
         fclose($pipes[0]);
         $code = proc_close($process);

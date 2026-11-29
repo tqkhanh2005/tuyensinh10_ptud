@@ -11,6 +11,13 @@ function grading_filter_context(PDO $pdo,int $period,int $subject=0): array {
     $periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY id DESC')->fetchAll();
     if(!$period)$period=(int)($periods[0]['id'] ?? 0);
     $q=$pdo->prepare('SELECT id,name FROM exam_subjects WHERE admission_period_id=? ORDER BY exam_date,start_time,id');$q->execute([$period]);$subjects=$q->fetchAll();
+    $scope=auth_council_scope();
+    if($scope){
+        if($period!==(int)$scope['admission_period_id'])rbac_forbidden();
+        $periods=array_values(array_filter($periods,static fn($p)=>(int)$p['id']===(int)$scope['admission_period_id']));
+        $subjects=array_values(array_filter($subjects,static fn($s)=>in_array((int)$s['id'],$scope['subject_ids'],true)));
+        if($subject && !in_array($subject,array_map('intval',array_column($subjects,'id')),true))rbac_forbidden();
+    }
     if(!$subject || !in_array($subject,array_map('intval',array_column($subjects,'id')),true))$subject=(int)($subjects[0]['id'] ?? 0);
     return compact('periods','subjects','period','subject');
 }

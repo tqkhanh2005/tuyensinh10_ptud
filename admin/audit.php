@@ -7,6 +7,9 @@
  * Dữ liệu: Các bảng theo chức năng; nhật ký của ứng dụng.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 require_once __DIR__.'/../includes/layout/admin_layout.php';
 require_once __DIR__.'/../includes/admission/admission_period_configuration.php';
 require_once __DIR__.'/../includes/core/audit_labels.php';

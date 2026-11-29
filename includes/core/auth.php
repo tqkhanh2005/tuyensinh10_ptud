@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/role_policy.php';
 
 function auth_login(string $username, string $password): bool
 {
@@ -40,7 +41,7 @@ function auth_login(string $username, string $password): bool
     $roles = $roleStmt->fetchAll();
 
     // A user without an active RBAC role must not enter an authenticated session.
-    if (!$roles) {
+    if (count($roles)!==1 || !isset(role_policy()[$roles[0]['code']])) {
         return false;
     }
 
@@ -93,27 +94,24 @@ function require_auth(): void
     }
     $q=db()->prepare('SELECT 1 FROM users u WHERE u.id=? AND u.active=1 AND EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id AND r.active=1 WHERE ur.user_id=u.id)');
     $q->execute([(int)(auth_user()['user_id']??auth_user()['id']??0)]);
-    if(!$q->fetchColumn()){http_response_code(403);exit('403 Forbidden - Tài khoản không còn hoạt động hoặc vai trò đã bị thu hồi.');}
+    if(!$q->fetchColumn() || auth_actor()===null){http_response_code(403);exit('403 Forbidden - Tài khoản không còn hoạt động hoặc vai trò đã bị thu hồi.');}
+    $q=db()->prepare('SELECT must_change_password FROM users WHERE id=?');
+    $q->execute([(int)auth_user()['user_id']]);
+    $script=str_replace('\\','/',$_SERVER['SCRIPT_FILENAME'] ?? '');
+    if($q->fetchColumn() && !in_array(basename($script),['change-password.php','logout.php'],true)){
+        header('Location: '.url('/auth/change-password.php'));exit;
+    }
 }
 
 function auth_has_role(string $role): bool
 {
-    $u = auth_user();
-    if ($u === null) {
-        return false;
-    }
-
-    $roles = $u['roles'] ?? [];
-    if(!is_array($roles) || !in_array($role,$roles,true))return false;
-    $q=db()->prepare('SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id AND r.active=1 JOIN users u ON u.id=ur.user_id AND u.active=1 WHERE ur.user_id=? AND r.code=? LIMIT 1');
-    $q->execute([(int)($u['user_id']??$u['id']??0),$role]);
-    return (bool)$q->fetchColumn();
+    return auth_actor()===$role;
 }
 
-function require_role(string $role): void
+function require_role($role): void
 {
     require_auth();
-    if (!auth_has_role($role)) {
+    if (!in_array(auth_actor(),(array)$role,true)) {
         http_response_code(403);
         exit('403 Forbidden');
     }
@@ -126,6 +124,8 @@ function auth_has_permission(string $permission): bool
     if (!$u) {
         return false;
     }
+    $actor=auth_actor();
+    if(!$actor || !in_array($permission,role_policy()[$actor]['permissions'],true))return false;
 
     $s = db()->prepare(
         'SELECT 1

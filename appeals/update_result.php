@@ -7,6 +7,9 @@
  * Dữ liệu: appeal_requests, appeal_results, score_change_logs, appeal_grader_assignments.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/appeals/appeal_service.php';
@@ -32,7 +35,7 @@ $preview = null;
 
 $visibleAppeals=static function(int $period,?int $subject=null)use($pdo,$currentUserId):array{
     $rows=admin_appeals($pdo,$period,$subject);
-    if(!auth_has_permission('council.manage'))$rows=array_values(array_filter($rows,static fn($r)=>(int)($r['assigned_grader_user_id'] ?? 0)===$currentUserId));
+    if(!auth_has_permission('council.manage'))$rows=array_values(array_filter($rows,static fn($r)=>empty($r['assigned_grader_user_id']) || (int)$r['assigned_grader_user_id']===$currentUserId));
     return $rows;
 };
 
@@ -316,7 +319,9 @@ if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='si
                   <label class="form-label w-100">Lý do / biên bản thay đổi<textarea name="reason" class="form-control form-control-sm" rows="2" required><?=e($retry?(string)($_POST['reason'] ?? ''):'')?></textarea></label>
                   <button class="btn btn-sm btn-success" type="submit">Lưu điểm và lý do</button>
                 </form>
-              <?php elseif ($r['status'] === 'completed'): ?>
+              <?php elseif($appealMode==='manual' && $r['status']==='pending' && empty($r['assigned_grader_user_id'])): ?>
+<form method="post"><?=csrf_field()?><input type="hidden" name="period_id" value="<?=$periodId?>"><input type="hidden" name="subject_id" value="<?=$subjectId?>"><input type="hidden" name="appeal_id" value="<?=(int)$r['id']?>"><button class="btn btn-primary btn-sm" name="action" value="start_grading">Nhận xử lý kết quả</button></form>
+<?php elseif ($r['status'] === 'completed'): ?>
                 <span class="badge bg-success bg-opacity-10 text-success rounded-pill">Điểm mới: <?= e((string)$r['new_score']) ?></span>
               <?php elseif ($r['status'] === 'cancelled'): ?>
                 <span class="text-muted small">Đơn đã hủy</span>

@@ -7,6 +7,9 @@
  * Dữ liệu: admission_periods, admission_period_configs, admission_runs, admission_results.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 require_once __DIR__.'/../includes/core/audit_labels.php';
 require_once __DIR__.'/../includes/core/auth.php';
 require_once __DIR__.'/../includes/schools/school_admission_service.php';

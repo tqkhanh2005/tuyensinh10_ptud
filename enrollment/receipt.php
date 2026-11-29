@@ -7,6 +7,9 @@
  * Dữ liệu: enrollment_confirmations, admission_results.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 require_once __DIR__.'/../includes/admission/admission_service.php';
 require_once __DIR__.'/../includes/candidates/candidate_service.php';
 require_permission('enrollment.confirm');

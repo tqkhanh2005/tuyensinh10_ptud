@@ -18,14 +18,14 @@ require_once __DIR__ . '/../core/auth.php';
  */
 function auth_is_admin(): bool
 {
-    return auth_has_role('so_gdtd') || auth_has_role('admin');
+    return auth_has_role('so_gdtd');
 }
 
 /** Fail closed before any teacher page reads school data or accepts a submission. */
 function require_teacher_access(): void
 {
     require_auth();
-    if (auth_is_admin()) return;
+    require_role(['teacher_thcs','teacher_thpt']);
     $statement = db()->prepare('SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id AND r.active=1 JOIN staff st ON st.user_id=u.id AND st.active=1 JOIN schools s ON s.id=st.school_id AND s.active=1 WHERE u.id=:id AND u.active=1 AND r.code IN ("teacher","teacher_thcs","teacher_thpt","staff") LIMIT 1');
     $statement->execute(['id'=>(int)(auth_user()['user_id'] ?? 0)]);
     if (!auth_is_teacher() || !$statement->fetchColumn()) {
@@ -202,12 +202,14 @@ function auth_get_candidate_info(): ?array
  */
 function auth_landing_url(): string
 {
-    if (auth_is_admin()) {
-        return url('/admin/index.php');
+    $q=db()->prepare('SELECT must_change_password FROM users WHERE id=?');
+    $q->execute([(int)(auth_user()['user_id'] ?? 0)]);
+    if($q->fetchColumn())return url('/auth/change-password.php');
+    switch(auth_actor()){
+        case 'so_gdtd': return url('/admin/index.php');
+        case 'teacher_thcs': case 'teacher_thpt': return url('/teacher/index.php');
+        case 'candidate': return url('/candidates/portal.php');
+        case 'council_chair': case 'paper_officer': case 'score_officer': case 'appeal_officer': return url('/councils/dashboard.php');
+        default: return url('/auth/login.php');
     }
-    if (auth_is_teacher()) {
-        return url('/teacher/index.php');
-    }
-    return url('/');
 }
-

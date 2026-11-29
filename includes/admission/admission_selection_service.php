@@ -13,7 +13,10 @@ require_once __DIR__.'/../exam/exam_grading_service.php';
 
 function selection_json(array $value): string {return json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);}
 function selection_schema(PDO $pdo): bool {return (bool)$pdo->query("SHOW TABLES LIKE 'admission_run_snapshots'")->fetchColumn();}
-function selection_actor(PDO $pdo,int $actor): void {period_manager($pdo,$actor);}
+function selection_actor(PDO $pdo,int $actor): void {
+    $q=$pdo->prepare('SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id AND r.active=1 WHERE u.id=? AND u.active=1 AND r.code="so_gdtd" AND (SELECT COUNT(*) FROM user_roles x WHERE x.user_id=u.id)=1');
+    $q->execute([$actor]);if(!$q->fetchColumn())throw new RuntimeException('Không có quyền công bố kết quả tuyển sinh.');
+}
 function selection_lock(PDO $pdo,int $period): array {
     $q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=? FOR UPDATE');$q->execute([$period]);$status=$q->fetchColumn();$cfg=period_configuration($pdo,$period);
     if(!$status || !$cfg)throw new RuntimeException('Kỳ chưa có cấu hình theo năm.');
@@ -141,7 +144,7 @@ function selection_preview(PDO $pdo,int $period,int $actor): array {
 /** Đối chiếu lượt xem trước trước khi ghi lượt xét và bản chụp dữ liệu. */
 function selection_calculate(PDO $pdo,int $period,int $actor,?string $previewHash=null): int {
     if(!$previewHash)throw new RuntimeException('Cần chạy xem trước và xác nhận lưu.');
-    selection_actor($pdo,$actor);$pdo->beginTransaction();try{
+    selection_actor($pdo,$actor);$ownsTransaction=!$pdo->inTransaction();if($ownsTransaction)$pdo->beginTransaction();try{
         selection_lock($pdo,$period);selection_assert_not_saved($pdo,$period);$errors=selection_prerequisites($pdo,$period);if($errors)throw new RuntimeException(implode(' ',$errors));
         $inputs=selection_inputs($pdo,$period);$plan=selection_plan($inputs);if(!hash_equals($previewHash,$plan['hash']))throw new RuntimeException('Dữ liệu đã thay đổi. Hãy chạy xem trước lại.');if($plan['tie'])throw new RuntimeException('Vẫn đồng điểm gốc tại ranh giới chỉ tiêu; chưa thể lưu.');if($plan['errors'])throw new RuntimeException(implode(' ',$plan['errors']));
         $status=$plan['tie']?'blocked':'calculated';$reason=$plan['tie']?'Đồng điểm tại ranh giới chỉ tiêu; cần rà soát biên bản xét tuyển.':null;
@@ -151,8 +154,8 @@ function selection_calculate(PDO $pdo,int $period,int $actor,?string $previewHas
             foreach($inputs['aspirations'] as $a){$c=$plan['candidates'][(int)$a['candidate_id']];$selected=($plan['assigned'][(int)$a['candidate_id']] ?? 0)===(int)$a['id'];$insert->execute([$run,$period,$a['candidate_id'],$a['id'],$a['school_id'],$a['priority_order'],$c['score_total'],$c['priority_points'],$c['admission_score'],$plan['ranks'][(int)$a['id']] ?? null,$selected?'admitted':($c['eligible_selection']?'not_admitted':'unprocessed')]);}
         }
         $pdo->prepare('INSERT INTO admission_run_snapshots(admission_run_id,input_hash,inputs,report) VALUES(?,?,?,?)')->execute([$run,$plan['hash'],selection_json($inputs),selection_json($plan)]);
-        period_event($pdo,$period,$actor,'selection_calculated',['run'=>$run,'status'=>$status,'admitted'=>count($plan['assigned'])]);$pdo->commit();return $run;
-    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+        period_event($pdo,$period,$actor,'selection_calculated',['run'=>$run,'status'=>$status,'admitted'=>count($plan['assigned'])]);if($ownsTransaction)$pdo->commit();return $run;
+    }catch(Throwable $e){if($ownsTransaction && $pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 function selection_tie_resolve(PDO $pdo,int $period,int $run,string $key,array $chosen,string $evidence,int $actor): void {
     selection_actor($pdo,$actor);$evidence=trim($evidence);if(mb_strlen($evidence)<10 || mb_strlen($evidence)>4000)throw new InvalidArgumentException('Ghi biên bản rà soát từ 10–4000 ký tự.');
@@ -177,7 +180,7 @@ function selection_assert_current(PDO $pdo,int $period,int $run): array {
     return $snap;
 }
 function selection_review(PDO $pdo,int $period,int $run,int $actor): void {
-    selection_actor($pdo,$actor);$pdo->beginTransaction();try{selection_lock($pdo,$period);selection_assert_current($pdo,$period,$run);$pdo->prepare('UPDATE admission_run_snapshots SET reviewed_by=?,reviewed_at=NOW() WHERE admission_run_id=?')->execute([$actor,$run]);period_event($pdo,$period,$actor,'selection_review',['run'=>$run]);$pdo->commit();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+    selection_actor($pdo,$actor);$ownsTransaction=!$pdo->inTransaction();if($ownsTransaction)$pdo->beginTransaction();try{selection_lock($pdo,$period);selection_assert_current($pdo,$period,$run);$pdo->prepare('UPDATE admission_run_snapshots SET reviewed_by=?,reviewed_at=NOW() WHERE admission_run_id=?')->execute([$actor,$run]);period_event($pdo,$period,$actor,'selection_review',['run'=>$run]);if($ownsTransaction)$pdo->commit();}catch(Throwable $e){if($ownsTransaction && $pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 /** Called by publication service inside its transaction. */
 function selection_publish_check(PDO $pdo,int $period): int {

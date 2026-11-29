@@ -7,10 +7,13 @@
  * Dữ liệu: exam_sites, exam_rooms, exam_papers, scores.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 require_once __DIR__.'/../includes/exam/exam_service.php';
 require_once __DIR__.'/../includes/layout/workflow_layout.php';
-$roomDirectoryMode=$roomDirectoryMode ?? 'manage';
-require_permission($roomDirectoryMode==='assign'?'exam.allocate':'exam.manage');
+$roomDirectoryMode='assign';
+require_permission('room.assign');
 $directoryTitle=$roomDirectoryMode==='assign'?'Xếp thí sinh vào phòng thi':'Quản lý phòng thi';
 $pdo=db();$periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY id DESC')->fetchAll();
 $periodId=(int)($_GET['period_id'] ?? ($periods[0]['id'] ?? 0));

@@ -92,7 +92,7 @@ function run_uc03_route(array $post, array $session, ?array $files = null): arra
 
     $env = [
         'BATCHI_ROOT' => $root,
-        'BATCHI_CONFIG' => $root . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'config.php',
+        'BATCHI_CONFIG' => $root . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'core' . DIRECTORY_SEPARATOR . 'config.php',
         'BATCHI_TARGET' => $root . DIRECTORY_SEPARATOR . 'appeals' . DIRECTORY_SEPARATOR . 'update_result.php',
         'BATCHI_RESULT' => $resultFile,
         'BATCHI_SESSION_ID' => bin2hex(random_bytes(16)),

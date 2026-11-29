@@ -1376,6 +1376,12 @@ try {
      * ------------------------------------------------------------
      */
 
+    // Quotas are editable only in draft; the preceding registration tests need published periods.
+    test(31, 'UC20 published quota is locked', function () use ($pdo, $period1, $school1) {
+        must_fail(fn() => quota_save_all($pdo, $period1, [(string)$school1 => '100']), 'bản nháp');
+    });
+    $pdo->prepare('UPDATE admission_periods SET status="draft" WHERE id IN (?,?)')->execute([$period1, $period2]);
+
     /*
      * 23. Valid quota
      */

@@ -380,6 +380,8 @@ function candidate_import_validate_batch(PDO $pdo, array $rawRows): array
  */
 function candidate_import_execute(PDO $pdo, array $normalizedRows): int
 {
+    foreach($normalizedRows as $row)auth_assert_school((int)$row['middle_school_id']);
+
     if (empty($normalizedRows)) {
         throw new InvalidArgumentException('Không có dữ liệu hợp lệ để nhập vào hệ thống.');
     }

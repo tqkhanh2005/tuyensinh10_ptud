@@ -1,11 +1,14 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: '')) exit(2);
+define('ADMISSION_BYPASS_TIME_LIMITS', false);
+define('ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS', false);
 require_once __DIR__.'/../includes/schools/school_admission_service.php';
 require_once __DIR__.'/../includes/candidates/candidate_service.php';
 require_once __DIR__.'/../includes/appeals/appeal_service.php';
 require_once __DIR__.'/../includes/admission/admission_service.php';
 $pdo=db();$pdo->exec((string)file_get_contents(__DIR__.'/../database/015_admission_period_configuration.sql'));
+$pdo->exec('UPDATE admission_periods SET status="closed" WHERE status="published"'); // Disposable clone only.
 $checks=0;$assert=static function(bool $ok,string $label)use(&$checks):void { if(!$ok)throw new RuntimeException($label);echo 'PASS TEST ',++$checks,': ',$label,PHP_EOL; };
 $reject=static function(callable $op,string $label)use($assert):void {$caught=false;try{$op();}catch(Throwable $e){$caught=true;}$assert($caught,$label);};
 $actor=(int)$pdo->query('SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.code="so_gdtd" ORDER BY u.id LIMIT 1')->fetchColumn();
@@ -65,15 +68,16 @@ $official['reviewed']='1';period_configuration_save($pdo,$officialId,$official,$
 period_configuration_transition($pdo,$officialId,'published',$actor,period_configuration($pdo,$officialId)['revision']);quota_publish($pdo,$officialId);
 $assert(period_publicly_visible($pdo,$officialId),'Reviewed official published period may expose quotas');
 $assert((int)$pdo->query('SELECT COUNT(*) FROM admission_quotas WHERE admission_period_id='.$officialId.' AND published_at IS NOT NULL')->fetchColumn()===1,'Quota publication is explicit and period-specific');
-$assert(count(array_filter(admission_check_prerequisites($pdo,$officialId),fn($e)=>str_contains($e,'chỉ dùng mô phỏng')))>0,'Uncertified calculation cannot run as official selection');
+$assert(admission_check_prerequisites($pdo,$officialId)===selection_prerequisites($pdo,$officialId) && count(selection_prerequisites($pdo,$officialId))>0,'Managed official period uses selection readiness and rejects missing exam prerequisites');
 $assert((int)$pdo->query('SELECT COUNT(*) FROM admission_period_events WHERE admission_period_id='.$id)->fetchColumn()>=4,'Configuration and state changes have an audit trail');
 period_configuration_transition($pdo,$officialId,'closed',$actor,period_configuration($pdo,$officialId)['revision']);
 
 // Actual controller checks on a local server configured exclusively for this restored database.
 $temp=sys_get_temp_dir().'/ts10_period_'.bin2hex(random_bytes(8));mkdir($temp,0700,true);$server=null;
+file_put_contents($temp.'/router.php', '<?php define("ADMISSION_BYPASS_TIME_LIMITS", false); define("ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS", false); return require '.var_export(dirname(__DIR__).'/router.php',true).';');
 try {
     $socket=stream_socket_server('tcp://127.0.0.1:0',$err,$message);$address=stream_socket_get_name($socket,false);fclose($socket);
-    $server=proc_open([PHP_BINARY,'-d','session.save_path='.$temp,'-S',$address,'router.php'],[0=>['pipe','r'],1=>['file',$temp.'/server.log','w'],2=>['redirect',1]],$pipes,dirname(__DIR__),getenv());fclose($pipes[0]);
+    $server=proc_open([PHP_BINARY,'-d','session.save_path='.$temp,'-S',$address,$temp.'/router.php'],[0=>['pipe','r'],1=>['file',$temp.'/server.log','w'],2=>['redirect',1]],$pipes,dirname(__DIR__),getenv());fclose($pipes[0]);
     $session=static function(int $uid)use($pdo,$temp):array {
         $q=$pdo->prepare('SELECT * FROM users WHERE id=?');$q->execute([$uid]);$u=$q->fetch();
         $q=$pdo->prepare('SELECT r.code FROM roles r JOIN user_roles ur ON ur.role_id=r.id WHERE ur.user_id=? AND r.active=1');$q->execute([$uid]);$roles=$q->fetchAll(PDO::FETCH_COLUMN);
@@ -88,17 +92,24 @@ try {
     $admin=$session($actor);$student=$session((int)$a['user_id']);
     $page=$http('/admission/create.php',$admin);$assert($page['status']===200 && str_contains($page['body'],'adjustment_start') && str_contains($page['body'],'enrollment_end'),'HTTP create form exposes all four configured phases');
     $assert($http('/admission/manage.php?id='.$id,$student)['status']===403,'Student cannot access period management');
-    $page=$http('/admission/create.php',$admin,['csrf_token'=>'bad',...$data]);$assert($page['status']===400,'HTTP rejects missing or invalid CSRF');
-    $page=$http('/admission/create.php',$admin,['csrf_token'=>$admin['csrf'],'action'=>'save',...$data]);
+    $page=$http('/admission/create.php',$admin,array_merge(['csrf_token'=>'bad'],$data));$assert($page['status']===400,'HTTP rejects missing or invalid CSRF');
+    $page=$http('/admission/create.php',$admin,array_merge(['csrf_token'=>$admin['csrf'],'action'=>'save'],$data));
     $assert($page['status']===302 && preg_match('/id=([0-9]+)/',$page['headers'],$m)===1,'HTTP creates a draft and redirects to its configuration');$httpId=(int)$m[1];
     $page=$http('/admission/manage.php?id='.$httpId,$admin);
     $assert($page['status']===200 && !preg_match('/Warning:|Fatal error/',$page['body']) && str_contains($page['body'],'MÔ PHỎNG'),'Saved HTTP draft shows simulation label without runtime errors');
     $page=$http('/admission/period_status.php?id='.$httpId,$admin,['csrf_token'=>$admin['csrf'],'action'=>'published','revision'=>period_configuration($pdo,$httpId)['revision']]);
     $assert($page['status']===200 && str_contains($page['body'],'Chưa đủ thời hạn'),'HTTP publish shows prerequisite errors');
-    $page=$http('/admission/period_deadlines.php?id='.$httpId,$admin,['csrf_token'=>$admin['csrf'],'action'=>'save','revision'=>period_configuration($pdo,$httpId)['revision'],...$timed]);
+    $page=$http('/admission/period_deadlines.php?id='.$httpId,$admin,array_merge(['csrf_token'=>$admin['csrf'],'action'=>'save','revision'=>period_configuration($pdo,$httpId)['revision']],$timed));
     $assert($page['status']===302,'HTTP saves complete draft windows');
-    $page=$http('/quotas/index.php?period_id='.$httpId,$admin,['csrf_token'=>$admin['csrf'],'quota'=>[$ids[0]=>100],'configuration_revision'=>period_configuration($pdo,$httpId)['revision']]);
-    $assert($page['status']===200 && str_contains($page['body'],'Lưu chỉ tiêu tuyển sinh thành công.'),'HTTP quota form saves a school quota with its revision');
+    $page=$http('/quotas/index.php?period_id='.$httpId,$admin);
+    $assert(preg_match('/name="snapshot" value="([^"]+)"/',$page['body'],$snapshotMatch)===1,'Quota form supplies its current snapshot');
+    $quotaPost=['csrf_token'=>$admin['csrf'],'action'=>'preview','snapshot'=>$snapshotMatch[1],'quota'=>[$ids[0]=>100],'configuration_revision'=>period_configuration($pdo,$httpId)['revision']];
+    $page=$http('/quotas/index.php?period_id='.$httpId,$admin,$quotaPost);
+    $assert($page['status']===200 && preg_match('/name="confirmation_token" value="([^"]+)"/',$page['body'],$tokenMatch)===1,'HTTP quota preview requires explicit confirmation');
+    $quotaPost['action']='confirm';$quotaPost['confirmation_token']=$tokenMatch[1];
+    $page=$http('/quotas/index.php?period_id='.$httpId,$admin,$quotaPost);
+    $saved=$pdo->prepare('SELECT quota FROM admission_quotas WHERE admission_period_id=? AND school_id=?');$saved->execute([$httpId,$ids[0]]);
+    $assert($page['status']===302 && (int)$saved->fetchColumn()===100,'HTTP quota confirmation saves the reviewed school quota');
     $page=$http('/admission/period_status.php?id='.$httpId,$admin,['csrf_token'=>$admin['csrf'],'action'=>'published','revision'=>period_configuration($pdo,$httpId)['revision']]);
     $assert($page['status']===302 && admission_period_find($pdo,$httpId)['status']==='published','HTTP publishes the complete simulation period');
     $page=$http('/quotas/index.php?period_id='.$httpId,$admin,['csrf_token'=>$admin['csrf'],'quota'=>[$ids[0]=>999],'configuration_revision'=>period_configuration($pdo,$httpId)['revision']]);

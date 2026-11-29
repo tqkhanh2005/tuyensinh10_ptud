@@ -20,79 +20,9 @@ $schoolLevel = auth_teacher_level();
 $schoolName = $teacherInfo['school_name'] ?? $teacherInfo['workplace'] ?? 'Trường THCS / THPT';
 $reqUri = (string)($_SERVER['REQUEST_URI'] ?? '');
 
-$menuItems = [
-    [
-        'id' => 'teacher-dashboard',
-        'title' => 'Tổng quan',
-        'url' => url('/teacher/index.php'),
-        'icon' => 'fas fa-home',
-        'active' => ($activePage === 'teacher-dashboard' && (strpos($reqUri, '/teacher/index.php') !== false || substr($reqUri, -8) === '/teacher' || substr($reqUri, -9) === '/teacher/')),
-    ],
-    [
-        'id' => 'candidates',
-        'title' => 'Quản lý thí sinh',
-        'url' => url('/teacher/students.php'),
-        'icon' => 'fas fa-user-graduate',
-        'active' => ($activePage === 'candidates' || strpos($reqUri, '/teacher/students.php') !== false),
-    ],
-    [
-        'id' => 'aspirations',
-        'title' => 'Nguyện vọng đăng ký',
-        'url' => url('/teacher/aspirations.php'),
-        'icon' => 'fas fa-list-ol',
-        'active' => ($activePage === 'aspirations' || strpos($reqUri, '/teacher/aspirations.php') !== false),
-    ],
-    [
-        'id' => 'adjustments',
-        'title' => 'Yêu cầu điều chỉnh',
-        'url' => url('/teacher/adjustments.php'),
-        'icon' => 'fas fa-user-edit',
-        'active' => ($activePage === 'adjustments' || strpos($reqUri, '/teacher/adjustments.php') !== false),
-    ],
-    [
-        'id' => 'scores',
-        'title' => 'Nhập điểm',
-        'url' => url('/teacher/scores.php'),
-        'icon' => 'fas fa-file-signature',
-        'active' => ($activePage === 'scores' || strpos($reqUri, '/teacher/scores.php') !== false),
-    ],
-    [
-        'id' => 'appeals',
-        'title' => 'Phúc khảo',
-        'url' => url('/teacher/appeals.php'),
-        'icon' => 'fas fa-balance-scale',
-        'active' => ($activePage === 'appeals' || strpos($reqUri, '/teacher/appeals.php') !== false),
-    ],
-    [
-        'id' => 'admitted',
-        'title' => 'Danh sách trúng tuyển',
-        'url' => url('/teacher/admitted.php'),
-        'icon' => 'fas fa-award',
-        'active' => ($activePage === 'admitted' || strpos($reqUri, '/teacher/admitted.php') !== false),
-    ],
-    [
-        'id' => 'quotas',
-        'title' => 'Chỉ tiêu tuyển sinh',
-        'url' => url('/teacher/quotas.php'),
-        'icon' => 'fas fa-bullseye',
-        'active' => ($activePage === 'quotas' || strpos($reqUri, '/teacher/quotas.php') !== false),
-    ],
-    [
-        'id' => 'statistics',
-        'title' => 'Thống kê - báo cáo',
-        'url' => url('/teacher/statistics.php'),
-        'icon' => 'fas fa-chart-pie',
-        'active' => ($activePage === 'statistics' || strpos($reqUri, '/teacher/statistics.php') !== false),
-    ],
-    [
-        'id' => 'settings',
-        'title' => 'Cài đặt',
-        'url' => url('/auth/change-password.php'),
-        'icon' => 'fas fa-cog',
-        'active' => ($activePage === 'settings' || strpos($reqUri, '/auth/change-password') !== false),
-    ],
-];
-?>
+require_once __DIR__.'/role_navigation.php';
+$menuItems=[];
+foreach(array_merge([['Tổng quan','/teacher/index.php']],role_navigation(),[['Đổi mật khẩu','/auth/change-password.php'],['Đăng xuất','/auth/logout.php']]) as [$label,$path])$menuItems[]=['id'=>$path,'title'=>$label,'url'=>url($path),'icon'=>'fas fa-circle','active'=>str_contains($reqUri,$path)];?>
 <aside id="teacherSidebar" class="teacher-sidebar d-flex flex-column flex-shrink-0 bg-white border-end shadow-sm">
   <!-- Brand / Header -->
   <div class="sidebar-header px-4 py-3 border-bottom d-flex align-items-center justify-content-between">

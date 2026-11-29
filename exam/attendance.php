@@ -7,5 +7,8 @@
  * Dữ liệu: exam_papers, scores.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 $paperTask='attendance';
 require __DIR__.'/papers.php';

@@ -43,6 +43,9 @@ function candidate_validate(array $input): array
 }
 function candidate_list(array $filters = []): array
 {
+    $scope=auth_school_scope();
+    if($scope!==null)$filters['middle_school_id']=$scope;
+
     $pdo = db();
     $sql = 'SELECT c.*, s.name AS middle_school_name, s.school_code AS middle_school_code
             FROM candidates c
@@ -86,7 +89,9 @@ function candidate_list(array $filters = []): array
 
 function middle_schools_active_list(): array
 {
-    $stmt = db()->query('SELECT id, school_code, name FROM schools WHERE level = "THCS" AND active = 1 ORDER BY name ASC');
+    $scope=auth_school_scope();
+
+    $stmt = db()->query('SELECT id, school_code, name FROM schools WHERE level = "THCS" AND active = 1 AND '.($scope===null?'1=1':'id='.(int)$scope).' ORDER BY name ASC');
     return $stmt->fetchAll();
 }
 function candidate_find(int $id): ?array
@@ -94,6 +99,7 @@ function candidate_find(int $id): ?array
     $stmt = db()->prepare('SELECT c.*,s.name AS middle_school_name FROM candidates c LEFT JOIN schools s ON s.id=c.middle_school_id WHERE c.id=:id LIMIT 1');
     $stmt->execute(['id' => $id]);
     $r = $stmt->fetch();
+    if($r)auth_assert_school((int)$r['middle_school_id']);
     return $r ?: null;
 }
 function candidate_find_by_user(int $userId): ?array
@@ -101,6 +107,7 @@ function candidate_find_by_user(int $userId): ?array
     $stmt = db()->prepare('SELECT * FROM candidates WHERE user_id=:user_id LIMIT 1');
     $stmt->execute(['user_id' => $userId]);
     $r = $stmt->fetch();
+    if($r)auth_assert_school((int)$r['middle_school_id']);
     return $r ?: null;
 }
 function candidate_duplicate(string $nationalId, ?int $excludeId = null): bool
@@ -118,6 +125,8 @@ function candidate_duplicate(string $nationalId, ?int $excludeId = null): bool
 }
 function candidate_create(array $data): int
 {
+    auth_assert_school((int)($data['middle_school_id'] ?? 0));
+
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -205,6 +214,9 @@ function candidate_create(array $data): int
 
 function candidate_update(int $id, array $data): void
 {
+    auth_assert_school((int)($data['middle_school_id'] ?? 0));
+    candidate_find($id);
+
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -303,6 +315,8 @@ function candidate_has_dependencies(int $id): bool
 /** Kiểm tra dữ liệu phụ thuộc trước khi ngừng hoạt động hồ sơ thí sinh. */
 function candidate_deactivate(int $id): void
 {
+    candidate_find($id);
+
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -489,15 +503,17 @@ function adjustment_list(string $status = ''): array
     $sql =
         'SELECT a.*,c.full_name,c.national_id
          FROM adjustment_requests a
-         JOIN candidates c ON c.id=a.candidate_id';
+         JOIN candidates c ON c.id=a.candidate_id WHERE 1=1';
 
     $params = [];
 
     if (in_array($status, ['pending', 'approved', 'rejected'], true)) {
-        $sql .= ' WHERE a.status=:status';
+        $sql .= ' AND a.status=:status';
         $params['status'] = $status;
     }
 
+    $scope=auth_school_scope();
+    if($scope!==null){$sql.=' AND c.middle_school_id=:scope_school';$params['scope_school']=$scope;}
     $sql .= ' ORDER BY a.created_at DESC';
 
     $stmt = db()->prepare($sql);
@@ -560,6 +576,7 @@ function adjustment_review(
             );
         }
 
+        candidate_find((int)$a['candidate_id']);
         if ($a['status'] !== 'pending') {
             throw new RuntimeException(
                 'Yêu cầu đã được xử lý.'
@@ -597,6 +614,7 @@ function adjustment_review(
             );
 
             [$data, $errors] = candidate_validate($new);
+            auth_assert_school((int)$data['middle_school_id']);
 
             if ($errors) {
                 throw new InvalidArgumentException(

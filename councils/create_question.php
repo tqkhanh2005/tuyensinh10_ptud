@@ -7,5 +7,8 @@
  * Dữ liệu: councils, council_members, council_subjects.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
 $councilType='question';
 require __DIR__.'/create.php';

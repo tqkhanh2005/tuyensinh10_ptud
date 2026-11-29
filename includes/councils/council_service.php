@@ -12,6 +12,16 @@ require_once __DIR__ . '/../core/db.php';
 
 const COUNCIL_TYPES = ['invigilation', 'grading', 'appeal', 'question'];
 
+function council_member_roles(string $type): array
+{
+    return [
+        'invigilation'=>['council_chair'=>'Chủ tịch Hội đồng coi thi'],
+        'grading'=>['paper_officer'=>'Cán bộ nhập phách','score_officer'=>'Cán bộ nhập điểm'],
+        'appeal'=>['appeal_officer'=>'Hội đồng chấm thi phúc khảo'],
+        'question'=>['ra đề'=>'Ra đề','phản biện'=>'Phản biện','thẩm định'=>'Thẩm định'],
+    ][$type] ?? [];
+}
+
 function council_type_label(string $type): string
 {
     return [
@@ -72,6 +82,7 @@ function council_validate_members(PDO $pdo, array $members, string $type): array
         if (isset($ids[$staffId])) throw new InvalidArgumentException('Không được trùng thành viên trong cùng hội đồng.');
         $ids[$staffId]=true;
         $role=trim((string)($member['role_name'] ?? ''));
+        if(!array_key_exists($role,council_member_roles($type)))throw new InvalidArgumentException('Vai trò không thuộc loại hội đồng đã chọn.');
         $task=trim((string)($member['task_name'] ?? ''));
         if ($type==='question' && $role==='') {
             throw new InvalidArgumentException('Hội đồng ra đề phải phân công vai trò ra đề, phản biện hoặc thẩm định cho từng thành viên.');
@@ -96,6 +107,42 @@ function council_validate_members(PDO $pdo, array $members, string $type): array
 }
 
 require_once __DIR__.'/../exam/exam_organization_service.php';
+
+/** Mật khẩu mặc định của tài khoản hội đồng (không bắt buộc đổi; cán bộ có thể tự đổi trong menu Tài khoản). */
+const COUNCIL_DEFAULT_PASSWORD='1111';
+
+/** Tiền tố tên tài khoản theo loại hội đồng: CT = chấm thi / coi thi, PK = phúc khảo. */
+function council_username_prefix(string $type): string
+{
+    return ['invigilation'=>'CT','grading'=>'CT','appeal'=>'PK'][$type] ?? 'HD';
+}
+
+/** Bỏ dấu tiếng Việt; không phụ thuộc extension intl. */
+function council_ascii(string $text): string
+{
+    return strtr($text,['À'=>'A','Á'=>'A','Â'=>'A','Ã'=>'A','Ä'=>'A','Å'=>'A','Ç'=>'C','È'=>'E','É'=>'E','Ê'=>'E','Ë'=>'E','Ì'=>'I','Í'=>'I','Î'=>'I','Ï'=>'I','Ñ'=>'N','Ò'=>'O','Ó'=>'O','Ô'=>'O','Õ'=>'O','Ö'=>'O','Ù'=>'U','Ú'=>'U','Û'=>'U','Ü'=>'U','Ý'=>'Y','à'=>'a','á'=>'a','â'=>'a','ã'=>'a','ä'=>'a','å'=>'a','ç'=>'c','è'=>'e','é'=>'e','ê'=>'e','ë'=>'e','ì'=>'i','í'=>'i','î'=>'i','ï'=>'i','ñ'=>'n','ò'=>'o','ó'=>'o','ô'=>'o','õ'=>'o','ö'=>'o','ù'=>'u','ú'=>'u','û'=>'u','ü'=>'u','ý'=>'y','ÿ'=>'y','Ā'=>'A','ā'=>'a','Ă'=>'A','ă'=>'a','Ą'=>'A','ą'=>'a','Ć'=>'C','ć'=>'c','Ĉ'=>'C','ĉ'=>'c','Ċ'=>'C','ċ'=>'c','Č'=>'C','č'=>'c','Ď'=>'D','ď'=>'d','Đ'=>'D','đ'=>'d','Ē'=>'E','ē'=>'e','Ĕ'=>'E','ĕ'=>'e','Ė'=>'E','ė'=>'e','Ę'=>'E','ę'=>'e','Ě'=>'E','ě'=>'e','Ĝ'=>'G','ĝ'=>'g','Ğ'=>'G','ğ'=>'g','Ġ'=>'G','ġ'=>'g','Ģ'=>'G','ģ'=>'g','Ĥ'=>'H','ĥ'=>'h','Ĩ'=>'I','ĩ'=>'i','Ī'=>'I','ī'=>'i','Ĭ'=>'I','ĭ'=>'i','Į'=>'I','į'=>'i','İ'=>'I','Ĵ'=>'J','ĵ'=>'j','Ķ'=>'K','ķ'=>'k','Ĺ'=>'L','ĺ'=>'l','Ļ'=>'L','ļ'=>'l','Ľ'=>'L','ľ'=>'l','Ń'=>'N','ń'=>'n','Ņ'=>'N','ņ'=>'n','Ň'=>'N','ň'=>'n','Ō'=>'O','ō'=>'o','Ŏ'=>'O','ŏ'=>'o','Ő'=>'O','ő'=>'o','Ŕ'=>'R','ŕ'=>'r','Ŗ'=>'R','ŗ'=>'r','Ř'=>'R','ř'=>'r','Ś'=>'S','ś'=>'s','Ŝ'=>'S','ŝ'=>'s','Ş'=>'S','ş'=>'s','Š'=>'S','š'=>'s','Ţ'=>'T','ţ'=>'t','Ť'=>'T','ť'=>'t','Ũ'=>'U','ũ'=>'u','Ū'=>'U','ū'=>'u','Ŭ'=>'U','ŭ'=>'u','Ů'=>'U','ů'=>'u','Ű'=>'U','ű'=>'u','Ų'=>'U','ų'=>'u','Ŵ'=>'W','ŵ'=>'w','Ŷ'=>'Y','ŷ'=>'y','Ÿ'=>'Y','Ź'=>'Z','ź'=>'z','Ż'=>'Z','ż'=>'z','Ž'=>'Z','ž'=>'z','Ơ'=>'O','ơ'=>'o','Ư'=>'U','ư'=>'u','Ǎ'=>'A','ǎ'=>'a','Ǐ'=>'I','ǐ'=>'i','Ǒ'=>'O','ǒ'=>'o','Ǔ'=>'U','ǔ'=>'u','Ǖ'=>'U','ǖ'=>'u','Ǘ'=>'U','ǘ'=>'u','Ǚ'=>'U','ǚ'=>'u','Ǜ'=>'U','ǜ'=>'u','Ǟ'=>'A','ǟ'=>'a','Ǡ'=>'A','ǡ'=>'a','Ǧ'=>'G','ǧ'=>'g','Ǩ'=>'K','ǩ'=>'k','Ǫ'=>'O','ǫ'=>'o','Ǭ'=>'O','ǭ'=>'o','ǰ'=>'j','Ǵ'=>'G','ǵ'=>'g','Ǹ'=>'N','ǹ'=>'n','Ǻ'=>'A','ǻ'=>'a','Ȁ'=>'A','ȁ'=>'a','Ȃ'=>'A','ȃ'=>'a','Ȅ'=>'E','ȅ'=>'e','Ȇ'=>'E','ȇ'=>'e','Ȉ'=>'I','ȉ'=>'i','Ȋ'=>'I','ȋ'=>'i','Ȍ'=>'O','ȍ'=>'o','Ȏ'=>'O','ȏ'=>'o','Ȑ'=>'R','ȑ'=>'r','Ȓ'=>'R','ȓ'=>'r','Ȕ'=>'U','ȕ'=>'u','Ȗ'=>'U','ȗ'=>'u','Ș'=>'S','ș'=>'s','Ț'=>'T','ț'=>'t','Ȟ'=>'H','ȟ'=>'h','Ȧ'=>'A','ȧ'=>'a','Ȩ'=>'E','ȩ'=>'e','Ȫ'=>'O','ȫ'=>'o','Ȭ'=>'O','ȭ'=>'o','Ȯ'=>'O','ȯ'=>'o','Ȱ'=>'O','ȱ'=>'o','Ȳ'=>'Y','ȳ'=>'y','Ḁ'=>'A','ḁ'=>'a','Ḃ'=>'B','ḃ'=>'b','Ḅ'=>'B','ḅ'=>'b','Ḇ'=>'B','ḇ'=>'b','Ḉ'=>'C','ḉ'=>'c','Ḋ'=>'D','ḋ'=>'d','Ḍ'=>'D','ḍ'=>'d','Ḏ'=>'D','ḏ'=>'d','Ḑ'=>'D','ḑ'=>'d','Ḓ'=>'D','ḓ'=>'d','Ḕ'=>'E','ḕ'=>'e','Ḗ'=>'E','ḗ'=>'e','Ḙ'=>'E','ḙ'=>'e','Ḛ'=>'E','ḛ'=>'e','Ḝ'=>'E','ḝ'=>'e','Ḟ'=>'F','ḟ'=>'f','Ḡ'=>'G','ḡ'=>'g','Ḣ'=>'H','ḣ'=>'h','Ḥ'=>'H','ḥ'=>'h','Ḧ'=>'H','ḧ'=>'h','Ḩ'=>'H','ḩ'=>'h','Ḫ'=>'H','ḫ'=>'h','Ḭ'=>'I','ḭ'=>'i','Ḯ'=>'I','ḯ'=>'i','Ḱ'=>'K','ḱ'=>'k','Ḳ'=>'K','ḳ'=>'k','Ḵ'=>'K','ḵ'=>'k','Ḷ'=>'L','ḷ'=>'l','Ḹ'=>'L','ḹ'=>'l','Ḻ'=>'L','ḻ'=>'l','Ḽ'=>'L','ḽ'=>'l','Ḿ'=>'M','ḿ'=>'m','Ṁ'=>'M','ṁ'=>'m','Ṃ'=>'M','ṃ'=>'m','Ṅ'=>'N','ṅ'=>'n','Ṇ'=>'N','ṇ'=>'n','Ṉ'=>'N','ṉ'=>'n','Ṋ'=>'N','ṋ'=>'n','Ṍ'=>'O','ṍ'=>'o','Ṏ'=>'O','ṏ'=>'o','Ṑ'=>'O','ṑ'=>'o','Ṓ'=>'O','ṓ'=>'o','Ṕ'=>'P','ṕ'=>'p','Ṗ'=>'P','ṗ'=>'p','Ṙ'=>'R','ṙ'=>'r','Ṛ'=>'R','ṛ'=>'r','Ṝ'=>'R','ṝ'=>'r','Ṟ'=>'R','ṟ'=>'r','Ṡ'=>'S','ṡ'=>'s','Ṣ'=>'S','ṣ'=>'s','Ṥ'=>'S','ṥ'=>'s','Ṧ'=>'S','ṧ'=>'s','Ṩ'=>'S','ṩ'=>'s','Ṫ'=>'T','ṫ'=>'t','Ṭ'=>'T','ṭ'=>'t','Ṯ'=>'T','ṯ'=>'t','Ṱ'=>'T','ṱ'=>'t','Ṳ'=>'U','ṳ'=>'u','Ṵ'=>'U','ṵ'=>'u','Ṷ'=>'U','ṷ'=>'u','Ṹ'=>'U','ṹ'=>'u','Ṻ'=>'U','ṻ'=>'u','Ṽ'=>'V','ṽ'=>'v','Ṿ'=>'V','ṿ'=>'v','Ẁ'=>'W','ẁ'=>'w','Ẃ'=>'W','ẃ'=>'w','Ẅ'=>'W','ẅ'=>'w','Ẇ'=>'W','ẇ'=>'w','Ẉ'=>'W','ẉ'=>'w','Ẋ'=>'X','ẋ'=>'x','Ẍ'=>'X','ẍ'=>'x','Ẏ'=>'Y','ẏ'=>'y','Ẑ'=>'Z','ẑ'=>'z','Ẓ'=>'Z','ẓ'=>'z','Ẕ'=>'Z','ẕ'=>'z','ẖ'=>'h','ẗ'=>'t','ẘ'=>'w','ẙ'=>'y','Ạ'=>'A','ạ'=>'a','Ả'=>'A','ả'=>'a','Ấ'=>'A','ấ'=>'a','Ầ'=>'A','ầ'=>'a','Ẩ'=>'A','ẩ'=>'a','Ẫ'=>'A','ẫ'=>'a','Ậ'=>'A','ậ'=>'a','Ắ'=>'A','ắ'=>'a','Ằ'=>'A','ằ'=>'a','Ẳ'=>'A','ẳ'=>'a','Ẵ'=>'A','ẵ'=>'a','Ặ'=>'A','ặ'=>'a','Ẹ'=>'E','ẹ'=>'e','Ẻ'=>'E','ẻ'=>'e','Ẽ'=>'E','ẽ'=>'e','Ế'=>'E','ế'=>'e','Ề'=>'E','ề'=>'e','Ể'=>'E','ể'=>'e','Ễ'=>'E','ễ'=>'e','Ệ'=>'E','ệ'=>'e','Ỉ'=>'I','ỉ'=>'i','Ị'=>'I','ị'=>'i','Ọ'=>'O','ọ'=>'o','Ỏ'=>'O','ỏ'=>'o','Ố'=>'O','ố'=>'o','Ồ'=>'O','ồ'=>'o','Ổ'=>'O','ổ'=>'o','Ỗ'=>'O','ỗ'=>'o','Ộ'=>'O','ộ'=>'o','Ớ'=>'O','ớ'=>'o','Ờ'=>'O','ờ'=>'o','Ở'=>'O','ở'=>'o','Ỡ'=>'O','ỡ'=>'o','Ợ'=>'O','ợ'=>'o','Ụ'=>'U','ụ'=>'u','Ủ'=>'U','ủ'=>'u','Ứ'=>'U','ứ'=>'u','Ừ'=>'U','ừ'=>'u','Ử'=>'U','ử'=>'u','Ữ'=>'U','ữ'=>'u','Ự'=>'U','ự'=>'u','Ỳ'=>'Y','ỳ'=>'y','Ỵ'=>'Y','ỵ'=>'y','Ỷ'=>'Y','ỷ'=>'y','Ỹ'=>'Y','ỹ'=>'y']);
+}
+
+/** Ví dụ: "Bùi Quang Huy" -> "BuiQuangHuy". */
+function council_name_slug(string $fullName): string
+{
+    $parts=preg_split('/[^A-Za-z0-9]+/',council_ascii($fullName),-1,PREG_SPLIT_NO_EMPTY) ?: [];
+    return implode('',array_map(static fn(string $w):string=>ucfirst(strtolower($w)),$parts));
+}
+
+/** Tên tài khoản dạng CT_BuiQuangHuy; trùng thì thêm số 2, 3... phía sau. */
+function council_unique_username(PDO $pdo,string $type,string $fullName): string
+{
+    $base=council_username_prefix($type).'_'.(council_name_slug($fullName) ?: 'CanBo');
+    $base=substr($base,0,90);
+    $username=$base;$n=2;
+    $q=$pdo->prepare('SELECT 1 FROM users WHERE username=? LIMIT 1');
+    while(true){
+        $q->execute([$username]);
+        if(!$q->fetchColumn())return $username;
+        $username=$base.$n++;
+    }
+}
 
 function council_create(PDO $pdo, array $data): int
 {
@@ -139,8 +186,28 @@ function council_create(PDO $pdo, array $data): int
             foreach($subjectIds as $sid)$ins->execute(['c'=>$councilId,'s'=>$sid]);
         }
         $ins=$pdo->prepare('INSERT INTO council_members(council_id,staff_id,role_name,task_name) VALUES(:c,:s,:r,:task)');
-        foreach($members as $m)$ins->execute(['c'=>$councilId,'s'=>$m['staff_id'],'r'=>$m['role_name'],'task'=>$m['task_name']]);
-        $pdo->commit(); return $councilId;
+        $credentials=[];
+        foreach($members as $m){
+            // Lock the staff row and recheck activity inside the account transaction.
+            $q=$pdo->prepare('SELECT full_name FROM staff WHERE id=? AND active=1 FOR UPDATE');$q->execute([$m['staff_id']]);$fullName=$q->fetchColumn();
+            if($fullName===false)throw new RuntimeException('Cán bộ không còn hoạt động.');
+            $ins->execute(['c'=>$councilId,'s'=>$m['staff_id'],'r'=>$m['role_name'],'task'=>$m['task_name']]);
+            $memberId=(int)$pdo->lastInsertId();
+            if($type==='question')continue;
+            $username=council_unique_username($pdo,$type,(string)$fullName);
+            $password=COUNCIL_DEFAULT_PASSWORD;
+            $q=$pdo->prepare('SELECT id FROM roles WHERE code=? AND active=1');$q->execute([$m['role_name']]);$roleId=$q->fetchColumn();
+            if(!$roleId)throw new RuntimeException('Chưa cài đặt vai trò hội đồng. Hãy chạy migration 020.');
+            $pdo->prepare('INSERT INTO users(username,password_hash,full_name,role,active,must_change_password) VALUES(?,?,?,?,1,0)')->execute([$username,password_hash($password,PASSWORD_DEFAULT),$fullName,$m['role_name']]);
+            $userId=(int)$pdo->lastInsertId();
+            $pdo->prepare('INSERT INTO user_roles(user_id,role_id) VALUES(?,?)')->execute([$userId,$roleId]);
+            $pdo->prepare('INSERT INTO council_member_accounts(council_member_id,user_id,role_code) VALUES(?,?,?)')->execute([$memberId,$userId,$m['role_name']]);
+            $credentials[]=['name'=>$fullName,'username'=>$username,'password'=>$password,'role'=>council_member_roles($type)[$m['role_name']]];
+        }
+        $pdo->commit();
+        // One-time delivery in the authenticated creation response; never persisted or logged.
+        $GLOBALS['council_created_credentials']=$credentials;
+        return $councilId;
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 

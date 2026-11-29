@@ -24,13 +24,13 @@ function admin_layout_start(string $pageTitle = 'Quản trị hệ thống', str
 {
     require_auth();
 
-    if (!auth_is_admin()) {
+    if (!in_array(auth_actor(),array_keys(role_policy()),true)) {
         http_response_code(403);
         exit('403 Forbidden - Khu vực chỉ dành cho Quản trị viên và Sở GD&ĐT.');
     }
 
     $user = auth_user();
-    $roleLabel = auth_has_role('so_gdtd') ? 'Cán bộ Sở GD&ĐT' : (auth_has_role('admin') ? 'Quản trị viên hệ thống' : 'Quản trị');
+    $roleLabel = role_policy()[auth_actor()]['label'];
     ?>
 <!DOCTYPE html>
 <html lang="vi">

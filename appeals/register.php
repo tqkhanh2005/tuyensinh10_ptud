@@ -8,6 +8,9 @@
  */
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/auth.php';
+require_route_role(__FILE__);
+
+require_once __DIR__.'/../includes/core/auth.php';
 require_once __DIR__.'/../includes/appeals/appeal_service.php';
 require_once __DIR__.'/../includes/portal/candidate_exam_periods.php';
 require_once __DIR__.'/../includes/layout/workflow_layout.php';
