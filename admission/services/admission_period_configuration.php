@@ -7,8 +7,8 @@
  * Dữ liệu: admission_periods, admission_period_configs, admission_runs, admission_results.
  */
 declare(strict_types=1);
-require_once __DIR__.'/../core/db.php';
-require_once __DIR__.'/../core/testing.php';
+require_once __DIR__.'/../../includes/core/db.php';
+require_once __DIR__.'/../../includes/core/testing.php';
 
 function admission_policy(): array {
     return json_decode((string)file_get_contents(__DIR__.'/../../data/admission_policy_hcm_2026.json'),true,512,JSON_THROW_ON_ERROR);

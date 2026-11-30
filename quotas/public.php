@@ -12,7 +12,7 @@ require_route_role(__FILE__);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';
-require_once __DIR__ . '/../includes/admission/quota_workflow_service.php';
+require_once __DIR__ . '/../admission/services/quota_workflow_service.php';
 $pdo=db();
 $periodId=(int)($_GET['period_id']??0);
 $search = is_scalar($_GET['q'] ?? '') ? trim((string)($_GET['q'] ?? '')) : '';

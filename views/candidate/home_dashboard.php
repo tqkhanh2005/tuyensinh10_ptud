@@ -16,13 +16,13 @@ if (!auth_check() || !auth_has_role('candidate')) {
 }
 
 require_once __DIR__ . '/../../includes/portal/portal_helper.php';
-require_once __DIR__ . '/../../includes/candidates/candidate_service.php';
+require_once __DIR__ . '/../../candidates/services/candidate_service.php';
 
 $candInfo = auth_get_candidate_info();
 if (!$candInfo) {
     return;
 }
-require_once __DIR__.'/../../includes/exam/exam_service.php';
+require_once __DIR__.'/../../exam/services/exam_service.php';
 $homeExamCard=exam_card_for_user(db(),(int)auth_user()['user_id']);
 $candInfo['exam_number']=$homeExamCard['exam_number'] ?? null;
 $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration(db(),(int)$homeExamCard['admission_period_id']):null;

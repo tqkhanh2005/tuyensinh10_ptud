@@ -11,8 +11,8 @@ require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 
 require_once __DIR__.'/../includes/core/auth.php';
-require_once __DIR__.'/../includes/exam/exam_service.php';
-require_once __DIR__.'/../includes/exam/grading_filters.php';
+require_once __DIR__.'/services/exam_service.php';
+require_once __DIR__.'/services/grading_filters.php';
 require_once __DIR__.'/../includes/layout/workflow_layout.php';
 require_permission('exam.manage');$pdo=db();
 $gradingStep=$gradingStep ?? 'overview';

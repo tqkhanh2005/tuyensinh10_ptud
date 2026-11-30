@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
-require_once __DIR__.'/../includes/candidates/candidate_import_service.php';
+require_once __DIR__.'/../candidates/services/candidate_import_service.php';
 $pdo=db(); $identifiers=[];
 foreach(json_decode((string)file_get_contents(__DIR__.'/../data/import/schools_hcm.json'),true,512,JSON_THROW_ON_ERROR) as $school){
-    $rows=candidate_import_parse_csv(__DIR__.'/../data/import/'.$school['slug'].'_360_hoc_sinh.csv');
+    $rows=candidate_import_parse_csv(__DIR__.'/../data/import'.$school['slug'].'_360_hoc_sinh.csv');
     if(count($rows)!==360) throw new RuntimeException('Wrong student count');
     $classes=[];
     $find=$pdo->prepare('SELECT c.*,s.school_code,u.username FROM candidates c JOIN schools s ON s.id=c.middle_school_id JOIN users u ON u.id=c.user_id WHERE c.national_id=?');

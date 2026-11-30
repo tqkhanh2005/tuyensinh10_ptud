@@ -10,8 +10,8 @@ declare(strict_types=1);
 require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 
-require_once __DIR__.'/../includes/candidates/candidate_service.php';
-require_once __DIR__.'/../includes/candidates/adjustment_presentation.php';
+require_once __DIR__.'/../candidates/services/candidate_service.php';
+require_once __DIR__.'/../candidates/services/adjustment_presentation.php';
 require_permission('adjustment.review');
 $status=(string)($_GET['status']??'pending');
 if(!in_array($status,['','pending','approved','rejected'],true)){http_response_code(400);exit('Trạng thái không hợp lệ.');}

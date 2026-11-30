@@ -10,7 +10,7 @@
 require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 
- require_once __DIR__.'/../includes/admission/admission_service.php';
+ require_once __DIR__.'/services/admission_service.php';
  require_once __DIR__.'/../includes/layout/workflow_layout.php';
  require_permission('admission.manage');$pdo=db();
  $periods=$pdo->query('SELECT id,name,status FROM admission_periods ORDER BY id DESC')->fetchAll();$periodId=(int)($_POST['period_id'] ?? $_GET['period_id'] ?? ($periods[0]['id'] ?? 0));

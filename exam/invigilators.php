@@ -12,7 +12,7 @@ require_route_role(__FILE__);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/exam/exam_service.php';
+require_once __DIR__ . '/services/exam_service.php';
 require_permission('invigilation.assign');
 $pdo=db();
 $roomId=(int)($_GET['room_id']??$_POST['room_id']??0);

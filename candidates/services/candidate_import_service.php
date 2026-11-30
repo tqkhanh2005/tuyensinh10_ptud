@@ -9,8 +9,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../core/db.php';
-require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../../includes/core/db.php';
+require_once __DIR__ . '/../../includes/core/auth.php';
 
 const CANDIDATE_IMPORT_HEADERS = [
     'national_id',

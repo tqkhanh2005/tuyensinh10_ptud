@@ -46,7 +46,13 @@ try{
     $assert($status===200 && !str_contains((string)$body,'statistics-donut'),'No records produce an empty state');
     [$status,$body]=$http('statistics/charts.css');
     $assert($status===200 && str_contains((string)$body,'.statistics-metrics'),'Chart stylesheet is served');
-    echo "Passed $checks homepage and statistics HTTP checks; no database writes.\n";
+    $moves=json_decode((string)file_get_contents(__DIR__.'/../docs/SERVICE_FILE_MOVES.json'),true,512,JSON_THROW_ON_ERROR);
+    foreach($moves as $service){
+        $assert($http($service)[0]===404,'Service hidden from guests: '.$service);
+        $assert($http($service,$sessions['so_gdtd'])[0]===404,'Service hidden from authenticated users: '.$service);
+    }
+    $assert($http('schools/%73ervices/school_admission_service.php')[0]===404,'Encoded service path remains private');
+    echo "Passed $checks homepage, statistics and service privacy HTTP checks; no database writes.\n";
 }finally{
     if(is_resource($server)){proc_terminate($server);proc_close($server);}
     foreach(glob($temp.'/*')?:[] as $file)if(is_file($file))unlink($file);

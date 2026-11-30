@@ -9,12 +9,12 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../core/db.php';
-require_once __DIR__ . '/../core/auth.php';
-require_once __DIR__ . '/../publication/publication_service.php';
+require_once __DIR__ . '/../../includes/core/db.php';
+require_once __DIR__ . '/../../includes/core/auth.php';
+require_once __DIR__ . '/../../publication/services/publication_service.php';
 require_once __DIR__ . '/admission_period_configuration.php';
 require_once __DIR__ . '/admission_selection_service.php';
-require_once __DIR__ . '/../enrollment/enrollment_service.php';
+require_once __DIR__ . '/../../enrollment/services/enrollment_service.php';
 
 function admission_period_for_run(PDO $pdo, int $periodId): array
 {

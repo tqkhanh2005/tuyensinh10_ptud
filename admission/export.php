@@ -10,7 +10,7 @@ declare(strict_types=1);
 require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 
-require_once __DIR__.'/../includes/admission/admission_service.php';
+require_once __DIR__.'/services/admission_service.php';
 require_permission('admission.manage');$pdo=db();$run=(int)($_GET['run_id'] ?? 0);
 $q=$pdo->prepare('SELECT admission_period_id,status FROM admission_runs WHERE id=?');$q->execute([$run]);$r=$q->fetch();
 if(!$r){http_response_code(404);exit('Không tìm thấy lượt xét tuyển.');}

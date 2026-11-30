@@ -13,7 +13,7 @@ require_route_role(__FILE__);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/exam/exam_service.php';
+require_once __DIR__ . '/services/exam_service.php';
 require_once __DIR__ . '/../includes/core/excel_service.php';
 require_permission('score.enter');
 $pdo = db();
@@ -21,7 +21,7 @@ $scoreMode='combined';
 $scorePath=$scoreMode==='import'?'/exam/scores_import.php':'/exam/scores.php';
 $periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
 $subjectId = (int)($_GET['subject_id'] ?? $_POST['subject_id'] ?? 0);
-require_once __DIR__.'/../includes/exam/grading_filters.php';
+require_once __DIR__.'/services/grading_filters.php';
 $context=grading_filter_context($pdo,$periodId,$subjectId);$periodId=$context['period'];$subjectId=$context['subject'];
 $error = '';
 $message = '';

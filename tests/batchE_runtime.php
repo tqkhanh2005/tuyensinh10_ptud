@@ -4,8 +4,8 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/', getenv('DB_NAME') ?: '')) exit(2);
 define('ADMISSION_BYPASS_TIME_LIMITS', false);
 ini_set('session.save_path', sys_get_temp_dir());
-require_once __DIR__.'/../includes/admission/admission_service.php';
-require_once __DIR__.'/../includes/appeals/appeal_service.php';
+require_once __DIR__.'/../admission/services/admission_service.php';
+require_once __DIR__.'/../appeals/services/appeal_service.php';
 $pdo=db(); $checks=0;
 $assert=static function(bool $ok,string $label)use(&$checks):void{
     ++$checks; echo ($ok?'PASS':'FAIL')." TEST $checks: $label\n";

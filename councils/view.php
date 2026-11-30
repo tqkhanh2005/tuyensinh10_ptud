@@ -10,7 +10,7 @@ require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 
 require_once __DIR__.'/../includes/core/config.php';
-require_once __DIR__.'/../includes/councils/council_service.php';
+require_once __DIR__.'/services/council_service.php';
 require_permission('council.manage');
 $pdo=db();
 $councilId=(int)($_GET['id'] ?? 0);

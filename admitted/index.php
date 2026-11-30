@@ -9,8 +9,8 @@
 declare(strict_types=1);
 require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
-require_once __DIR__.'/../includes/publication/publication_service.php';
-require_once __DIR__.'/../includes/enrollment/enrollment_export.php';
+require_once __DIR__.'/../publication/services/publication_service.php';
+require_once __DIR__.'/../enrollment/services/enrollment_export.php';
 require_once __DIR__.'/../includes/portal/portal_helper.php';
 require_permission('admitted.view');
 $scope=auth_school_scope();

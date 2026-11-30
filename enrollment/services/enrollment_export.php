@@ -7,7 +7,7 @@
  * Dữ liệu: enrollment_confirmations, admission_results.
  */
 declare(strict_types=1);
-require_once __DIR__.'/../core/excel_service.php';
+require_once __DIR__.'/../../includes/core/excel_service.php';
 /** CSV spreadsheet applications interpret cells beginning with these characters as formulas. */
 function enrollment_csv_cell(mixed $value): mixed {
     return is_string($value) && preg_match('/^[\s\x00-\x1f]*[=+@-]/u',$value) ? "'".$value : $value;

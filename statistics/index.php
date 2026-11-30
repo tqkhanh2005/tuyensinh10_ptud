@@ -12,10 +12,10 @@ require_route_role(__FILE__);
 
 require_once __DIR__.'/../includes/core/config.php';
 require_once __DIR__.'/../includes/core/auth.php';
-require_once __DIR__.'/../includes/publication/publication_service.php';
+require_once __DIR__.'/../publication/services/publication_service.php';
 
 require_permission('statistics.view');
-require_once __DIR__.'/../includes/publication/statistics_chart.php';
+require_once __DIR__.'/../publication/services/statistics_chart.php';
 
 $pdo = db();
 require_once __DIR__.'/../includes/portal/portal_helper.php';

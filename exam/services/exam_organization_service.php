@@ -7,7 +7,7 @@
  * Dữ liệu: exam_sites, exam_rooms, exam_papers, scores.
  */
 declare(strict_types=1);
-require_once __DIR__.'/../admission/admission_period_configuration.php';
+require_once __DIR__.'/../../admission/services/admission_period_configuration.php';
 
 function exam_organization_schema(PDO $pdo): bool {
     return (bool)$pdo->query("SHOW TABLES LIKE 'exam_organization_states'")->fetchColumn();

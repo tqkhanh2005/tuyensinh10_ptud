@@ -7,7 +7,7 @@
  * Dữ liệu: users, staff, schools, candidates và dữ liệu theo kỳ.
  */
 declare(strict_types=1);
-require_once __DIR__.'/../publication/publication_service.php';
+require_once __DIR__.'/../../publication/services/publication_service.php';
 /** Caller must resolve the active teacher's school from the authenticated account. */
 function teacher_period_report(PDO $pdo,int $school,string $level,int $period): array {
     if($school<1 || !in_array($level,['THCS','THPT'],true))throw new RuntimeException('Chưa liên kết trường hợp lệ.');

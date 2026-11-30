@@ -7,7 +7,7 @@
  * Dữ liệu: schools.
  */
 declare(strict_types=1);
-require_once __DIR__.'/../staff/staff_service.php';
+require_once __DIR__.'/../../staff/services/staff_service.php';
 
 function hcm_high_schools_setup(PDO $pdo): array
 {

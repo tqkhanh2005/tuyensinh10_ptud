@@ -32,7 +32,7 @@ $schoolId = (int)($teacherInfo['school_id'] ?? 0);
 
 $pdo = db();
 $q = trim((string)($_GET['q'] ?? ''));
-require_once __DIR__.'/../includes/admission/admission_period_configuration.php';
+require_once __DIR__.'/../admission/services/admission_period_configuration.php';
 $periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY (status="published") DESC,id DESC')->fetchAll();$periodId=(int)($_GET['period_id'] ?? ($periods[0]['id'] ?? 0));
 
 $where = [];

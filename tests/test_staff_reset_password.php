@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/portal/portal_helper.php';
-require_once __DIR__ . '/../includes/staff/staff_service.php';
+require_once __DIR__ . '/../staff/services/staff_service.php';
 
 function assert_true(bool $cond, string $msg = 'Assertion failed'): void
 {

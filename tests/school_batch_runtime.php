@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/schools/school_batch_service.php';
+require_once __DIR__ . '/../schools/services/school_batch_service.php';
 
 function batch_check(bool $condition, string $message): void
 {

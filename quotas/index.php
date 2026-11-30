@@ -12,7 +12,7 @@ require_route_role(__FILE__);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/admission/quota_workflow_service.php';
+require_once __DIR__ . '/../admission/services/quota_workflow_service.php';
 require_once __DIR__ . '/../includes/layout/admin_layout.php';
 require_permission('quota.manage');
 $pdo = db();
