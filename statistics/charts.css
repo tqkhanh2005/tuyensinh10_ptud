@@ -1,0 +1,15 @@
+.statistics-charts{--ink:#17243b;color:var(--ink)}
+.statistics-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.statistics-metric,.statistics-panel{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:24px;box-shadow:0 4px 18px #17243b05}
+.statistics-metric{display:flex;flex-direction:column;gap:10px;border-top:4px solid var(--series,#2563eb)}
+.statistics-metric>span{font-size:.9rem;min-height:24px}.statistics-metric strong{font-size:2rem;line-height:1.2;font-variant-numeric:tabular-nums}.statistics-metric small{color:#64748b}
+.statistics-metric-total{background:#eff6ff;border-color:#bfdbfe;border-top-color:#2563eb}
+.statistics-metric i,.statistics-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--series);flex-shrink:0}
+.statistics-donut{max-width:260px;margin:16px auto}.statistics-donut svg{width:100%;height:auto;display:block}.statistics-donut-total{font-size:28px;font-weight:700;fill:#17243b}.statistics-donut-label{font-size:13px;fill:#64748b}
+.statistics-legend{list-style:none;padding:0;margin:0;display:grid;gap:12px}.statistics-legend li{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:.9rem}.statistics-legend li>span{display:flex;align-items:center}
+.statistics-bars{display:grid;gap:30px;margin-top:36px}.statistics-bar-label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:.95rem}.statistics-bar-label strong{font-variant-numeric:tabular-nums}.statistics-bar-label small{font-weight:400;color:#64748b}
+.statistics-bar-track{height:26px;background:#f1f5f9;border-radius:6px;overflow:hidden}.statistics-bar-track>div{height:100%;border-radius:6px}
+.statistics-panel summary{cursor:pointer}.statistics-panel summary:focus-visible{outline:3px solid #2563eb;outline-offset:6px}
+@media(max-width:575px){.statistics-metrics{grid-template-columns:1fr 1fr;gap:10px}.statistics-metric,.statistics-panel{padding:16px}.statistics-metric>span{font-size:.8rem}.statistics-metric strong{font-size:1.7rem}.statistics-metric small{font-size:.75rem}}
+@media(max-width:360px){.statistics-metrics{grid-template-columns:1fr}}
+@media print{.statistics-panel,.statistics-metric{box-shadow:none;break-inside:avoid}.statistics-charts{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

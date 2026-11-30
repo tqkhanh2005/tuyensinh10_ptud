@@ -16,6 +16,11 @@ if (!is_string($uri) || request_path_is_private($uri)) {
     http_response_code(404);
     exit('404 Not Found');
 }
+// Match Apache's internal rewrite: retain POST bodies and query parameters.
+if (preg_match('#^/admission/selection_(?:preview|review|report|bonus)\.php$#', $uri)) {
+    require __DIR__ . '/admission/calculate.php';
+    return true;
+}
 $file = __DIR__ . $uri;
 
 // Nếu là file tĩnh thực tế trong public/ hoặc root (như ảnh, css, js, font)

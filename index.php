@@ -22,10 +22,9 @@ require __DIR__ . '/includes/layout/navbar.php';
 require __DIR__ . '/views/home/hero.php';
 // Bảng thông tin thí sinh (chỉ hiển thị khi thí sinh đăng nhập)
 require __DIR__ . '/views/candidate/home_dashboard.php';
-// 2. Mốc tuyển sinh
-// 3. Hướng dẫn thao tác
+// 2. Hướng dẫn thao tác
 require __DIR__ . '/views/home/guides.php';
-// 4. Chỉ tiêu tuyển sinh & Danh sách trường
+// 3. Chỉ tiêu tuyển sinh & Danh sách trường
 require __DIR__ . '/views/home/targets.php';
 require __DIR__ . '/views/home/schools.php';
 require __DIR__ . '/views/home/video.php';
