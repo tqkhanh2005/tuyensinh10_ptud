@@ -3,9 +3,9 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: ''))exit(2);
 // Reuse the verified, released 720-student fixture; all of it lives in the disposable DB.
 require __DIR__.'/batchOrganization_runtime.php';
-require_once __DIR__.'/../includes/appeals/appeal_service.php';
-require_once __DIR__.'/../includes/publication/publication_service.php';
-require_once __DIR__.'/../includes/admission/admission_service.php';
+require_once __DIR__.'/../appeals/services/appeal_service.php';
+require_once __DIR__.'/../publication/services/publication_service.php';
+require_once __DIR__.'/../admission/services/admission_service.php';
 $pdo->exec((string)file_get_contents(__DIR__.'/../database/017_exam_grading.sql'));
 // Advance the fixture to the post-exam/appeal phase without changing the real clock or live DB.
 $pdo->prepare('UPDATE exam_subjects SET exam_date=DATE_SUB(exam_date,INTERVAL 7 DAY) WHERE admission_period_id=?')->execute([$period]);

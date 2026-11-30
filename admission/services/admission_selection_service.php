@@ -7,9 +7,9 @@
  * Dữ liệu: admission_periods, admission_period_configs, admission_runs, admission_results.
  */
 declare(strict_types=1);
-require_once __DIR__.'/../core/auth.php';
-require_once __DIR__.'/../core/testing.php';
-require_once __DIR__.'/../exam/exam_grading_service.php';
+require_once __DIR__.'/../../includes/core/auth.php';
+require_once __DIR__.'/../../includes/core/testing.php';
+require_once __DIR__.'/../../exam/services/exam_grading_service.php';
 
 function selection_json(array $value): string {return json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);}
 function selection_schema(PDO $pdo): bool {return (bool)$pdo->query("SHOW TABLES LIKE 'admission_run_snapshots'")->fetchColumn();}

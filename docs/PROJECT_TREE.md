@@ -32,15 +32,6 @@ Cần Thơ thành TP.HCM. Khi chưa có dữ liệu TP.HCM phù hợp hoặc ch�
 │   ├── core/                   Cấu hình, CSDL, phân quyền, xuất tệp, phân trang
 │   ├── layout/                 Bố cục và menu theo quyền
 │   ├── portal/                 Hồ sơ chính chủ, trường phụ trách, báo cáo giáo viên
-│   ├── admission/              Kỳ, chỉ tiêu, điều kiện và xử lý xét tuyển
-│   ├── candidates/             Hồ sơ, nguyện vọng, điều chỉnh và nhập thí sinh
-│   ├── schools/                Danh mục trường và nghiệp vụ trường/chỉ tiêu dùng chung
-│   ├── staff/                  Hồ sơ và nhập cán bộ
-│   ├── councils/               Hội đồng, thành viên và môn
-│   ├── exam/                   Tổ chức thi, chấm thi và bộ lọc
-│   ├── appeals/                Phúc khảo và lịch sử thay điểm
-│   ├── publication/            Điều kiện công bố và truy vấn dữ liệu công khai
-│   ├── enrollment/             Xác nhận, cấu trúc và xuất danh sách nhập học
 │   └── maintenance/            Chuẩn bị dữ liệu, kiểm tra và bàn giao
 ├── data/                       Dữ liệu cấu hình, nội dung và nguồn tham khảo nội bộ
 │   └── import/                 Hai bộ học sinh TP.HCM giả lập cùng danh mục trường
@@ -53,6 +44,24 @@ Cần Thơ thành TP.HCM. Khi chưa có dữ liệu TP.HCM phù hợp hoặc ch�
 ```
 
 ## Cách đọc
+
+Các nhóm `admission`, `appeals`, `candidates`, `councils`, `enrollment`, `exam`,
+`publication`, `schools`, `staff` chứa trang giao diện ở cấp ngoài và mã nghiệp vụ
+trong thư mục con `services/`. Ví dụ:
+
+```text
+schools/
+├── index.php, create.php, edit.php, delete.php
+└── services/
+    ├── school_admission_service.php
+    ├── school_batch_service.php
+    ├── school_edit_service.php
+    └── hcm_school_workflow_setup.php
+```
+
+Toàn bộ `services/` bị chặn HTTP bởi `.htaccess` và router PHP. Không đặt trang công khai
+trong các thư mục này. Bảng ánh xạ 27 tệp: [SERVICE_FILE_MOVES.json](SERVICE_FILE_MOVES.json).
+`includes/core`, `includes/layout`, `includes/portal` và `includes/maintenance` giữ mã dùng chung.
 
 1. [FR_MAP.md](FR_MAP.md): tìm chức năng và trang.
 2. [ROLE_FLOW.md](ROLE_FLOW.md): xác định quyền và phạm vi hồ sơ/trường.

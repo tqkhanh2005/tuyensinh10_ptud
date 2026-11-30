@@ -14,7 +14,7 @@ require_route_role(__FILE__);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/schools/school_admission_service.php';
+require_once __DIR__ . '/services/school_admission_service.php';
 
 require_permission('school.manage');
 

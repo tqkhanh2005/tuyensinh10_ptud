@@ -4,11 +4,11 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_rbac_[a-z0-9_]+$/',getenv('DB_NAME') ?: ''))exit(2);
 ini_set('session.save_path',sys_get_temp_dir());
 require_once __DIR__.'/../includes/core/auth.php';
-require_once __DIR__.'/../includes/councils/council_service.php';
-require_once __DIR__.'/../includes/staff/staff_service.php';
-require_once __DIR__.'/../includes/candidates/candidate_service.php';
+require_once __DIR__.'/../councils/services/council_service.php';
+require_once __DIR__.'/../staff/services/staff_service.php';
+require_once __DIR__.'/../candidates/services/candidate_service.php';
 require_once __DIR__.'/../includes/portal/portal_helper.php';
-require_once __DIR__.'/../includes/appeals/appeal_service.php';
+require_once __DIR__.'/../appeals/services/appeal_service.php';
 
 $pdo=db();$count=0;$tag='RBAC_'.bin2hex(random_bytes(5));
 $assert=static function(bool $ok,string $message)use(&$count):void{if(!$ok)throw new RuntimeException($message);++$count;};

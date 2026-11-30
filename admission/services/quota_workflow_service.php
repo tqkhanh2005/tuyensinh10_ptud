@@ -7,8 +7,8 @@
  * Dữ liệu: admission_periods, admission_period_configs, admission_runs, admission_results.
  */
 declare(strict_types=1);
-require_once __DIR__ . '/../schools/school_admission_service.php';
-require_once __DIR__ . '/../core/excel_service.php';
+require_once __DIR__ . '/../../schools/services/school_admission_service.php';
+require_once __DIR__ . '/../../includes/core/excel_service.php';
 
 /** Validate all rows before creating a confirmation or performing any writes. */
 function quota_prepare_changes(array $rows, array $input): array

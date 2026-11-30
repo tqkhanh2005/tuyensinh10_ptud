@@ -4,9 +4,9 @@ if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',get
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 define('ADMISSION_BYPASS_CARD_RELEASE_CHECKS', false);
 define('ADMISSION_BYPASS_TIME_LIMITS', false);
-require_once __DIR__.'/../includes/exam/exam_service.php';
-require_once __DIR__.'/../includes/councils/council_service.php';
-require_once __DIR__.'/../includes/schools/school_admission_service.php';
+require_once __DIR__.'/../exam/services/exam_service.php';
+require_once __DIR__.'/../councils/services/council_service.php';
+require_once __DIR__.'/../schools/services/school_admission_service.php';
 $pdo=db();$pdo->exec((string)file_get_contents(__DIR__.'/../database/016_exam_organization.sql'));
 $pdo->exec('UPDATE admission_periods SET status="closed" WHERE status="published"'); // Disposable clone only.
 $checks=0;$assert=static function(bool $ok,string $label)use(&$checks):void{if(!$ok)throw new RuntimeException($label);echo 'PASS TEST ',++$checks,': ',$label,PHP_EOL;};

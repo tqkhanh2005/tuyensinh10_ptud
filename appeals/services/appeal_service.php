@@ -8,8 +8,8 @@
  */
 
 declare(strict_types=1);
-require_once __DIR__ . '/../core/db.php';
-require_once __DIR__ . '/../exam/exam_grading_service.php';
+require_once __DIR__ . '/../../includes/core/db.php';
+require_once __DIR__ . '/../../exam/services/exam_grading_service.php';
 require_once __DIR__.'/council_appeal_assignment.php';
 
 const UC03_HEADERS = ['appeal_id', 'Số phách', 'SBD', 'Điểm cũ', 'Người chấm phúc khảo', 'Điểm mới', 'Lý do/biên bản thay đổi'];
@@ -23,7 +23,7 @@ function appeal_window(PDO $pdo, int $periodId): ?array
 
 function appeal_window_open(PDO $pdo, int $periodId): array
 {
-    require_once __DIR__.'/../admission/admission_period_configuration.php';
+    require_once __DIR__.'/../../admission/services/admission_period_configuration.php';
     appeal_require_published_scores($pdo, $periodId);
     if(period_configuration($pdo,$periodId)) {
         $q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=?');$q->execute([$periodId]);

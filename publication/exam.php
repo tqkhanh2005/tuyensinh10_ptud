@@ -10,7 +10,7 @@ declare(strict_types=1);
 require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 
-require_once __DIR__.'/../includes/publication/publication_service.php';
+require_once __DIR__.'/services/publication_service.php';
 require_once __DIR__.'/../includes/layout/workflow_layout.php';
 require_permission('publication.manage');
 $pdo=db();$periods=publication_periods($pdo);

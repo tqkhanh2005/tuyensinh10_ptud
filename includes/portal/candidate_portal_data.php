@@ -9,8 +9,8 @@
 declare(strict_types=1);
 require_once __DIR__.'/../core/auth.php';
 require_once __DIR__.'/portal_helper.php';
-require_once __DIR__.'/../exam/exam_service.php';
-require_once __DIR__.'/../publication/publication_service.php';
+require_once __DIR__.'/../../exam/services/exam_service.php';
+require_once __DIR__.'/../../publication/services/publication_service.php';
 require_role('candidate');
 $pdo=db();
 $candidateDetails=auth_get_candidate_info();

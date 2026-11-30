@@ -13,7 +13,7 @@ require_route_role(__FILE__);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/exam/exam_service.php';
+require_once __DIR__ . '/services/exam_service.php';
 require_permission('exam.allocate');
 $pdo = db();
 $periodId = (int)($_POST['period_id'] ?? $_GET['period_id'] ?? $pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());

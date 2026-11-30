@@ -11,7 +11,7 @@ require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 
 require_once __DIR__.'/../includes/layout/admin_layout.php';
-require_once __DIR__.'/../includes/admission/admission_period_configuration.php';
+require_once __DIR__.'/../admission/services/admission_period_configuration.php';
 require_once __DIR__.'/../includes/core/audit_labels.php';
 require_permission('admission.manage');
 if(!auth_is_admin()){http_response_code(403);exit('403 Forbidden');}

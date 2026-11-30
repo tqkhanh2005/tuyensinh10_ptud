@@ -11,7 +11,7 @@ require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 
 require_once __DIR__.'/../includes/layout/workflow_layout.php';
-require_once __DIR__.'/../includes/admission/admission_period_configuration.php';
+require_once __DIR__.'/services/admission_period_configuration.php';
 $policy=admission_policy(); workflow_layout_start('Quy tắc tuyển sinh TP.HCM','admission');
 ?>
 <h1 class="h3">Tuyển sinh lớp 10 thường TP.HCM — 2026–2027</h1>

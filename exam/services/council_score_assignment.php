@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../../includes/core/auth.php';
 
 /** Record the responsible officer inside the score transaction, never reassign an existing paper. */
 function council_score_assignment(PDO $pdo,int $paperId,int $userId): void

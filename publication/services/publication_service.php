@@ -7,11 +7,11 @@
  * Dữ liệu: publication_events, admission_runs, scores.
  */
 declare(strict_types=1);
-require_once __DIR__.'/../core/db.php';
-require_once __DIR__.'/../core/auth.php';
-require_once __DIR__.'/../exam/exam_grading_service.php';
-require_once __DIR__.'/../admission/admission_selection_service.php';
-require_once __DIR__.'/../enrollment/enrollment_service.php';
+require_once __DIR__.'/../../includes/core/db.php';
+require_once __DIR__.'/../../includes/core/auth.php';
+require_once __DIR__.'/../../exam/services/exam_grading_service.php';
+require_once __DIR__.'/../../admission/services/admission_selection_service.php';
+require_once __DIR__.'/../../enrollment/services/enrollment_service.php';
 
 function publication_exists(PDO $pdo,int $periodId,string $type):bool {
     $q=$pdo->prepare('SELECT 1 FROM publication_events WHERE admission_period_id=:p AND publication_type=:t AND status="published" LIMIT 1');

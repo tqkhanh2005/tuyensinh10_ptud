@@ -15,7 +15,7 @@ không lấy lịch/chỉ tiêu/kết quả Cần Thơ để lấp dữ liệu T
 
 1. Đăng nhập tài khoản Sở có quyền tương ứng; mở `schools/index.php`.
 2. Mở `schools/create.php`, nhập trường TP.HCM dùng cho demo, xem lỗi kiểm tra hoặc chọn “Lưu tất cả”.
-3. Mở `staff/create.php`, nhập hồ sơ cán bộ và liên kết trường theo biểu mẫu; đối chiếu `includes/staff/staff_service.php`.
+3. Mở `staff/create.php`, nhập hồ sơ cán bộ và liên kết trường theo biểu mẫu; đối chiếu `staff/services/staff_service.php`.
 4. Mở `councils/create.php`, chọn kỳ, loại, môn/thành viên phù hợp rồi gửi biểu mẫu; dữ liệu ở các bảng councils/council_members/council_subjects.
 5. Nếu trình bày sửa/xóa trường, giải thích UC19 còn xóa vật lý và FK; không gọi đó là luồng ngừng dùng có bảo toàn mọi lịch sử.
 
@@ -24,14 +24,14 @@ không lấy lịch/chỉ tiêu/kết quả Cần Thơ để lấp dữ liệu T
 1. Người có quyền quản lý mở `candidates/index.php`; thêm/sửa bằng các trang tương ứng trên dữ liệu demo.
 2. Giáo viên THCS mở `teacher/students.php`, kiểm tra chỉ thấy học sinh trường phụ trách.
 3. Mở `teacher/adjustments.php`, chọn học sinh, nhập thông tin đề nghị và gửi.
-4. Tài khoản có `adjustment.review` mở `adjustments/index.php`, đối chiếu trước/sau và duyệt hoặc từ chối; xem adjustment_review trong `includes/candidates/candidate_service.php`.
+4. Tài khoản có `adjustment.review` mở `adjustments/index.php`, đối chiếu trước/sau và duyệt hoặc từ chối; xem adjustment_review trong `candidates/services/candidate_service.php`.
 5. Thí sinh mở `aspirations/index.php`, chọn kỳ, sắp thứ tự trường và lưu; aspiration_save ghi bảng aspirations sau kiểm tra điều kiện.
 
 ## Kế hoạch kỳ và chỉ tiêu — FR kế hoạch, UC20, UC35
 
 1. Người có `admission.manage` mở `admission/create.php`, nhập kế hoạch mô phỏng và chọn “Lưu bản nháp”.
 2. Mở `admission/manage.php`, kiểm tra thời hạn, nguồn và cấu hình theo biểu mẫu; xem period_configuration_save.
-3. Mở `quotas/index.php`, chọn đúng kỳ, nhập và lưu chỉ tiêu; xem quota_save_all trong `includes/schools/school_admission_service.php`.
+3. Mở `quotas/index.php`, chọn đúng kỳ, nhập và lưu chỉ tiêu; xem quota_save_all trong `schools/services/school_admission_service.php`.
 4. Thực hiện công bố theo điều kiện của kỳ/chỉ tiêu, rồi mở `quotas/public.php`; trước công bố giữ trạng thái chưa có dữ liệu.
 
 ## Tổ chức thi — UC04, UC16, UC37–38
@@ -40,12 +40,12 @@ không lấy lịch/chỉ tiêu/kết quả Cần Thơ để lấp dữ liệu T
 2. Mở `exam/allocate.php`, chọn kỳ, xem phân điểm và xác nhận theo biểu mẫu; xem save_allocations.
 3. Mở `exam/rooms_assign.php`, chọn điểm, xem xếp phòng và xác nhận; xem save_room_assignments.
 4. Mở `exam/organization_number.php`, cấp SBD và phát hành phiếu khi đủ điều kiện; phân công coi thi tại `exam/organization_invigilators.php`.
-5. Đăng nhập thí sinh, mở `exam/card.php`; dữ liệu phiếu lấy qua exam_card_for_user và exam_organized_card trong `includes/exam/`.
+5. Đăng nhập thí sinh, mở `exam/card.php`; dữ liệu phiếu lấy qua exam_card_for_user và exam_organized_card trong `exam/services/`.
 
 ## Chấm thi và công bố điểm — UC01, UC02, UC22, UC24
 
 1. Người có quyền mở `exam/papers.php`, chọn kỳ/phòng/môn, lập bài thi và nhập điểm danh theo biểu mẫu.
-2. Xem trước phách và xác nhận lưu; đối chiếu save_codes trong `includes/exam/exam_service.php`.
+2. Xem trước phách và xác nhận lưu; đối chiếu save_codes trong `exam/services/exam_service.php`.
 3. Mở `exam/scores.php`, nhập trực tiếp hoặc nhập tệp, kiểm tra trước khi lưu; save_scores kiểm tra lại khi ghi.
 4. Rà soát tại `exam/grading_review.php`, sau đó công bố ở `publication/exam.php` nếu đủ điều kiện.
 5. Thí sinh mở `results/exam.php`; public_exam_results chỉ trả dữ liệu trong phạm vi được công bố.
@@ -55,7 +55,7 @@ không lấy lịch/chỉ tiêu/kết quả Cần Thơ để lấp dữ liệu T
 1. Thí sinh có bài thi đã công bố mở `appeals/register.php`, chọn đúng kỳ/môn, nhập lý do và gửi trong hạn.
 2. Người có quyền phân công mở `appeals/assignments.php`, giao cán bộ đủ điều kiện.
 3. Cán bộ được phân công mở `appeals/update_result.php`, nhập kết quả và lý do rồi xác nhận.
-4. Thí sinh mở `appeals/track.php`; đối chiếu create_appeal, complete_appeal, candidate_appeals trong `includes/appeals/appeal_service.php` và score_change_logs.
+4. Thí sinh mở `appeals/track.php`; đối chiếu create_appeal, complete_appeal, candidate_appeals trong `appeals/services/appeal_service.php` và score_change_logs.
 
 ## Xét tuyển — UC21, UC23, UC25
 
@@ -77,5 +77,5 @@ không lấy lịch/chỉ tiêu/kết quả Cần Thơ để lấp dữ liệu T
 1. `router.php` và `.htaccess`: URL đi tới trang, các vùng nội bộ bị chặn.
 2. `includes/layout/admin_use_cases.php`: tìm menu theo nghiệp vụ.
 3. `includes/core/auth.php` và `includes/portal/portal_helper.php`: quyền và phạm vi trường.
-4. `admission/calculate.php` → `includes/admission/admission_selection_service.php`: từ biểu mẫu tới nghiệp vụ.
+4. `admission/calculate.php` → `admission/services/admission_selection_service.php`: từ biểu mẫu tới nghiệp vụ.
 5. `database/018_admission_selection.sql` → `tests/selection_preview_runtime.php`: nơi lưu kết quả và cách kiểm tra quy tắc.

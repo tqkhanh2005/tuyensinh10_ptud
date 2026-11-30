@@ -11,12 +11,12 @@ declare(strict_types=1);
 require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 
-require_once __DIR__.'/../includes/candidates/adjustment_presentation.php';
+require_once __DIR__.'/../candidates/services/adjustment_presentation.php';
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/portal/portal_helper.php';
-require_once __DIR__ . '/../includes/candidates/candidate_service.php';
+require_once __DIR__ . '/../candidates/services/candidate_service.php';
 require_once __DIR__ . '/../includes/layout/teacher_layout.php';
 
 require_teacher_access();

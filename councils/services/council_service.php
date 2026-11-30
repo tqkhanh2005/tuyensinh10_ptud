@@ -8,7 +8,7 @@
  */
 declare(strict_types=1);
 
-require_once __DIR__ . '/../core/db.php';
+require_once __DIR__ . '/../../includes/core/db.php';
 
 const COUNCIL_TYPES = ['invigilation', 'grading', 'appeal', 'question'];
 
@@ -123,9 +123,9 @@ function council_validate_members(PDO $pdo, array $members, string $type, int $p
     return $normalized;
 }
 
-require_once __DIR__.'/../exam/exam_organization_service.php';
+require_once __DIR__.'/../../exam/services/exam_organization_service.php';
 
-require_once __DIR__.'/../core/excel_service.php';
+require_once __DIR__.'/../../includes/core/excel_service.php';
 
 /** Các cột của file Excel nhập thành viên hội đồng. */
 function council_import_headers(): array

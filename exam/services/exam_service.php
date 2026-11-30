@@ -8,11 +8,11 @@
  */
 declare(strict_types=1);
 
-require_once __DIR__ . '/../core/db.php';
+require_once __DIR__ . '/../../includes/core/db.php';
 require_once __DIR__ . '/exam_organization_service.php';
 require_once __DIR__ . '/exam_grading_service.php';
 require_once __DIR__ . '/council_score_assignment.php';
-require_once __DIR__ . '/../core/excel_service.php';
+require_once __DIR__ . '/../../includes/core/excel_service.php';
 
 function exam_sites(PDO $pdo, int $periodId): array {
     $s = $pdo->prepare('SELECT * FROM exam_sites WHERE admission_period_id=:p ORDER BY name');

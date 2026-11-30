@@ -11,10 +11,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/candidates/candidate_service.php';
-require_once __DIR__ . '/../includes/candidates/candidate_import_service.php';
-require_once __DIR__ . '/../includes/staff/staff_service.php';
-require_once __DIR__ . '/../includes/staff/staff_import_service.php';
+require_once __DIR__ . '/../candidates/services/candidate_service.php';
+require_once __DIR__ . '/../candidates/services/candidate_import_service.php';
+require_once __DIR__ . '/../staff/services/staff_service.php';
+require_once __DIR__ . '/../staff/services/staff_import_service.php';
 
 $pdo = db();
 $tag = 'TEST_' . date('YmdHis') . '_' . bin2hex(random_bytes(3));

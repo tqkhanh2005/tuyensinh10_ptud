@@ -25,7 +25,7 @@ foreach(['registration','results'] as $stage){
         $process=proc_open([PHP_BINARY,'-d','output_buffering=65536',__DIR__.'/batchEnrollment_runtime.php'],[0=>['pipe','r'],1=>['file',$dir.'/results_fixture.log','w'],2=>['redirect',1]],$pipes,$root,$env);fclose($pipes[0]);if(proc_close($process)!==0)throw new RuntimeException('Result fixture failed.');
     }
     $copy=new PDO('mysql:host='.(getenv('DB_HOST')?:'127.0.0.1').';port='.(getenv('DB_PORT')?:'3306').';dbname='.$name.';charset=utf8mb4',getenv('DB_USER')?:'root',getenv('DB_PASS')?:'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
-    require_once __DIR__.'/../includes/admission/admission_service.php';require_once __DIR__.'/../includes/schools/school_admission_service.php';
+    require_once __DIR__.'/../admission/services/admission_service.php';require_once __DIR__.'/../schools/services/school_admission_service.php';
     $admin=(int)$copy->query('SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE r.code IN ("admin","so_gdtd") ORDER BY ur.user_id LIMIT 1')->fetchColumn();
     if($stage==='registration'){
         $data=['name'=>'[MÔ PHỎNG] Nghiệm thu thao tác TP.HCM','academic_year'=>'2026-2027','mode'=>'simulation'];$now=new DateTimeImmutable();foreach(['registration'=>[-1,2],'adjustment'=>[3,4],'appeal'=>[5,6],'enrollment'=>[7,8]] as $key=>[$begin,$end])foreach(['start'=>$begin,'end'=>$end] as $edge=>$hours)$data[$key.'_'.$edge]=$now->modify(($hours>=0?'+':'').$hours.' hours')->format('Y-m-d H:i:s');

@@ -11,7 +11,7 @@ session_set_save_handler(new class implements SessionHandlerInterface {
     public function gc(int $max_lifetime): int { return 0; }
 }, true);
 require_once __DIR__ . '/../includes/core/config.php';
-require_once __DIR__ . '/../includes/admission/quota_workflow_service.php';
+require_once __DIR__ . '/../admission/services/quota_workflow_service.php';
 $checks = 0;
 $assert = static function(bool $ok, string $label) use (&$checks): void {
     if (!$ok) throw new RuntimeException($label);

@@ -9,8 +9,8 @@ if (!is_dir($sessions)) throw new RuntimeException('A dedicated session director
 ini_set('session.save_path', $sessions);
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/maintenance/test_data_cleanup_service.php';
-require_once __DIR__ . '/../includes/admission/admission_readiness_service.php';
-require_once __DIR__ . '/../includes/schools/school_admission_service.php';
+require_once __DIR__ . '/../admission/services/admission_readiness_service.php';
+require_once __DIR__ . '/../schools/services/school_admission_service.php';
 require_once __DIR__ . '/../includes/core/request_path_policy.php';
 require_once __DIR__ . '/../includes/maintenance/handover_service.php';
 $pdo = db(); $before = cleanup_snapshot($pdo); $checks = []; $sessionFiles = [];

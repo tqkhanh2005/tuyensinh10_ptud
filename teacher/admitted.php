@@ -96,9 +96,9 @@ try {
 
 $pageCount=max(1,(int)ceil(count($admittedList)/50));$page=min($pageCount,max(1,(int)($_GET['page']??1)));$admittedList=array_slice($admittedList,($page-1)*50,50);$pagePath='/teacher/admitted.php';
 $periodQuery=$pdo->prepare('SELECT enrollment_end FROM admission_periods WHERE id=?');$periodQuery->execute([$periodId]);$enrollmentEnd=$periodQuery->fetchColumn() ?: null;
-require_once __DIR__.'/../includes/enrollment/enrollment_service.php';
+require_once __DIR__.'/../enrollment/services/enrollment_service.php';
 teacher_layout_start('Danh sách trúng tuyển', 'admitted', ['Danh sách trúng tuyển' => '']);
-require_once __DIR__.'/../includes/admission/admission_period_configuration.php';
+require_once __DIR__.'/../admission/services/admission_period_configuration.php';
 ?>
 <form method="get" class="mb-3"><label class="form-label w-100">Kỳ tuyển sinh<select name="period_id" class="form-select" onchange="this.form.submit()"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$p['id']==$periodId?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label><noscript><button>Xem</button></noscript></form><?php
 ?>

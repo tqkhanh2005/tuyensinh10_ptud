@@ -12,7 +12,7 @@ require_route_role(__FILE__);
 
 require_once __DIR__.'/../includes/core/audit_labels.php';
 require_once __DIR__.'/../includes/core/auth.php';
-require_once __DIR__.'/../includes/schools/school_admission_service.php';
+require_once __DIR__.'/../schools/services/school_admission_service.php';
 require_once __DIR__.'/../includes/layout/admin_layout.php';
 require_permission('admission.manage');
 $pdo=db(); $periodStep=$periodStep ?? 'plan';

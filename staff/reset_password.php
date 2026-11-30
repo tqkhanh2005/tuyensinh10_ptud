@@ -14,7 +14,7 @@ require_route_role(__FILE__);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/staff/staff_service.php';
+require_once __DIR__ . '/services/staff_service.php';
 
 require_auth();
 if (!auth_has_permission('staff.update') && !auth_has_permission('staff.manage')) {

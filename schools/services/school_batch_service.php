@@ -9,7 +9,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/school_admission_service.php';
-require_once __DIR__ . '/../core/excel_service.php';
+require_once __DIR__ . '/../../includes/core/excel_service.php';
 
 function school_batch_fields(): array
 {

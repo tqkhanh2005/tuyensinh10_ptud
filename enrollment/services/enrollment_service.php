@@ -7,7 +7,7 @@
  * Dữ liệu: enrollment_confirmations, admission_results.
  */
 declare(strict_types=1);
-require_once __DIR__.'/../admission/admission_selection_service.php';
+require_once __DIR__.'/../../admission/services/admission_selection_service.php';
 
 function enrollment_schema(PDO $pdo): bool {return (bool)$pdo->query("SHOW COLUMNS FROM enrollment_confirmations LIKE 'receipt_code'")->fetch();}
 function enrollment_state_label(string $status,?string $end=null): string {

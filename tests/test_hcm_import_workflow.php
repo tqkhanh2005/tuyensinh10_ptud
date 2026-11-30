@@ -7,7 +7,7 @@ $sessionDirectory=$options['session-dir']??'';
 if(!is_dir($sessionDirectory)) throw new RuntimeException('Supply a dedicated session/temp directory.');
 ini_set('session.save_path',$sessionDirectory);
 require_once __DIR__.'/../includes/core/config.php';
-require_once __DIR__.'/../includes/candidates/candidate_import_service.php';
+require_once __DIR__.'/../candidates/services/candidate_import_service.php';
 require_once __DIR__.'/../includes/maintenance/import_school_setup.php';
 require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
 $pdo=db(); $checks=[]; $temporary=[];
@@ -32,7 +32,7 @@ $assert(count($before['rows']['candidates'])===0,'Begin from cleaned student dat
 $schools=import_school_setup($pdo);
 $files=[]; $allIds=[]; $raw=[];
 foreach(json_decode((string)file_get_contents(__DIR__.'/../data/import/schools_hcm.json'),true) as $school){
-    $file=__DIR__.'/../data/import/'.$school['slug'].'_360_hoc_sinh.csv';
+    $file=__DIR__.'/../data/import'.$school['slug'].'_360_hoc_sinh.csv';
     $rows=candidate_import_parse_csv($file);
     $assert(count($rows)===360,$school['school_code'].': 360 CSV rows');
     $classes=[];

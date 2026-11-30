@@ -27,7 +27,7 @@ if(($argv[1] ?? '')==='render'){
         $_POST=['period_id'=>$period,'id'=>$period,'action'=>'__not_this_use_case__','csrf_token'=>csrf_token()];
     }
     register_shutdown_function(static function(){if(session_status()===PHP_SESSION_ACTIVE)session_destroy();});
-    require __DIR__.'/../'.$route;exit;
+    require __DIR__.'/..'.$route;exit;
 }
 $routes=[
     'exam/allocate.php'=>['Phân bố thí sinh vào điểm thi','Fatal error'],

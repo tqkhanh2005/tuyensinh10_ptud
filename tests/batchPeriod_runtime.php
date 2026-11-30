@@ -3,10 +3,10 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: '')) exit(2);
 define('ADMISSION_BYPASS_TIME_LIMITS', false);
 define('ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS', false);
-require_once __DIR__.'/../includes/schools/school_admission_service.php';
-require_once __DIR__.'/../includes/candidates/candidate_service.php';
-require_once __DIR__.'/../includes/appeals/appeal_service.php';
-require_once __DIR__.'/../includes/admission/admission_service.php';
+require_once __DIR__.'/../schools/services/school_admission_service.php';
+require_once __DIR__.'/../candidates/services/candidate_service.php';
+require_once __DIR__.'/../appeals/services/appeal_service.php';
+require_once __DIR__.'/../admission/services/admission_service.php';
 $pdo=db();$pdo->exec((string)file_get_contents(__DIR__.'/../database/015_admission_period_configuration.sql'));
 $pdo->exec('UPDATE admission_periods SET status="closed" WHERE status="published"'); // Disposable clone only.
 $checks=0;$assert=static function(bool $ok,string $label)use(&$checks):void { if(!$ok)throw new RuntimeException($label);echo 'PASS TEST ',++$checks,': ',$label,PHP_EOL; };

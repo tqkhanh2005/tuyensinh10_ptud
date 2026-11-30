@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/../includes/core/auth.php';
 require_route_role(__FILE__);
 require_permission('invigilation.assign');
-require_once __DIR__.'/../includes/exam/exam_service.php';
+require_once __DIR__.'/services/exam_service.php';
 require_once __DIR__.'/../includes/layout/workflow_layout.php';
 $scope=auth_council_scope();$rooms=exam_rooms(db(),(int)$scope['exam_site_id']);
 workflow_layout_start('Phân công cán bộ/giáo viên','exam');

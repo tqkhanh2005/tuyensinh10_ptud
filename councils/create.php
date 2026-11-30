@@ -12,7 +12,7 @@ require_route_role(__FILE__);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/councils/council_service.php';
+require_once __DIR__ . '/services/council_service.php';
 require_permission('council.manage');
 $pdo=db();$periodId=(int)($_POST['admission_period_id']??$_GET['period_id']??$pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());
 $councilType=$councilType ?? null;

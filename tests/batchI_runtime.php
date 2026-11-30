@@ -12,7 +12,7 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/appeals/appeal_service.php';
+require_once __DIR__ . '/../appeals/services/appeal_service.php';
 require_once __DIR__ . '/../includes/core/excel_service.php';
 
 $pdo = db();
@@ -701,7 +701,7 @@ try {
         assert_true((int)$q->fetchColumn() === 1, 'Assignment is not linked to council member.');
     });
     test(42, 'initial grader is not inferred from scores.entered_by', function () use ($pdo) {
-        $src = file_get_contents(__DIR__ . '/../includes/appeals/appeal_service.php');
+        $src = file_get_contents(__DIR__ . '/../appeals/services/appeal_service.php');
         assert_true(!str_contains($src, 'scores.entered_by'), 'Service incorrectly treats scores.entered_by as initial grader.');
     });
     test(43, 'protected trigger source is not modified by migration', function () {

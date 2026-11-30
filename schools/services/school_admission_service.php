@@ -8,8 +8,8 @@
  */
 declare(strict_types=1);
 
-require_once __DIR__ . '/../core/db.php';
-require_once __DIR__ . '/../admission/admission_period_configuration.php';
+require_once __DIR__ . '/../../includes/core/db.php';
+require_once __DIR__ . '/../../admission/services/admission_period_configuration.php';
 
 function school_validate(array $data, bool $isUpdate = false): array
 {

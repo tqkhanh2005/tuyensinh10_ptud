@@ -25,8 +25,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../includes/candidates/candidate_service.php';
-require_once __DIR__ . '/../includes/schools/school_admission_service.php';
+require_once __DIR__ . '/../candidates/services/candidate_service.php';
+require_once __DIR__ . '/../schools/services/school_admission_service.php';
 
 $pdo = db();
 
