@@ -41,7 +41,6 @@ workflow_layout_start('Công bố điểm thi','publication');
 <h1 class="h3">Công bố điểm thi trước phúc khảo</h1>
 <p><a href="<?=e(url('/publication/index.php'))?>">Công bố kết quả</a></p>
 <form method="get"><label class="form-label">Kỳ tuyển sinh<select class="form-select" name="period_id"><?php foreach($periods as $p):?><option value="<?=(int)$p['id']?>" <?=(int)$p['id']===$period?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label> <button class="btn btn-outline-primary">Xem danh sách</button></form>
-<?php if($cfg && $cfg['settings']['mode']==='simulation'):?><p class="alert alert-warning">MÔ PHỎNG — Không phải kết quả chính thức.</p><?php endif;?>
 <?php if(($_SESSION['exam_publication_success'] ?? null)===$period):unset($_SESSION['exam_publication_success']);?><p role="status" class="alert alert-success">Công bố điểm thi thành công. Điểm gốc đã được khóa.</p><?php endif;?>
 <?php if($error):?><p role="alert" class="alert alert-danger"><?=e($error)?></p><?php endif;?>
 <?php if(!$published && $ready['errors']):?><div class="alert alert-warning"><ul><?php foreach(array_unique($ready['errors']) as $issue):?><li><?=e($issue)?></li><?php endforeach;?></ul></div><?php endif;?>

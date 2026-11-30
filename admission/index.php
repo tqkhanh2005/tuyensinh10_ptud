@@ -158,7 +158,6 @@ admin_layout_start(
           <tr>
             <td>
               <div class="fw-bold text-dark"><?= e($p['name']) ?></div>
-              <?php $rowConfig=period_configuration($pdo,(int)$p['id']); if($rowConfig): ?><span class="badge bg-light text-dark border my-1"><?=$rowConfig['settings']['mode']==='simulation'?'MÔ PHỎNG':'CHÍNH THỨC'?></span><?php endif;?>
               <?php if (!empty($p['plan_content'])): ?>
                 <div class="text-muted small text-truncate" style="max-width: 320px;" title="<?= e($p['plan_content']) ?>">
                   <?= e(mb_strimwidth($p['plan_content'], 0, 70, '...')) ?>

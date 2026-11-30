@@ -5,6 +5,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/maintenance/mysql_tools.php';
 require_once __DIR__ . '/../includes/maintenance/test_data_cleanup_service.php';
 require_once __DIR__ . '/../includes/maintenance/handover_service.php';
 $codeFingerprint=handover_code_hash();
@@ -24,7 +25,7 @@ $before = cleanup_snapshot($pdo);
 if ($metadata['database'] !== $before['database'] || $metadata['fingerprints'] !== cleanup_fingerprints($before)) {
     throw new RuntimeException('Backup no longer matches current application data.');
 }
-$suites = ['B', 'C', 'D', 'E', 'F', 'G1', 'G2', 'H', 'I', 'School', 'Period', 'Organization', 'Grading', 'Selection', 'Enrollment', 'Handover'];
+$suites = ['UnifiedPeriod', 'CouncilLifecycle', 'B', 'C', 'D', 'E', 'F', 'G1', 'G2', 'H', 'I', 'School', 'Period', 'Organization', 'Grading', 'Selection', 'Enrollment', 'Handover'];
 if (isset($options['suite'])) {
     if (!in_array($options['suite'], $suites, true)) throw new RuntimeException('Unknown suite.');
     $suites = [$options['suite']];
@@ -39,7 +40,7 @@ foreach ($suites as $suite) {
     try {
         $pdo->exec("CREATE DATABASE `$clone` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         $created = true;
-        $command = ['C:/xampp/mysql/bin/mysql.exe', '--host=' . (getenv('DB_HOST') ?: '127.0.0.1'), '--port=' . (getenv('DB_PORT') ?: '3306'), '--user=' . (getenv('DB_USER') ?: 'root'), '--default-character-set=utf8mb4', $clone];
+        $command = [mysql_tool('mysql'), '--host=' . (getenv('DB_HOST') ?: '127.0.0.1'), '--port=' . (getenv('DB_PORT') ?: '3306'), '--user=' . (getenv('DB_USER') ?: 'root'), '--default-character-set=utf8mb4', $clone];
         $restoreLog = $directory . '/restore_' . $suite . '.log';
         $process = proc_open($command, [0 => ['file', $backup, 'r'], 1 => ['file', $restoreLog, 'w'], 2 => ['redirect', 1]], $pipes, null, $environment);
         if (!is_resource($process) || proc_close($process) !== 0) throw new RuntimeException('Restore failed.');

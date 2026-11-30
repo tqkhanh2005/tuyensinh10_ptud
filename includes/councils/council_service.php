@@ -73,6 +73,7 @@ function council_sites(PDO $pdo, int $periodId): array
 function council_validate_members(PDO $pdo, array $members, string $type, int $periodId = 0): array
 {
     if (!$members) {
+        if($type==='grading')throw new InvalidArgumentException('Hội đồng chấm thi phải có ít nhất một Cán bộ nhập phách và một Cán bộ nhập điểm.');
         throw new InvalidArgumentException('[MISSING SPECIFICATION] Số lượng tối thiểu thành viên hội đồng chưa được đặc tả.');
     }
     $ids=[]; $normalized=[];
@@ -95,6 +96,12 @@ function council_validate_members(PDO $pdo, array $members, string $type, int $p
     if($type==='invigilation'){
         $chairs=count(array_filter($normalized,static fn(array $m):bool=>$m['role_name']==='council_chair'));
         if($chairs!==1)throw new InvalidArgumentException('Hội đồng coi thi phải có đúng một Chủ tịch Hội đồng coi thi.');
+    }
+    if($type==='grading'){
+        $roles=array_column($normalized,'role_name');
+        if(!in_array('paper_officer',$roles,true) || !in_array('score_officer',$roles,true)){
+            throw new InvalidArgumentException('Hội đồng chấm thi phải có ít nhất một Cán bộ nhập phách và một Cán bộ nhập điểm.');
+        }
     }
     $placeholders=implode(',',array_fill(0,count($ids),'?'));
     if($type==='invigilation' && $periodId>0){
@@ -212,7 +219,7 @@ const COUNCIL_DEFAULT_PASSWORD='1111';
 /** Tiền tố tên tài khoản theo loại hội đồng: CT = chấm thi / coi thi, PK = phúc khảo. */
 function council_username_prefix(string $type): string
 {
-    return ['invigilation'=>'CT','grading'=>'CT','appeal'=>'PK'][$type] ?? 'HD';
+    return ['invigilation'=>'CT','grading'=>'CHT','appeal'=>'PK'][$type] ?? 'HD';
 }
 
 /** Bỏ dấu tiếng Việt; không phụ thuộc extension intl. */
@@ -256,8 +263,10 @@ function council_create(PDO $pdo, array $data): int
     $pdo->beginTransaction();
     try{
         if($type==='invigilation')exam_organization_editable($pdo,$periodId);
-        $p=$pdo->prepare('SELECT id FROM admission_periods WHERE id=:p FOR UPDATE');$p->execute(['p'=>$periodId]);
-        if(!$p->fetchColumn()) throw new InvalidArgumentException('Kỳ tuyển sinh không tồn tại.');
+        $p=$pdo->prepare('SELECT status FROM admission_periods WHERE id=:p FOR UPDATE');$p->execute(['p'=>$periodId]);
+        $periodStatus=$p->fetchColumn();
+        if($periodStatus===false) throw new InvalidArgumentException('Kỳ tuyển sinh không tồn tại.');
+        if($periodStatus==='closed') throw new InvalidArgumentException('Kỳ tuyển sinh đã đóng; không thể thành lập hội đồng.');
         if($type==='invigilation'){
             if($siteId<1) throw new InvalidArgumentException('Hội đồng coi thi phải gắn với điểm thi.');
             $s=$pdo->prepare('SELECT id FROM exam_sites WHERE id=:s AND admission_period_id=:p FOR UPDATE');$s->execute(['s'=>$siteId,'p'=>$periodId]);

@@ -69,8 +69,6 @@ admin_layout_start('Chi tiết hội đồng','councils',['Thành lập hội đ
     <dt class="col-sm-3">Kỳ tuyển sinh</dt><dd class="col-sm-9"><?= e($periodName ?: 'Chưa cập nhật') ?></dd>
     <dt class="col-sm-3">Điểm thi phụ trách</dt><dd class="col-sm-9"><?= e($siteName ?: 'Chưa cập nhật') ?></dd>
     <dt class="col-sm-3">Môn phụ trách</dt><dd class="col-sm-9"><?= e($subjects ? implode(' | ',$subjects) : 'Chưa cập nhật') ?></dd>
-    <dt class="col-sm-3">Thời gian</dt><dd class="col-sm-9"><?= e(trim(($council['start_at'] ?? '').' - '.($council['end_at'] ?? ''),' -') ?: 'Chưa cập nhật') ?></dd>
-    <dt class="col-sm-3">Địa điểm</dt><dd class="col-sm-9"><?= e((string)($council['location'] ?? '') ?: 'Chưa cập nhật') ?></dd>
   </dl>
 </div>
 

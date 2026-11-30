@@ -71,7 +71,6 @@ if($rows){
 ?>
 <?php require_once __DIR__ . '/../includes/layout/workflow_layout.php'; workflow_layout_start('Xem điểm thi', 'scores'); ?>
 <h1 class="h3">Xem điểm thi đã công bố</h1>
-<?php $scoreConfig=$periodId>0?period_configuration($pdo,$periodId):null;if(!isset($_GET['period_id']) && $scoreConfig && $scoreConfig['settings']['mode']==='simulation'):?><p class="alert alert-warning">MÔ PHỎNG — Không phải kết quả tuyển sinh chính thức.</p><?php endif;?>
 <p>Chỉ hiển thị điểm của bạn sau khi Sở GD&amp;ĐT công bố. Kết quả phúc khảo hoàn tất sẽ thay thế điểm dùng xét tuyển và vẫn giữ điểm gốc để đối chiếu.</p>
 <form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
     <label>Kỳ tuyển sinh

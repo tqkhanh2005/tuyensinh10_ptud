@@ -49,13 +49,12 @@ function period_datetime(string $value): ?string {
 }
 function period_configuration_validate(array $input): array {
     $out=[];
-    foreach (['name','academic_year','plan_content','mode','source_url','schedule_source_url','quota_source_url','appeal_source_url','enrollment_source_url'] as $field) {
+    foreach (['name','academic_year','plan_content','source_url','schedule_source_url','quota_source_url','appeal_source_url','enrollment_source_url'] as $field) {
         if (isset($input[$field]) && !is_scalar($input[$field])) throw new InvalidArgumentException('Dữ liệu trường không hợp lệ.');
         $out[$field]=trim((string)($input[$field] ?? ''));
     }
     if ($out['name']==='' || mb_strlen($out['name'])>150) throw new InvalidArgumentException('Tên kỳ bắt buộc và tối đa 150 ký tự.');
     if (!preg_match('/^(20[0-9]{2})-(20[0-9]{2})$/',$out['academic_year'],$m) || (int)$m[2] !== (int)$m[1]+1) throw new InvalidArgumentException('Năm học phải gồm hai năm liên tiếp, ví dụ 2026-2027.');
-    if (!in_array($out['mode'],['simulation','official'],true)) throw new InvalidArgumentException('Chọn chế độ mô phỏng hoặc chính thức.');
     foreach (['source_url','schedule_source_url','quota_source_url','appeal_source_url','enrollment_source_url'] as $field) {
         if ($out[$field]!=='' && (!filter_var($out[$field],FILTER_VALIDATE_URL) || parse_url($out[$field],PHP_URL_SCHEME)!=='https' || parse_url($out[$field],PHP_URL_USER)!==null)) throw new InvalidArgumentException('Nguồn văn bản phải là đường dẫn HTTPS hợp lệ.');
     }
@@ -108,11 +107,8 @@ function period_publication_errors(PDO $pdo,int $id,array $data): array {
     }
     $q=$pdo->prepare('SELECT COUNT(*) FROM admission_quotas aq JOIN schools s ON s.id=aq.school_id AND s.active=1 AND s.level="THPT" WHERE aq.admission_period_id=? AND aq.status="set" AND aq.quota>0'); $q->execute([$id]);
     if (!(int)$q->fetchColumn()) $errors[]='Chưa có trường THPT được thiết lập chỉ tiêu.';
-    if ($data['mode']==='official') {
-        if ($data['academic_year']!==admission_policy()['academic_year']) $errors[]='Bộ quy tắc đã đối chiếu chỉ áp dụng năm 2026-2027.';
-        foreach(['source_url'=>'kế hoạch','schedule_source_url'=>'lịch đăng ký','quota_source_url'=>'chỉ tiêu','appeal_source_url'=>'phúc khảo','enrollment_source_url'=>'nhập học'] as $field=>$label) if (empty($data[$field])) $errors[]='Thiếu nguồn văn bản: '.$label.'.';
-        if (!ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS && empty($data['reviewed'])) $errors[]='Chưa xác nhận đối chiếu văn bản và chỉ tiêu chính thức.';
-    }
+    if ($data['academic_year']!==admission_policy()['academic_year']) $errors[]='Bộ quy tắc đã đối chiếu chỉ áp dụng năm 2026-2027.';
+    if (!ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS && empty($data['reviewed'])) $errors[]='Chưa xác nhận đối chiếu văn bản và chỉ tiêu.';
     return $errors;
 }
 function period_configuration_transition(PDO $pdo,int $id,string $target,int $actor,int $revision): void {
@@ -135,7 +131,16 @@ function period_configuration_transition(PDO $pdo,int $id,string $target,int $ac
         $pdo->prepare('UPDATE admission_periods SET status=? WHERE id=?')->execute([$target,$id]);
         $pdo->prepare('UPDATE admission_period_configs SET revision=revision+1,updated_by=? WHERE admission_period_id=?')->execute([$actor,$id]);
         $pdo->prepare('UPDATE appeal_windows SET status=? WHERE admission_period_id=?')->execute([$target==='published'?'open':'closed',$id]);
-        period_event($pdo,$id,$actor,$target,['previous'=>$period['status']]); $pdo->commit();
+        $event=['previous'=>$period['status']];
+        if($target==='closed') {
+            // Keep account IDs for score/appeal audit trails, but revoke access atomically.
+            $q=$pdo->prepare('SELECT ca.user_id FROM council_member_accounts ca JOIN council_members cm ON cm.id=ca.council_member_id JOIN councils c ON c.id=cm.council_id WHERE c.admission_period_id=? FOR UPDATE');
+            $q->execute([$id]);
+            $event['revoked_council_accounts']=array_map('intval',$q->fetchAll(PDO::FETCH_COLUMN));
+            $disable=$pdo->prepare('UPDATE users SET active=0 WHERE id=?');
+            foreach($event['revoked_council_accounts'] as $userId)$disable->execute([$userId]);
+        }
+        period_event($pdo,$id,$actor,$target,$event); $pdo->commit();
     } catch(Throwable $e) { if($pdo->inTransaction())$pdo->rollBack(); throw $e; }
     finally { $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]); }
 }
@@ -155,7 +160,7 @@ function period_registration_error(PDO $pdo,int $id,int $candidateId,?DateTimeIm
 }
 function period_publicly_visible(PDO $pdo,int $id): bool {
     $cfg=period_configuration($pdo,$id);
-    if(!$cfg || $cfg['settings']['mode']!=='official') return false;
+    if(!$cfg) return false;
     $q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=?'); $q->execute([$id]);
     return in_array($q->fetchColumn(),['published','closed'],true);
 }

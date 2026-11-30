@@ -22,7 +22,6 @@ function selection_lock(PDO $pdo,int $period): array {
     if(!$status || !$cfg)throw new RuntimeException('Kỳ chưa có cấu hình theo năm.');
     $q=$pdo->prepare('SELECT 1 FROM publication_events WHERE admission_period_id=? AND publication_type="admission_results" AND status="published"');$q->execute([$period]);if($q->fetchColumn())throw new RuntimeException('Kết quả tuyển sinh đã được công bố và khóa.');
     if($status!=='published')throw new RuntimeException('Kỳ chưa công bố hoặc đã đóng.');
-    if(!in_array($cfg['settings']['mode'],['simulation','official'],true))throw new RuntimeException('Chế độ kỳ tuyển sinh không hợp lệ.');
     if(!selection_schema($pdo))throw new RuntimeException('Chưa cập nhật cấu trúc xét tuyển.');
     return $cfg;
 }
@@ -56,14 +55,8 @@ function selection_prerequisites(PDO $pdo,int $period): array {
     $cfg=period_configuration($pdo,$period);if(!$cfg)return ['Kỳ chưa có cấu hình theo năm.'];
     $policy=admission_policy();
     if($cfg['settings']['academic_year']!==$policy['academic_year'])$errors[]='Chưa có quy tắc cho năm học này.';
-    if($cfg['settings']['mode']==='official'){
-        if(($cfg['settings']['policy_id'] ?? null)!==$policy['id'])$errors[]='Kỳ chính thức chưa dùng đúng bộ quy tắc tuyển sinh đã cấu hình.';
-        foreach(['source_url'=>'kế hoạch','schedule_source_url'=>'lịch đăng ký','quota_source_url'=>'chỉ tiêu','appeal_source_url'=>'phúc khảo','enrollment_source_url'=>'nhập học'] as $field=>$label){
-            $source=(string)($cfg['settings'][$field] ?? '');
-            if(!filter_var($source,FILTER_VALIDATE_URL) || parse_url($source,PHP_URL_SCHEME)!=='https')$errors[]='Thiếu nguồn HTTPS hợp lệ: '.$label.'.';
-        }
-        if(!ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS && empty($cfg['settings']['reviewed']))$errors[]='Chưa xác nhận đối chiếu văn bản và chỉ tiêu chính thức.';
-    }
+    if(($cfg['settings']['policy_id'] ?? null)!==$policy['id'])$errors[]='Kỳ chưa dùng đúng bộ quy tắc tuyển sinh đã cấu hình.';
+    if(!ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS && empty($cfg['settings']['reviewed']))$errors[]='Chưa xác nhận đối chiếu văn bản và chỉ tiêu.';
     if(!selection_schema($pdo))return [...$errors,'Chưa cập nhật cấu trúc xét tuyển.'];
     if(!grading_state($pdo,$period))$errors[]='Chưa rà soát và khóa điểm thi.';
     $q=$pdo->prepare('SELECT 1 FROM publication_events WHERE admission_period_id=? AND publication_type="exam_results" AND status="published"');$q->execute([$period]);if(!$q->fetchColumn())$errors[]='Chưa công bố điểm thi.';

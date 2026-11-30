@@ -333,7 +333,7 @@ function quota_publish(PDO $pdo, int $periodId): void
         $q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=? FOR UPDATE');$q->execute([$periodId]);$status=$q->fetchColumn();
         $cfg=period_configuration($pdo,$periodId);
         if (!$status) throw new InvalidArgumentException('Không tìm thấy kỳ tuyển sinh.');
-        if (!$cfg || $status!=='published' || $cfg['settings']['mode']!=='official') throw new RuntimeException('Chỉ công bố chỉ tiêu của kỳ chính thức đang công bố.');
+        if (!$cfg || $status!=='published') throw new RuntimeException('Chỉ công bố chỉ tiêu của kỳ đang công bố.');
         $q=$pdo->prepare('SELECT COUNT(*) FROM admission_quotas WHERE admission_period_id=? AND status="set" AND quota>0');$q->execute([$periodId]);
         if (!(int)$q->fetchColumn()) throw new RuntimeException('Chưa có chỉ tiêu để công bố.');
         $pdo->prepare('UPDATE admission_quotas SET published_at=CURRENT_TIMESTAMP WHERE admission_period_id=?')->execute([$periodId]);

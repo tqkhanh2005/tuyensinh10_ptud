@@ -46,9 +46,7 @@ $roster=exam_roster($pdo,$periodId);$pages=max(1,(int)ceil(count($roster)/50));$
 workflow_layout_start($organizationTitles[$organizationStep],'councils');
 ?>
 <h1 class="h3"><?=e($organizationTitles[$organizationStep])?> · TP.HCM</h1>
-<form method="get" class="mb-3"><label class="form-label" for="period">Kỳ tuyển sinh</label><select id="period" class="form-select" name="period_id" onchange="this.form.submit()"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$p['id']==$periodId?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select><noscript><button>Xem</button></noscript></form>
-<?php if(!isset($_GET['period_id']) && $cfg['settings']['mode']==='simulation'):?><div class="alert alert-warning">MÔ PHỎNG — Lịch và SBD ở đây phục vụ dự án, không phải thông báo tuyển sinh chính thức.</div><?php endif;?>
-<?php if($error):?><div class="alert alert-danger" role="alert"><?=e($error)?></div><?php endif;?>
+<form method="get" class="mb-3"><label class="form-label" for="period">Kỳ tuyển sinh</label><select id="period" class="form-select" name="period_id" onchange="this.form.submit()"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$p['id']==$periodId?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select><noscript><button>Xem</button></noscript></form><?php if($error):?><div class="alert alert-danger" role="alert"><?=e($error)?></div><?php endif;?>
 <?php if(isset($_GET['saved'])):?><div class="alert alert-success">Đã lưu thay đổi.</div><?php endif;?>
 <?php if($organizationStep==='allocate')require __DIR__.'/../views/exam/allocation_tree.php';?>
 <?php if($organizationStep==='overview'):?>

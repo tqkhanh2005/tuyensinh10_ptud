@@ -3,6 +3,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/maintenance/mysql_tools.php';
 require_once __DIR__ . '/../includes/maintenance/test_data_cleanup_service.php';
 $file=$argv[1]??'';
 $metadata=json_decode((string)file_get_contents($file.'.json'),true,512,JSON_THROW_ON_ERROR);
@@ -14,7 +15,7 @@ $created=false;
 try {
     $pdo->exec("CREATE DATABASE `$clone` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"); $created=true;
     $env=getenv(); $env['MYSQL_PWD']=getenv('DB_PASS')?:'';
-    $command=['C:/xampp/mysql/bin/mysql.exe','--host='.(getenv('DB_HOST')?:'127.0.0.1'),'--port='.(getenv('DB_PORT')?:'3306'),'--user='.(getenv('DB_USER')?:'root'),'--default-character-set=utf8mb4',$clone];
+    $command=[mysql_tool('mysql'),'--host='.(getenv('DB_HOST')?:'127.0.0.1'),'--port='.(getenv('DB_PORT')?:'3306'),'--user='.(getenv('DB_USER')?:'root'),'--default-character-set=utf8mb4',$clone];
     $process=proc_open($command,[0=>['file',$file,'r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$env);
     if(!is_resource($process)) throw new RuntimeException('Could not start restore verification');
     $output=stream_get_contents($pipes[1]); fclose($pipes[1]); $error=stream_get_contents($pipes[2]); fclose($pipes[2]);

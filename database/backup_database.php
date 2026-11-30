@@ -7,6 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 require_once __DIR__ . '/../includes/core/db.php';
+require_once __DIR__ . '/../includes/maintenance/mysql_tools.php';
 $directory = $argv[1] ?? '';
 if (!$directory || !is_dir($directory)) throw new RuntimeException('Supply an existing backup directory outside the web root.');
 $directory = realpath($directory);
@@ -22,7 +23,7 @@ if (!in_array($label, ['before_cleanup', 'after_hcm_import', 'before_workflow_ch
 $file = $directory . '/' . $name . '_' . $label . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.sql';
 $env = getenv();
 $env['MYSQL_PWD'] = getenv('DB_PASS') ?: '';
-$command = ['C:/xampp/mysql/bin/mysqldump.exe', '--host=' . (getenv('DB_HOST') ?: '127.0.0.1'), '--port=' . (getenv('DB_PORT') ?: '3306'), '--user=' . (getenv('DB_USER') ?: 'root'), '--single-transaction', '--routines', '--triggers', '--events', '--hex-blob', '--default-character-set=utf8mb4', '--result-file=' . $file, $name];
+$command = [mysql_tool('mysqldump'), '--host=' . (getenv('DB_HOST') ?: '127.0.0.1'), '--port=' . (getenv('DB_PORT') ?: '3306'), '--user=' . (getenv('DB_USER') ?: 'root'), '--single-transaction', '--routines', '--triggers', '--events', '--hex-blob', '--default-character-set=utf8mb4', '--result-file=' . $file, $name];
 $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
 if (!is_resource($process)) throw new RuntimeException('Could not start database backup.');
 fclose($pipes[0]);
