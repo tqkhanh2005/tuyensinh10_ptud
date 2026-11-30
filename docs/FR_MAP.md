@@ -73,7 +73,7 @@ không được chạy lại trên dữ liệu hiện có chỉ để demo. Test
 
 | UC / mô tả | Vai trò / quyền | Trang | Service và hàm chính | Bảng CSDL / migration | Test liên quan |
 |---|---|---|---|---|---|
-| UC21 — Xét tuyển mô phỏng | admission.manage | [`admission/calculate.php`](../admission/calculate.php) | [`admission/admission_selection_service.php`](../includes/admission/admission_selection_service.php) → `selection_preview()`<br>[`admission/admission_selection_service.php`](../includes/admission/admission_selection_service.php) → `selection_calculate()` | admission_runs, admission_results, admission_run_snapshots, admission_tie_resolutions<br>[007](../database/007_admission.sql), [018](../database/018_admission_selection.sql) | [`selection_preview_runtime.php`](../tests/selection_preview_runtime.php) |
+| UC21 — Xét tuyển | admission.manage | [`admission/calculate.php`](../admission/calculate.php) | [`admission/admission_selection_service.php`](../includes/admission/admission_selection_service.php) → `selection_preview()`<br>[`admission/admission_selection_service.php`](../includes/admission/admission_selection_service.php) → `selection_calculate()` | admission_runs, admission_results, admission_run_snapshots, admission_tie_resolutions<br>[007](../database/007_admission.sql), [018](../database/018_admission_selection.sql) | [`selection_preview_runtime.php`](../tests/selection_preview_runtime.php) |
 | UC23 — Công bố kết quả tuyển sinh | publication.manage | [`publication/admission.php`](../publication/admission.php) | [`publication/publication_service.php`](../includes/publication/publication_service.php) → `publish_admission_results()` | publication_events, admission_runs, admission_run_snapshots<br>[007](../database/007_admission.sql), [008](../database/008_publication_reporting.sql), [018](../database/018_admission_selection.sql) | [`admission_publication_runtime.php`](../tests/admission_publication_runtime.php) |
 | UC25 — Xem kết quả xét tuyển | admission.view; chính chủ | [`admission/results.php`](../admission/results.php) | [`admission/admission_service.php`](../includes/admission/admission_service.php) → `candidate_admission_result()` | admission_results, admission_runs, publication_events<br>[007](../database/007_admission.sql), [008](../database/008_publication_reporting.sql) | [`batchSelection_runtime.php`](../tests/batchSelection_runtime.php) |
 
@@ -106,3 +106,9 @@ không được chạy lại trên dữ liệu hiện có chỉ để demo. Test
 - Mô phỏng TP.HCM không đồng nghĩa kết quả chính thức. Không tự điền lịch, chỉ tiêu hoặc kết quả Cần Thơ.
 
 Xem [vai trò](ROLE_FLOW.md), [luồng demo](DEMO_FLOW.md), [các tệp đã chuyển](FILE_MOVES.md).
+
+## Gom giao diện xét tuyển
+
+Trang admission/calculate.php xử lý chạy xem trước, xác nhận lưu, duyệt và xem báo cáo xét tuyển. Bốn tệp selection_preview.php, selection_review.php, selection_report.php và selection_bonus.php đã được bỏ; URL cũ được Apache và router PHP ánh xạ nội bộ về calculate.php, giữ phương thức POST và tham số. Các tệp quản lý kỳ, quy tắc, kết quả thí sinh và xuất CSV giữ chức năng riêng.
+
+Kiểm tra đường dẫn: tests/selection_routes_runtime.php (HTTP, quyền truy cập và CSRF; chỉ đọc CSDL).

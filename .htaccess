@@ -7,6 +7,9 @@ RewriteRule ^(?:database|tests|scratch|includes|data|docs|outputs|node_modules|v
 RewriteRule \.(?:sql|bak|log|ini|toml|md|lock)$ - [F,L,NC]
 RewriteRule ^(?:package(?:-lock)?|composer)\.json$ - [F,L,NC]
 
+# Legacy selection URLs use the consolidated controller, preserving POST and query parameters.
+RewriteRule ^admission/selection_(?:preview|review|report|bonus)\.php$ admission/calculate.php [L,QSA]
+
 # Neu la file hoac thu muc ton tai thuc te thi bo qua
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

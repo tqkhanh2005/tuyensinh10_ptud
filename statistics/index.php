@@ -15,6 +15,7 @@ require_once __DIR__.'/../includes/core/auth.php';
 require_once __DIR__.'/../includes/publication/publication_service.php';
 
 require_permission('statistics.view');
+require_once __DIR__.'/../includes/publication/statistics_chart.php';
 
 $pdo = db();
 require_once __DIR__.'/../includes/portal/portal_helper.php';
@@ -50,7 +51,6 @@ admin_layout_start('Thống kê - Báo cáo tuyển sinh', 'statistics', ['Thố
   </div>
 </div>
 
-<?php if(($cfg=period_configuration($pdo,$pid)) && $cfg['settings']['mode']==='simulation'):?><div class="alert alert-warning">MÔ PHỎNG — Không phải số liệu tuyển sinh chính thức.</div><?php endif;?>
 <!-- Bộ lọc thống kê -->
 <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
   <div class="card-body p-4">
@@ -80,39 +80,6 @@ admin_layout_start('Thống kê - Báo cáo tuyển sinh', 'statistics', ['Thố
 <?php elseif (!$rows && $pid > 0): ?>
   <div class="alert alert-info mb-4">Chưa có dữ liệu thống kê cho kỳ tuyển sinh này.</div>
 <?php elseif ($rows): ?>
-  <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4">
-    <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
-      <h6 class="mb-0 fw-bold text-dark">
-        <?= $type === 'profile_status' ? 'Báo cáo tình trạng hồ sơ' : 'Báo cáo kết quả xét tuyển' ?>
-      </h6>
-    </div>
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th><?= $type === 'profile_status' ? 'Tình trạng hồ sơ' : 'Kết quả xét tuyển' ?></th>
-            <th class="text-end" style="width: 200px;">Số lượng thí sinh</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($rows as $r): ?>
-            <tr>
-              <td class="fw-semibold text-dark">
-                <?php if ($type === 'profile_status'): ?>
-                  <?= (int)$r['eligible'] === 1 ? '<span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2.5 py-1">Đủ điều kiện dự thi</span>' : '<span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-2.5 py-1">Chưa đủ điều kiện</span>' ?>
-                <?php else: ?>
-                  <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2.5 py-1"><?= e(['admitted'=>'Trúng tuyển','not_admitted'=>'Không trúng tuyển','unprocessed'=>'Không đủ điều kiện xét'][$r['result_status']]??(string)$r['result_status']) ?></span>
-                <?php endif; ?>
-              </td>
-              <td class="text-end font-monospace fw-bold fs-6"><?= number_format((int)$r['total']) ?></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <?php require __DIR__.'/../views/statistics_charts.php'; ?>
 <?php endif; ?>
-
-<?php
-admin_layout_end();
-
+<?php admin_layout_end(); ?>
