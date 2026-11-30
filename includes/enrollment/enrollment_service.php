@@ -65,8 +65,7 @@ function enrollment_confirm_managed(PDO $pdo,int $candidate,int $period,int $act
         $pdo->prepare('INSERT INTO enrollment_confirmations(admission_period_id,admission_result_id,candidate_id,school_id,actor_user_id,receipt_code) VALUES(?,?,?,?,?,?)')->execute([$period,$r['id'],$candidate,$r['school_id'],$actor,$receipt]);$id=(int)$pdo->lastInsertId();
         $q=$pdo->prepare('UPDATE admission_results SET enrollment_status="confirmed" WHERE id=? AND enrollment_status="pending"');$q->execute([$r['id']]);if($q->rowCount()!==1)throw new RuntimeException('Trạng thái đã thay đổi; vui lòng tải lại trang.');
         period_event($pdo,$period,$actor,'enrollment_confirmed',['candidate'=>$candidate,'result'=>(int)$r['id'],'school'=>(int)$r['school_id'],'receipt'=>$receipt]);
-        $mode=$ctx['configuration']['settings']['mode'] ?? 'simulation';
-        $pdo->prepare('INSERT INTO notifications(user_id,title,message) VALUES(?,?,?)')->execute([$actor,'Xác nhận nhập học',($mode==='simulation'?'[MÔ PHỎNG] ':'').'Đã ghi nhận xác nhận nhập học tại '.$r['school_name'].'. Mã biên nhận: '.$receipt.'.']);
+        $pdo->prepare('INSERT INTO notifications(user_id,title,message) VALUES(?,?,?)')->execute([$actor,'Xác nhận nhập học','Đã ghi nhận xác nhận nhập học tại '.$r['school_name'].'. Mã biên nhận: '.$receipt.'.']);
         $q=$pdo->prepare('SELECT * FROM enrollment_confirmations WHERE id=?');$q->execute([$id]);$confirmation=$q->fetch();$pdo->commit();return $confirmation;
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }

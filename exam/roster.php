@@ -22,5 +22,5 @@ header('Content-Disposition: attachment; filename="danh-sach-phong-thi-'.$period
 header('Cache-Control: no-store');
 $out=fopen('php://output','w');fwrite($out,"\xEF\xBB\xBF");
 fputcsv($out,['SBD','Họ tên','Ngày sinh','Điểm thi','Địa chỉ','Phòng','Chế độ'],',','"','');
-$cfg=period_configuration($pdo,$period);$mode=$cfg && $cfg['settings']['mode']==='simulation'?'MÔ PHỎNG':'Theo kế hoạch của kỳ';
+$cfg=period_configuration($pdo,$period);$mode='Theo kế hoạch của kỳ';
 foreach($rows as $r){$cells=[$r['exam_number'] ?? '',$r['full_name'],$r['date_of_birth'],$r['exam_site_name'],$r['exam_site_address'],$r['exam_room_name'],$mode];$cells=array_map(static fn($v)=>preg_match('/^[\s]*[=+@-]/u',(string)$v)?"'".$v:(string)$v,$cells);fputcsv($out,$cells,',','"','');}fclose($out);

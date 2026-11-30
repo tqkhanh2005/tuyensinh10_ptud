@@ -34,7 +34,6 @@ function admission_check_prerequisites(PDO $pdo, int $periodId): array
     if (!$period)
         return ['Kỳ tuyển sinh không tồn tại.'];
     $configuration=period_configuration($pdo,$periodId);
-    if($configuration && $configuration['settings']['mode']==='official') $errors[]='Bộ máy xét tuyển hiện tại chỉ dùng mô phỏng; cần đối chiếu và nghiệm thu đầy đủ quy tắc xét tuyển chính thức trước khi chạy kỳ này.';
 
     $quota = $pdo->prepare('SELECT COUNT(*) FROM admission_quotas WHERE admission_period_id=:p AND status="set" AND quota IS NOT NULL');
     $quota->execute(['p' => $periodId]);

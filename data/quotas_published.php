@@ -10,12 +10,10 @@ try {
         JOIN admission_period_configs cfg ON cfg.admission_period_id=ap.id
         WHERE aq.published_at IS NOT NULL AND s.active=1 AND s.level='THPT'
           AND ap.status IN ('published','closed')
-          AND JSON_UNQUOTE(JSON_EXTRACT(cfg.settings,'$.mode'))='official'
           AND ap.id=(SELECT MAX(aq2.admission_period_id) FROM admission_quotas aq2
               JOIN admission_periods ap2 ON ap2.id=aq2.admission_period_id
               JOIN admission_period_configs cfg2 ON cfg2.admission_period_id=ap2.id
-              WHERE aq2.published_at IS NOT NULL AND ap2.status IN ('published','closed')
-              AND JSON_UNQUOTE(JSON_EXTRACT(cfg2.settings,'$.mode'))='official')
+              WHERE aq2.published_at IS NOT NULL AND ap2.status IN ('published','closed'))
         ORDER BY s.name")->fetchAll();
     foreach ($rows as $row) {
         $items[] = [

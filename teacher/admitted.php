@@ -100,9 +100,7 @@ require_once __DIR__.'/../includes/enrollment/enrollment_service.php';
 teacher_layout_start('Danh sách trúng tuyển', 'admitted', ['Danh sách trúng tuyển' => '']);
 require_once __DIR__.'/../includes/admission/admission_period_configuration.php';
 ?>
-<form method="get" class="mb-3"><label class="form-label w-100">Kỳ tuyển sinh<select name="period_id" class="form-select" onchange="this.form.submit()"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$p['id']==$periodId?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label><noscript><button>Xem</button></noscript></form>
-<?php if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='simulation'):?><div class="alert alert-warning">MÔ PHỎNG — Danh sách phục vụ dự án, không phải kết quả chính thức.</div><?php endif;?>
-<?php
+<form method="get" class="mb-3"><label class="form-label w-100">Kỳ tuyển sinh<select name="period_id" class="form-select" onchange="this.form.submit()"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$p['id']==$periodId?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label><noscript><button>Xem</button></noscript></form><?php
 ?>
 
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">

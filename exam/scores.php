@@ -95,7 +95,6 @@ $activePage = 'scores';
 
 admin_layout_start('Nhập điểm thi theo số phách', 'scores', ['Nhập điểm' => '']);
 grading_filters($context);
-if($cfg=period_configuration($pdo,$periodId)){if($cfg['settings']['mode']==='simulation')echo '<div class="alert alert-warning">MÔ PHỎNG — Điểm thi phục vụ dự án, không phải thông báo chính thức.</div>';}
 echo '<p><a href="'.e(url('/exam/grading.php?period_id='.$periodId)).'">Chấm thi và phúc khảo</a></p>'; 
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">

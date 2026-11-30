@@ -36,9 +36,7 @@ $members=$pdo->prepare('SELECT cm.id,st.full_name,c.name council_name FROM counc
 workflow_layout_start($gradingTitles[$gradingStep],'scores');
 ?>
 <h1 class="h3"><?=e($gradingTitles[$gradingStep])?> · TP.HCM</h1>
-<?php grading_filters($context);?>
-<?php if($cfg && $cfg['settings']['mode']==='simulation' && !isset($_GET['period_id'])):?><div class="alert alert-warning">MÔ PHỎNG — Không phải kết quả tuyển sinh chính thức.</div><?php endif;?>
-<?php if($error):?><div class="alert alert-danger" role="alert"><?=e($error)?></div><?php endif;?><?php if(isset($_GET['saved'])):?><div class="alert alert-success">Đã lưu thay đổi.</div><?php endif;?>
+<?php grading_filters($context);?><?php if($error):?><div class="alert alert-danger" role="alert"><?=e($error)?></div><?php endif;?><?php if(isset($_GET['saved'])):?><div class="alert alert-success">Đã lưu thay đổi.</div><?php endif;?>
 
 <?php if($gradingStep==='overview'):?>
 <p>Điểm danh và đánh phách → phân công chấm → nhập điểm theo phách → tự động ghép phách → Sở GD&amp;ĐT công bố điểm (đồng thời chốt điểm).</p>

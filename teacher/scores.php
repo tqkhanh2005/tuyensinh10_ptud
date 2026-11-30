@@ -96,9 +96,7 @@ try {
 
 teacher_layout_start('Bảng điểm thi tuyển sinh', 'scores', ['Nhập điểm' => '']);
 ?>
-<form method="get" class="mb-3"><label class="form-label">Kỳ tuyển sinh<select name="period_id" class="form-select" onchange="this.form.submit()"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$p['id']==$periodId?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label><noscript><button>Xem</button></noscript></form>
-<?php if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='simulation'):?><div class="alert alert-warning">MÔ PHỎNG — Điểm thi phục vụ dự án.</div><?php endif;?>
-<?php
+<form method="get" class="mb-3"><label class="form-label">Kỳ tuyển sinh<select name="period_id" class="form-select" onchange="this.form.submit()"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$p['id']==$periodId?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label><noscript><button>Xem</button></noscript></form><?php
 ?>
 
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">

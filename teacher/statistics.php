@@ -50,9 +50,7 @@ teacher_layout_start('Báo cáo thống kê', 'statistics', ['Thống kê - báo
   </div>
 </div>
 
-<form method="get" class="mb-3"><label class="form-label w-100">Kỳ tuyển sinh<select name="period_id" class="form-select"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$periodId===(int)$p['id']?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label><button class="btn btn-outline-primary">Xem báo cáo</button></form>
-<?php if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='simulation'):?><div class="alert alert-warning">MÔ PHỎNG — Không phải số liệu tuyển sinh chính thức.</div><?php endif;?>
-<p class="text-muted">Hồ sơ và nguyện vọng thuộc kỳ đã chọn. Kết quả chỉ tính lượt hoàn tất đã công bố; mỗi học sinh được tính một lần.</p>
+<form method="get" class="mb-3"><label class="form-label w-100">Kỳ tuyển sinh<select name="period_id" class="form-select"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$periodId===(int)$p['id']?'selected':''?>><?=e($p['name'])?></option><?php endforeach;?></select></label><button class="btn btn-outline-primary">Xem báo cáo</button></form><p class="text-muted">Hồ sơ và nguyện vọng thuộc kỳ đã chọn. Kết quả chỉ tính lượt hoàn tất đã công bố; mỗi học sinh được tính một lần.</p>
 <!-- Stats Row -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3">

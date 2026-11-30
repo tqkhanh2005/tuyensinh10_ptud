@@ -103,7 +103,6 @@ admin_layout_start('Đặt chỉ tiêu tuyển sinh', 'quotas', ['Kỳ tuyển s
       <button type="submit" form="quota-form" name="action" value="preview" class="btn btn-primary" <?= $blocked !== '' || !$rows ? 'disabled' : '' ?>>Lưu tất cả</button>
     </div>
   </div>
-  <?php if ($configuration): ?><div class="alert alert-info"><?= $configuration['settings']['mode'] === 'simulation' ? 'MÔ PHỎNG — không phải chỉ tiêu chính thức.' : 'Kỳ chính thức — chỉ tiêu chỉ hiển thị công khai sau khi được công bố.' ?></div><?php endif; ?>
   <?php if ($blocked !== ''): ?><div class="alert alert-warning" role="status"><?= e($blocked) ?></div><?php else: ?>
   <p class="small text-muted">Chỉ nhập số nguyên lớn hơn 0. Ô trống là chưa đặt; không dùng ô trống để xóa chỉ tiêu đã đặt. Chỉ được sửa trước khi kỳ thi bắt đầu. Nếu chưa có lịch thi, hệ thống cho phép thiết lập trong kỳ nháp.</p>
   <?php endif; ?>
@@ -150,7 +149,7 @@ admin_layout_start('Đặt chỉ tiêu tuyển sinh', 'quotas', ['Kỳ tuyển s
     </div></div></div>
     <?php endif; ?>
   </form>
-  <?php if ($configuration && $configuration['settings']['mode'] === 'official' && $period['status'] === 'published'): ?>
+  <?php if ($configuration && $period['status'] === 'published'): ?>
   <form method="post" class="mt-4"><?= csrf_field() ?><button class="btn btn-outline-primary" name="action" value="publish">Công bố chỉ tiêu chính thức</button></form>
   <?php endif; ?>
   <a class="btn btn-outline-secondary mt-4" href="<?= e(url('/admission/index.php')) ?>">Quay lại kỳ tuyển sinh</a>

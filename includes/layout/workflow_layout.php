@@ -35,9 +35,7 @@ function workflow_layout_start(string $title, string $activePage = ''): void
     echo '<div class="workflow-content">';
     require_once __DIR__.'/../admission/admission_period_configuration.php';
     $contextPeriod=(int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
-    $contextConfig=$contextPeriod>0 ? period_configuration(db(),$contextPeriod) : null;
-    if($contextConfig && $contextConfig['settings']['mode']==='simulation') echo '<div class="alert alert-warning"><strong>MÔ PHỎNG</strong> — Dữ liệu trong kỳ này không phải kết quả hoặc thông báo tuyển sinh chính thức.</div>';
-}
+    $contextConfig=$contextPeriod>0 ? period_configuration(db(),$contextPeriod) : null;}
 
 function workflow_layout_end(): void
 {

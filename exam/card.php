@@ -57,12 +57,10 @@ if (trim((string)$candidate['exam_number']) === '' || trim((string)$candidate['e
     <meta charset="utf-8">
     <title>Thẻ dự thi</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>body{font:16px Arial,sans-serif;max-width:800px;margin:32px auto;padding:20px;line-height:1.6;color:#17243b}h1{text-align:center}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:8px;text-align:left}button{margin-top:24px;padding:12px}.simulation{padding:12px;background:#fff1ca}@page{size:A4;margin:20mm}@media print{button{display:none}body{margin:0;padding:0}}</style>
+    <style>body{font:16px Arial,sans-serif;max-width:800px;margin:32px auto;padding:20px;line-height:1.6;color:#17243b}h1{text-align:center}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:8px;text-align:left}button{margin-top:24px;padding:12px}@page{size:A4;margin:20mm}@media print{button{display:none}body{margin:0;padding:0}}</style>
 </head>
 
-<body>
-    <?php $cfg=isset($candidate['admission_period_id'])?period_configuration(db(),(int)$candidate['admission_period_id']):null; if($cfg && $cfg['settings']['mode']==='simulation'):?><p class="simulation"><strong>MÔ PHỎNG — Không phải phiếu dự thi chính thức.</strong></p><?php endif;?>
-    <h1>THẺ DỰ THI</h1>
+<body>    <h1>THẺ DỰ THI</h1>
     <?php if(isset($candidate['period_name'])):?><p><?=e($candidate['period_name'])?> · <?=e($candidate['academic_year'])?></p><?php endif;?>
     <p>Họ tên: <?= e($candidate['full_name']) ?></p>
     <p>SBD: <?= e($candidate['exam_number']) ?></p>

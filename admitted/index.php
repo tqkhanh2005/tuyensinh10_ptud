@@ -19,13 +19,13 @@ $pid=(int)($_GET['period_id']??($periods[0]['id']??0));$schoolId=isset($_GET['sc
 if($schoolId!==null)auth_assert_school($schoolId);$schoolId=$scope;
 $enroll=($_GET['enrollment_status']??'')!==''?(string)$_GET['enrollment_status']:null;$error='';$rows=[];$all=[];
 $p=null;foreach($periods as $item)if((int)$item['id']===$pid)$p=$item;
-$cfg=period_configuration($pdo,$pid);$simulation=($cfg['settings']['mode']??'simulation')==='simulation';$end=$p['enrollment_end']??null;
+$cfg=period_configuration($pdo,$pid);$end=$p['enrollment_end']??null;
 try{
     if(!$p)throw new RuntimeException('Vui lòng chọn kỳ tuyển sinh.');
     $all=admitted_list($pdo,$pid,$schoolId);
     if($enroll!==null && !in_array($enroll,['pending','confirmed','expired'],true))throw new InvalidArgumentException('Trạng thái không hợp lệ.');
     $rows=array_values(array_filter($all,static fn($r)=>$enroll===null || ($enroll==='expired'?($r['enrollment_status']==='pending' && $end && $end<date('Y-m-d H:i:s')):$r['enrollment_status']===$enroll)));
-    if(($_GET['download']??'')!=='')enrollment_roster_download((string)$_GET['download'],$pid,$rows,$end,$simulation);
+    if(($_GET['download']??'')!=='')enrollment_roster_download((string)$_GET['download'],$pid,$rows,$end);
 }catch(Throwable $e){$error=$e->getMessage();$rows=[];if(isset($_GET['download']))http_response_code(400);}
 $total=count($all);$confirmed=count(array_filter($all,static fn($r)=>$r['enrollment_status']==='confirmed'));$pending=$total-$confirmed;
 $pageCount=max(1,(int)ceil(count($rows)/50));$page=min($pageCount,max(1,(int)($_GET['page']??1)));$shown=array_slice($rows,($page-1)*50,50);$pagePath='/admitted/index.php';
@@ -33,7 +33,6 @@ $schools=$pdo->query('SELECT id,name FROM schools WHERE level="THPT" AND id='.(i
 $exportUrl=static fn($format)=>'?'.http_build_query(['period_id'=>$pid,'school_id'=>$schoolId??'','enrollment_status'=>$enroll??'','download'=>$format]);
 require_once __DIR__.'/../includes/layout/workflow_layout.php';workflow_layout_start('Theo dõi xác nhận nhập học','admitted');
 ?><h1>Theo dõi xác nhận nhập học</h1>
-<?php if(!isset($_GET['period_id']) && $cfg && $simulation):?><div class="alert alert-warning">MÔ PHỎNG — Không phải kết quả tuyển sinh chính thức.</div><?php endif;?>
 <form method="get" class="row g-2 mb-3"><div class="col-md-4"><label for="period">Kỳ tuyển sinh</label><select id="period" name="period_id" class="form-select"><?php foreach($periods as $item):?><option value="<?=$item['id']?>" <?=$pid===(int)$item['id']?'selected':''?>><?=e($item['name'].' — '.$item['academic_year'])?></option><?php endforeach;?></select></div><div class="col-md-4"><label for="school">Trường THPT</label><select id="school" name="school_id" class="form-select"><?php foreach($schools as $s):?><option value="<?=$s['id']?>" <?=$schoolId===(int)$s['id']?'selected':''?>><?=e($s['name'])?></option><?php endforeach;?></select></div><div class="col-md-3"><label for="status">Trạng thái</label><select id="status" name="enrollment_status" class="form-select"><option value="">Tất cả trạng thái</option><?php foreach(['pending'=>'Chưa xác nhận','confirmed'=>'Đã xác nhận','expired'=>'Quá hạn chưa xác nhận'] as $key=>$label):?><option value="<?=$key?>" <?=$enroll===$key?'selected':''?>><?=$label?></option><?php endforeach;?></select></div><div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary">Lọc</button></div></form>
 <?php if($error):?><div class="alert alert-info"><?=e($error)?></div><?php else:?>
 <p>Trúng tuyển: <strong><?=$total?></strong> · Đã xác nhận: <strong><?=$confirmed?></strong> · Chưa xác nhận: <strong><?=$pending?></strong> · Quá hạn chưa xác nhận: <strong><?=$end && $end<date('Y-m-d H:i:s')?$pending:0?></strong></p>

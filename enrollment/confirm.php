@@ -29,9 +29,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 $ctx=enrollment_context($pdo,(int)$candidate['id'],$periodId);$r=$ctx['result'];$receipt=$ctx['confirmation'];
 require_once __DIR__.'/../includes/layout/workflow_layout.php';workflow_layout_start('Xác nhận nhập học','enrollment-confirm');
 ?>
-<h1>Xác nhận nhập học</h1>
-<?php if(!isset($_GET['period_id']) && ($ctx['configuration']['settings']['mode']??'')==='simulation'):?><div class="alert alert-warning"><strong>MÔ PHỎNG</strong> — Không phải xác nhận tuyển sinh chính thức.</div><?php endif;?>
-<form method="get" class="mb-4"><label for="period">Kỳ tuyển sinh</label><select id="period" name="period_id" class="form-select"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$periodId===(int)$p['id']?'selected':''?>><?=e($p['name'].' — '.$p['academic_year'])?></option><?php endforeach;?></select><button class="btn btn-outline-primary mt-2">Xem</button></form>
+<h1>Xác nhận nhập học</h1><form method="get" class="mb-4"><label for="period">Kỳ tuyển sinh</label><select id="period" name="period_id" class="form-select"><?php foreach($periods as $p):?><option value="<?=$p['id']?>" <?=$periodId===(int)$p['id']?'selected':''?>><?=e($p['name'].' — '.$p['academic_year'])?></option><?php endforeach;?></select><button class="btn btn-outline-primary mt-2">Xem</button></form>
 <?php if($error):?><div class="alert alert-danger" role="alert"><?=e($error)?></div><?php endif;?>
 <?php if($ctx['error']):?><div class="alert alert-info"><?=e($ctx['error'])?></div><?php endif;?>
 <?php if($r):?><div class="card"><div class="card-body">

@@ -56,9 +56,7 @@ require __DIR__ . '/../includes/layout/header.php';
 require __DIR__ . '/../includes/layout/navbar.php';
 ?>
 
-<main class="container py-5" style="margin-top: 5rem;">
-<?php if(($cfg=period_configuration($pdo,$periodId)) && $cfg['settings']['mode']==='simulation'):?><div class="alert alert-warning">MÔ PHỎNG — Kết quả phục vụ dự án, không phải kết quả chính thức.</div><?php endif;?>
-  <!-- Tiêu đề trang & Tóm tắt hồ sơ thí sinh -->
+<main class="container py-5" style="margin-top: 5rem;">  <!-- Tiêu đề trang & Tóm tắt hồ sơ thí sinh -->
   <div class="row align-items-center mb-4 g-3 candidate-page-heading">
     <div class="col-lg-7">
       <h1 class="h3 fw-bold text-dark mb-1">Kết quả xét tuyển Tuyển sinh Lớp 10</h1>
