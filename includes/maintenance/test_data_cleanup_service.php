@@ -7,17 +7,25 @@
  * Dữ liệu: Các bảng được hàm hoặc công cụ gọi chỉ định.
  */
 declare(strict_types=1);
+require_once __DIR__.'/../core/database_schema.php';
 
 const CLEANUP_PROTECTED_TABLES = ['permissions','roles','role_permissions','schema_migrations'];
 const CLEANUP_ROOT_TABLES = ['users','schools','candidates','staff','admission_periods'];
 
 function cleanup_snapshot(PDO $pdo, bool $lock = false): array
 {
+    $aliases=[];
+    if(database_uses_vietnamese_schema($pdo)) {
+        foreach(database_schema_map() as $logical=>$mapping) $aliases[$mapping['table']]=['table'=>$logical,'columns'=>array_flip($mapping['columns'])];
+    }
+    $tableName=static fn(string $name): string => $aliases[$name]['table'] ?? $name;
+    $columnName=static fn(string $table,string $column): string => $aliases[$table]['columns'][$column] ?? $column;
     $tables=$pdo->query('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"')->fetchAll(PDO::FETCH_COLUMN);
     $primary=[]; $rows=[];
     $keys=$pdo->query("SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND CONSTRAINT_NAME='PRIMARY' ORDER BY TABLE_NAME,ORDINAL_POSITION")->fetchAll();
-    foreach($keys as $key) $primary[$key['TABLE_NAME']][]=$key['COLUMN_NAME'];
-    foreach($tables as $table) {
+    foreach($keys as $key) $primary[$tableName($key['TABLE_NAME'])][]=$columnName($key['TABLE_NAME'],$key['COLUMN_NAME']);
+    foreach($tables as $physical) {
+        $table=$tableName($physical);
         if (!preg_match('/^[A-Za-z0-9_]+$/',$table)) throw new RuntimeException('Unexpected table name');
         $order=isset($primary[$table]) ? ' ORDER BY '.implode(',',array_map(static fn($k)=>"`$k`",$primary[$table])) : '';
         $rows[$table]=$pdo->query("SELECT * FROM `$table`".$order.($lock?' FOR UPDATE':''))->fetchAll();
@@ -27,8 +35,8 @@ function cleanup_snapshot(PDO $pdo, bool $lock = false): array
     $keys=$pdo->query("SELECT TABLE_NAME,CONSTRAINT_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL ORDER BY TABLE_NAME,CONSTRAINT_NAME,ORDINAL_POSITION")->fetchAll();
     foreach($keys as $key) {
         $id=$key['TABLE_NAME'].'.'.$key['CONSTRAINT_NAME'];
-        $foreign[$id]['child']=$key['TABLE_NAME']; $foreign[$id]['parent']=$key['REFERENCED_TABLE_NAME'];
-        $foreign[$id]['columns'][$key['COLUMN_NAME']]=$key['REFERENCED_COLUMN_NAME'];
+        $foreign[$id]['child']=$tableName($key['TABLE_NAME']); $foreign[$id]['parent']=$tableName($key['REFERENCED_TABLE_NAME']);
+        $foreign[$id]['columns'][$columnName($key['TABLE_NAME'],$key['COLUMN_NAME'])]=$columnName($key['REFERENCED_TABLE_NAME'],$key['REFERENCED_COLUMN_NAME']);
     }
     return ['database'=>$pdo->query('SELECT DATABASE()')->fetchColumn(),'rows'=>$rows,'primary'=>$primary,'foreign'=>array_values($foreign)];
 }

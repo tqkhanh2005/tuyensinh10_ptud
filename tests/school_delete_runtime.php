@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../schools/services/school_admission_service.php';
+require_once __DIR__.'/schema_fixture_helper.php';
+require_once __DIR__ . '/../truong/services/xu-ly-truong-tuyen-sinh.php';
 
 function delete_check(bool $condition, string $message): void
 {
@@ -16,8 +17,7 @@ $references = [
 ];
 $created = [];
 try {
-    $ddl = $pdo->query('SHOW CREATE TABLE schools')->fetch(PDO::FETCH_NUM)[1];
-    $pdo->exec(preg_replace('/^CREATE TABLE/', 'CREATE TEMPORARY TABLE', $ddl));
+    schema_temporary_fixture($pdo, 'schools');
     $created[] = 'schools';
     foreach ($references as $table => $column) {
         $pdo->exec("CREATE TEMPORARY TABLE $table (id INT PRIMARY KEY AUTO_INCREMENT, $column INT UNSIGNED, admission_period_id INT, INDEX ($column)) ENGINE=InnoDB");

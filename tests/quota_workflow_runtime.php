@@ -11,7 +11,7 @@ session_set_save_handler(new class implements SessionHandlerInterface {
     public function gc(int $max_lifetime): int { return 0; }
 }, true);
 require_once __DIR__ . '/../includes/core/config.php';
-require_once __DIR__ . '/../admission/services/quota_workflow_service.php';
+require_once __DIR__ . '/../tuyen-sinh/services/quota_workflow_service.php';
 $checks = 0;
 $assert = static function(bool $ok, string $label) use (&$checks): void {
     if (!$ok) throw new RuntimeException($label);
@@ -95,11 +95,11 @@ try {
     $render = static function(string $action, array $values, string $token = '') use ($pdo): string {
         $_GET = ['period_id' => 1];
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_SERVER['REQUEST_URI'] = '/quotas/index.php?period_id=1';
+        $_SERVER['REQUEST_URI'] = '/chi-tieu/index.php?period_id=1';
         $_POST = ['csrf_token' => $_SESSION['csrf_token'], 'action' => $action, 'quota' => $values,
             'snapshot' => quota_snapshot(quota_rows($pdo, 1)), 'confirmation_token' => $token];
         ob_start();
-        try { include __DIR__ . '/../quotas/index.php'; return (string)ob_get_contents(); }
+        try { include __DIR__ . '/../chi-tieu/index.php'; return (string)ob_get_contents(); }
         finally { ob_end_clean(); }
     };
     $html = $render('preview', [1 => '130', 2 => '240']);

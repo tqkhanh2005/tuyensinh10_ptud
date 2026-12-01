@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 ini_set('session.save_path',sys_get_temp_dir());
-require_once __DIR__.'/../appeals/services/appeal_service.php';
-require_once __DIR__.'/../publication/services/publication_service.php';
+require_once __DIR__.'/../phuc-khao/services/appeal_service.php';
+require_once __DIR__.'/../cong-bo/services/publication_service.php';
 
 // No database connection or writes: verify the publication boundary before any score read.
 final class GuardStatement extends PDOStatement {
@@ -37,4 +37,4 @@ foreach([
 $db=new GuardDatabase(true);$rows=appeal_eligible_subjects($db,7,42);
 guard_check(count($rows)===1 && $rows[0]['total_score']==='8.25','Published subjects are available');
 guard_check($db->parameters[0]===[42] && $db->parameters[1]===['period'=>42,'candidate'=>7],'Both reads use the selected period and authenticated candidate');
-echo "Passed $checks publication/appeal boundary checks; no database writes.\n";
+echo "Passed $checks cong-bo/appeal boundary checks; no database writes.\n";

@@ -113,7 +113,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
         </div>
 
         <div>
-          <a href="<?= e(url('/auth/change-password.php')) ?>" class="text-secondary hover:text-primary text-decoration-none">
+          <a href="<?= e(url('/tai-khoan/change-password.php')) ?>" class="text-secondary hover:text-primary text-decoration-none">
             <i class="fas fa-key me-1"></i>Đổi mật khẩu
           </a>
         </div>
@@ -124,7 +124,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
   <!-- Quick Actions Grid -->
   <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-      <a href="<?= e(url('/aspirations/index.php?period_id='.$portalPeriodId)) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
+      <a href="<?= e(url('/nguyen-vong/index.php?period_id='.$portalPeriodId)) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
         <div class="d-flex align-items-center gap-3">
           <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
             <i class="fas fa-list-ol fs-5"></i>
@@ -138,7 +138,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
     </div>
 
     <div class="col-6 col-md-3">
-      <a href="<?= e(url('/exam/card.php?period_id='.$portalPeriodId)) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
+      <a href="<?= e(url('/ky-thi/card.php?period_id='.$portalPeriodId)) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
         <div class="d-flex align-items-center gap-3">
           <div class="rounded-3 bg-success bg-opacity-10 text-success p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
             <i class="fas fa-id-card fs-5"></i>
@@ -152,7 +152,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
     </div>
 
     <div class="col-6 col-md-3">
-      <a href="<?= e(url('/admission/results.php?period_id='.$portalPeriodId)) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
+      <a href="<?= e(url('/tuyen-sinh/results.php?period_id='.$portalPeriodId)) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
         <div class="d-flex align-items-center gap-3">
           <div class="rounded-3 bg-warning bg-opacity-10 text-warning p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
             <i class="fas fa-award fs-5"></i>
@@ -166,7 +166,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
     </div>
 
     <div class="col-6 col-md-3">
-      <a href="<?= e(url('/adjustments/create.php')) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
+      <a href="<?= e(url('/dieu-chinh/create.php')) ?>" class="card h-100 border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark bg-white hover-lift transition">
         <div class="d-flex align-items-center gap-3">
           <div class="rounded-3 bg-info bg-opacity-10 text-info p-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
             <i class="fas fa-edit fs-5"></i>
@@ -192,7 +192,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
           <h5 class="mb-0 fw-bold text-dark fs-6">
             <i class="fas fa-user text-primary me-2"></i>Hồ sơ cá nhân
           </h5>
-          <a href="<?= e(url('/adjustments/create.php')) ?>" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+          <a href="<?= e(url('/dieu-chinh/create.php')) ?>" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
             <i class="fas fa-pen me-1"></i>Điều chỉnh
           </a>
         </div>
@@ -242,7 +242,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
           <h5 class="mb-0 fw-bold text-dark fs-6">
             <i class="fas fa-ticket-alt text-success me-2"></i>Thông tin Dự thi
           </h5>
-          <a href="<?= e(url('/exam/card.php?period_id='.$portalPeriodId)) ?>" class="btn btn-outline-success btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+          <a href="<?= e(url('/ky-thi/card.php?period_id='.$portalPeriodId)) ?>" class="btn btn-outline-success btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
             <i class="fas fa-print me-1"></i>Xem thẻ
           </a>
         </div>
@@ -286,7 +286,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
           <h5 class="mb-0 fw-bold text-dark fs-6">
             <i class="fas fa-list-check text-primary me-2"></i>Nguyện vọng đã đăng ký
           </h5>
-          <a href="<?= e(url('/aspirations/index.php?period_id='.$portalPeriodId)) ?>" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+          <a href="<?= e(url('/nguyen-vong/index.php?period_id='.$portalPeriodId)) ?>" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
             <i class="fas fa-cog me-1"></i>Quản lý NV
           </a>
         </div>
@@ -323,7 +323,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
               <i class="fas fa-clipboard-list fa-2x text-slate-300 mb-2 d-block"></i>
               Bạn chưa đăng ký nguyện vọng xét tuyển nào.
               <div class="mt-2">
-                <a href="<?= e(url('/aspirations/index.php?period_id='.$portalPeriodId)) ?>" class="btn btn-primary btn-sm rounded-pill px-3">
+                <a href="<?= e(url('/nguyen-vong/index.php?period_id='.$portalPeriodId)) ?>" class="btn btn-primary btn-sm rounded-pill px-3">
                   Đăng ký nguyện vọng ngay
                 </a>
               </div>
@@ -339,10 +339,10 @@ require __DIR__ . '/../../includes/layout/navbar.php';
             <i class="fas fa-graduation-cap text-warning me-2"></i>Điểm thi & Kết quả xét tuyển
           </h5>
           <div class="d-flex gap-2">
-            <a href="<?= e(url('/results/exam.php?period_id='.$portalPeriodId)) ?>" class="btn btn-outline-secondary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+            <a href="<?= e(url('/ket-qua/exam.php?period_id='.$portalPeriodId)) ?>" class="btn btn-outline-secondary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
               Xem điểm thi
             </a>
-            <a href="<?= e(url('/admission/results.php?period_id='.$portalPeriodId)) ?>" class="btn btn-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+            <a href="<?= e(url('/tuyen-sinh/results.php?period_id='.$portalPeriodId)) ?>" class="btn btn-primary btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
               Xem kết quả
             </a>
           </div>
@@ -401,7 +401,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
                   <div class="fw-bold text-success small"><i class="fas fa-award me-1"></i>Chúc mừng! Bạn đã trúng tuyển nguyện vọng.</div>
                   <div class="text-muted small">Vui lòng hoàn tất xác nhận nhập học trực tuyến theo quy định.</div>
                 </div>
-                <a href="<?= e(url('/enrollment/confirm.php?period_id='.$portalPeriodId)) ?>" class="btn btn-success btn-sm rounded-pill px-3 fw-bold">
+                <a href="<?= e(url('/nhap-hoc/confirm.php?period_id='.$portalPeriodId)) ?>" class="btn btn-success btn-sm rounded-pill px-3 fw-bold">
                   Xác nhận nhập học ngay
                 </a>
               </div>
@@ -428,7 +428,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
               </table>
             </div>
             <div class="text-end mt-2">
-              <a href="<?= e(url('/appeals/register.php?period_id='.$portalPeriodId)) ?>" class="text-muted small text-decoration-none hover:text-primary">
+              <a href="<?= e(url('/phuc-khao/register.php?period_id='.$portalPeriodId)) ?>" class="text-muted small text-decoration-none hover:text-primary">
                 <i class="fas fa-file-signature me-1"></i>Đăng ký phúc khảo môn thi
               </a>
             </div>
@@ -447,7 +447,7 @@ require __DIR__ . '/../../includes/layout/navbar.php';
           <h5 class="mb-0 fw-bold text-dark fs-6">
             <i class="fas fa-history text-info me-2"></i>Yêu cầu điều chỉnh hồ sơ
           </h5>
-          <a href="<?= e(url('/adjustments/create.php')) ?>" class="btn btn-outline-info btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
+          <a href="<?= e(url('/dieu-chinh/create.php')) ?>" class="btn btn-outline-info btn-sm rounded-pill fw-semibold py-1 px-3" style="font-size: 12px;">
             <i class="fas fa-plus me-1"></i>Gửi yêu cầu mới
           </a>
         </div>

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 ini_set('session.save_path',sys_get_temp_dir());
-require_once __DIR__.'/../publication/services/publication_service.php';
+require_once __DIR__.'/../cong-bo/services/publication_service.php';
 // Exercise service guards with a PDO double; never connect to production data.
 class PublicationGuardStatement extends PDOStatement {
     public function __construct(private mixed $value){}

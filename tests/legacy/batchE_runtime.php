@@ -5,9 +5,9 @@ declare(strict_types=1);
 if (!defined('RUN_LEGACY_WORKFLOW_TESTS')) { exit(2); }
 
 require_once __DIR__ . '/../../includes/core/config.php';
-require_once __DIR__ . '/../../admission/services/admission_service.php';
-require_once __DIR__ . '/../../publication/services/publication_service.php';
-require_once __DIR__ . '/../../appeals/services/appeal_service.php';
+require_once __DIR__ . '/../../tuyen-sinh/services/admission_service.php';
+require_once __DIR__ . '/../../cong-bo/services/publication_service.php';
+require_once __DIR__ . '/../../phuc-khao/services/appeal_service.php';
 
 $pdo = db();
 $tag = 'BATCHE_' . date('Ymd_His') . '_' . random_int(1000, 9999);

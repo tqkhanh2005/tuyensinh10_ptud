@@ -4,11 +4,11 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_rbac_[a-z0-9_]+$/',getenv('DB_NAME') ?: ''))exit(2);
 ini_set('session.save_path',sys_get_temp_dir());
 require_once __DIR__.'/../includes/core/auth.php';
-require_once __DIR__.'/../councils/services/council_service.php';
-require_once __DIR__.'/../staff/services/staff_service.php';
-require_once __DIR__.'/../candidates/services/candidate_service.php';
+require_once __DIR__.'/../hoi-dong/services/council_service.php';
+require_once __DIR__.'/../can-bo/services/staff_service.php';
+require_once __DIR__.'/../thi-sinh/services/candidate_service.php';
 require_once __DIR__.'/../includes/portal/portal_helper.php';
-require_once __DIR__.'/../appeals/services/appeal_service.php';
+require_once __DIR__.'/../phuc-khao/services/appeal_service.php';
 
 $pdo=db();$count=0;$tag='RBAC_'.bin2hex(random_bytes(5));
 $assert=static function(bool $ok,string $message)use(&$count):void{if(!$ok)throw new RuntimeException($message);++$count;};
@@ -68,23 +68,23 @@ $http=static function(string $route,string $role,array $post=[])use($address,$se
 };
 try{
     for($i=0;$i<30;$i++){if(@fsockopen(explode(':',$address)[0],(int)explode(':',$address)[1],$err,$message,0.1))break;usleep(100000);}
-    $r=$http('councils/dashboard.php','paper_officer');$assert($r['status']===302 && str_contains($r['headers'],'change-password'),'First login cannot bypass password change');
-    $r=$http('auth/change-password.php','paper_officer',['csrf_token'=>$sessions['paper_officer']['csrf'],'current_password'=>$accounts['paper_officer']['password'],'new_password'=>'Changed1!Password','confirm_password'=>'Changed1!Password']);
+    $r=$http('hoi-dong/dashboard.php','paper_officer');$assert($r['status']===302 && str_contains($r['headers'],'change-password'),'First login cannot bypass password change');
+    $r=$http('tai-khoan/change-password.php','paper_officer',['csrf_token'=>$sessions['paper_officer']['csrf'],'current_password'=>$accounts['paper_officer']['password'],'new_password'=>'Changed1!Password','confirm_password'=>'Changed1!Password']);
     $assert($r['status']===200 && str_contains($r['body'],'Đổi mật khẩu thành công'),'First password change succeeds');
     $q=$pdo->prepare('SELECT must_change_password,password_hash FROM users WHERE id=?');$q->execute([$accounts['paper_officer']['id']]);$changed=$q->fetch();$assert(!(bool)$changed['must_change_password'] && password_verify('Changed1!Password',$changed['password_hash']),'Password flag cleared and hash changed');
     foreach($accounts as $a)$pdo->prepare('UPDATE users SET must_change_password=0 WHERE id=?')->execute([$a['id']]);
     $denied=0;
-    foreach(role_route_policy() as $route=>$roles){if(in_array($route,['auth/logout.php','auth/change-password.php'],true))continue;foreach(array_keys($accounts) as $role)if(!in_array($role,$roles,true)){$r=$http($route,$role);$assert($r['status']===403,'Wrong-role denial '.$role.' '.$route.' got '.$r['status']);++$denied;}}
-    foreach(['admission/create.php','admission/calculate.php','exam/grading.php','exam/organization_schedule.php','teacher/statistics.php','teacher/adjustments.php','admin/audit.php'] as $route)foreach(array_keys($accounts) as $role)$assert($http($route,$role)['status']===403,'Unassigned function denied '.$route);
-    foreach(['so_gdtd'=>'admin/index.php','teacher_thcs'=>'teacher/index.php','teacher_thpt'=>'teacher/index.php','candidate'=>'candidates/portal.php','council_chair'=>'councils/dashboard.php','paper_officer'=>'councils/dashboard.php','score_officer'=>'councils/dashboard.php','appeal_officer'=>'councils/dashboard.php'] as $role=>$route){$r=$http($route,$role);$assert($r['status']===200 && !preg_match('/Warning:|Fatal error/',$r['body']),'Role dashboard '.$role);}
-    foreach(['staff/edit.php?id='.$staffB,'staff/delete.php?id='.$staffB,'candidates/edit.php?id='.$candidateB] as $route)$assert($http($route,'teacher_thcs')['status']===403,'Cross-school IDOR '.$route);
-    $assert($http('candidates/delete.php','teacher_thcs',['csrf_token'=>$sessions['teacher_thcs']['csrf'],'id'=>$candidateB])['status']===403,'Cross-school deletion POST');
-    $r=$http('staff/create.php','teacher_thcs',['csrf_token'=>$sessions['teacher_thcs']['csrf'],'full_name'=>$tag.' forged','school_id'=>$schoolB,'workplace'=>'TP.HCM','staff_role'=>'Giáo viên']);$assert($r['status']===403,'Reject cross-school create');
-    foreach(['exam/papers.php?period_id='.$periodOther,'exam/papers.php?subject_id='.$subjectOther] as $route)$assert($http($route,'paper_officer')['status']===403,'Cross-council period/subject');
-    $assert($http('exam/invigilators.php?room_id='.$roomOther,'council_chair')['status']===403,'Cross-council room');
-    foreach(['paper_officer'=>'exam/papers.php','score_officer'=>'exam/scores.php','appeal_officer'=>'appeals/update_result.php','council_chair'=>'exam/rooms_assign.php','teacher_thcs'=>'staff/index.php','teacher_thpt'=>'teacher/admitted.php','so_gdtd'=>'councils/create.php'] as $role=>$route){$r=$http($route,$role);$assert($r['status']===200 && !preg_match('/Warning:|Fatal error/',$r['body']),'Allowed screen '.$role.' '.$route.' '.$r['status']);}
+    foreach(role_route_policy() as $route=>$roles){if(in_array($route,['tai-khoan/logout.php','tai-khoan/change-password.php'],true))continue;foreach(array_keys($accounts) as $role)if(!in_array($role,$roles,true)){$r=$http($route,$role);$assert($r['status']===403,'Wrong-role denial '.$role.' '.$route.' got '.$r['status']);++$denied;}}
+    foreach(['tuyen-sinh/create.php','tuyen-sinh/calculate.php','ky-thi/grading.php','ky-thi/organization_schedule.php','giao-vien/statistics.php','giao-vien/adjustments.php','quan-tri/audit.php'] as $route)foreach(array_keys($accounts) as $role)$assert($http($route,$role)['status']===403,'Unassigned function denied '.$route);
+    foreach(['so_gdtd'=>'quan-tri/index.php','teacher_thcs'=>'giao-vien/index.php','teacher_thpt'=>'giao-vien/index.php','candidate'=>'thi-sinh/portal.php','council_chair'=>'hoi-dong/dashboard.php','paper_officer'=>'hoi-dong/dashboard.php','score_officer'=>'hoi-dong/dashboard.php','appeal_officer'=>'hoi-dong/dashboard.php'] as $role=>$route){$r=$http($route,$role);$assert($r['status']===200 && !preg_match('/Warning:|Fatal error/',$r['body']),'Role dashboard '.$role);}
+    foreach(['can-bo/edit.php?id='.$staffB,'can-bo/delete.php?id='.$staffB,'thi-sinh/edit.php?id='.$candidateB] as $route)$assert($http($route,'teacher_thcs')['status']===403,'Cross-school IDOR '.$route);
+    $assert($http('thi-sinh/delete.php','teacher_thcs',['csrf_token'=>$sessions['teacher_thcs']['csrf'],'id'=>$candidateB])['status']===403,'Cross-school deletion POST');
+    $r=$http('can-bo/create.php','teacher_thcs',['csrf_token'=>$sessions['teacher_thcs']['csrf'],'full_name'=>$tag.' forged','school_id'=>$schoolB,'workplace'=>'TP.HCM','staff_role'=>'Giáo viên']);$assert($r['status']===403,'Reject cross-school create');
+    foreach(['ky-thi/papers.php?period_id='.$periodOther,'ky-thi/papers.php?subject_id='.$subjectOther] as $route)$assert($http($route,'paper_officer')['status']===403,'Cross-council period/subject');
+    $assert($http('ky-thi/invigilators.php?room_id='.$roomOther,'council_chair')['status']===403,'Cross-council room');
+    foreach(['paper_officer'=>'ky-thi/papers.php','score_officer'=>'ky-thi/scores.php','appeal_officer'=>'phuc-khao/update_result.php','council_chair'=>'ky-thi/rooms_assign.php','teacher_thcs'=>'can-bo/index.php','teacher_thpt'=>'giao-vien/admitted.php','so_gdtd'=>'hoi-dong/create.php'] as $role=>$route){$r=$http($route,$role);$assert($r['status']===200 && !preg_match('/Warning:|Fatal error/',$r['body']),'Allowed screen '.$role.' '.$route.' '.$r['status']);}
     $pdo->prepare('UPDATE councils SET status="cancelled" WHERE id=?')->execute([$councils['grading']]);
-    $assert($http('exam/scores.php','score_officer')['status']===403,'Cancelled council revoked in existing session');
+    $assert($http('ky-thi/scores.php','score_officer')['status']===403,'Cancelled council revoked in existing session');
     echo "PASS: $count assertions; $denied cross-role HTTP denials; scoped data and first-login checks.\n";
 }finally{
     if(is_resource($server)){proc_terminate($server);proc_close($server);}

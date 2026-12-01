@@ -27,7 +27,7 @@ console.log(`PHP Binary:  ${phpBin}`);
 console.log(`Local URL:   http://127.0.0.1:${PORT}`);
 console.log(`Trang chủ:   http://127.0.0.1:${PORT}/`);
 console.log(`Tra cứu:     http://127.0.0.1:${PORT}/ket-qua`);
-console.log(`Đăng nhập:   http://127.0.0.1:${PORT}/auth/login`);
+console.log(`Đăng nhập:   http://127.0.0.1:${PORT}/tai-khoan/login`);
 console.log(`======================================================\n`);
 
 const phpProcess = spawn(phpBin, ['-S', `127.0.0.1:${PORT}`, routerPath], {

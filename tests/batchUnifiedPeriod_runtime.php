@@ -2,8 +2,8 @@
 declare(strict_types=1);
 if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME')?:''))exit(2);
 define('ADMISSION_BYPASS_PERIOD_PUBLICATION_CHECKS',false);
-require_once __DIR__.'/../schools/services/school_admission_service.php';
-require_once __DIR__.'/../admission/services/admission_selection_service.php';
+require_once __DIR__.'/../truong/services/xu-ly-truong-tuyen-sinh.php';
+require_once __DIR__.'/../tuyen-sinh/services/admission_selection_service.php';
 $pdo=db();$checks=0;
 $assert=static function(bool $ok,string $label)use(&$checks):void{
     if(!$ok)throw new RuntimeException($label);

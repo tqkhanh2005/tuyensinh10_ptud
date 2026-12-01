@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../schools/services/school_batch_service.php';
+require_once __DIR__.'/schema_fixture_helper.php';
+require_once __DIR__ . '/../truong/services/xu-ly-them-truong.php';
 
 function batch_check(bool $condition, string $message): void
 {
@@ -9,8 +10,7 @@ function batch_check(bool $condition, string $message): void
 
 // A connection-local temporary table shadows schools; application records are untouched.
 $pdo = db();
-$ddl = $pdo->query('SHOW CREATE TABLE schools')->fetch(PDO::FETCH_NUM)[1];
-$pdo->exec(preg_replace('/^CREATE TABLE/', 'CREATE TEMPORARY TABLE', $ddl));
+schema_temporary_fixture($pdo, 'schools');
 try {
     $row = ['name' => 'Trường kiểm thử TP.HCM', 'level' => 'THCS',
         'address' => 'Địa chỉ kiểm thử TP.HCM', 'phone' => '02812345678', 'email' => 'test@example.com'];

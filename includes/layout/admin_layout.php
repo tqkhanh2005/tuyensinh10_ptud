@@ -245,7 +245,7 @@ function admin_layout_start(string $pageTitle = 'Quản trị hệ thống', str
           <?php if (!empty($breadcrumb)): ?>
             <nav aria-label="breadcrumb">
               <ol class="breadcrumb mb-0 small text-muted" style="font-size: 0.75rem;">
-                <li class="breadcrumb-item"><a href="<?= url('/admin/index.php') ?>" class="text-decoration-none text-muted">Admin</a></li>
+                <li class="breadcrumb-item"><a href="<?= url('/quan-tri/index.php') ?>" class="text-decoration-none text-muted">Admin</a></li>
                 <?php foreach ($breadcrumb as $name => $link): ?>
                   <?php if (!empty($link)): ?>
                     <li class="breadcrumb-item"><a href="<?= e($link) ?>" class="text-decoration-none text-muted"><?= e($name) ?></a></li>
@@ -274,8 +274,8 @@ function admin_layout_start(string $pageTitle = 'Quản trị hệ thống', str
               <div class="text-muted" style="font-size: 0.75rem;"><?= e($roleLabel) ?></div>
             </li>
             <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item small" href="<?= url('/auth/change-password.php') ?>">Đổi mật khẩu</a></li>
-            <li><a class="dropdown-item small text-danger" href="<?= url('/auth/logout.php') ?>">Đăng xuất</a></li>
+            <li><a class="dropdown-item small" href="<?= url('/tai-khoan/change-password.php') ?>">Đổi mật khẩu</a></li>
+            <li><a class="dropdown-item small text-danger" href="<?= url('/tai-khoan/logout.php') ?>">Đăng xuất</a></li>
           </ul>
         </div>
       </div>

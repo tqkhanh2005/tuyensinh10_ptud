@@ -25,8 +25,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../candidates/services/candidate_service.php';
-require_once __DIR__ . '/../schools/services/school_admission_service.php';
+require_once __DIR__ . '/../thi-sinh/services/candidate_service.php';
+require_once __DIR__ . '/../truong/services/xu-ly-truong-tuyen-sinh.php';
 
 $pdo = db();
 
@@ -239,7 +239,7 @@ try {
     $schoolIds[] = $middleSchoolId;
 
     /*
-     * Hai trường THPT dùng cho aspirations/quota.
+     * Hai trường THPT dùng cho nguyen-vong/quota.
      */
     $school1 = create_school(
         $pdo,
@@ -316,7 +316,7 @@ try {
     }
 
     /*
-     * Tìm user có vai trò staff/admin đã tồn tại từ Batch A.
+     * Tìm user có vai trò can-bo/admin đã tồn tại từ Batch A.
      * Không tạo/sửa tài khoản production.
      */
     $reviewerId = (int)fetch_value(
@@ -333,7 +333,7 @@ try {
 
     if ($reviewerId <= 0) {
         throw new RuntimeException(
-            'Không tìm thấy user reviewer có role admin/so_gdtd để chạy fixture UC13.'
+            'Không tìm thấy user reviewer có role quan-tri/so_gdtd để chạy fixture UC13.'
         );
     }
 
@@ -1258,7 +1258,7 @@ try {
                 'Invalid CSRF token was accepted.'
             );
 
-            echo "  [NOTE] aspirations/index.php calls require_csrf(); this test validates the existing CSRF primitive." . PHP_EOL;
+            echo "  [NOTE] nguyen-vong/index.php calls require_csrf(); this test validates the existing CSRF primitive." . PHP_EOL;
         }
     );
 
@@ -1577,7 +1577,7 @@ try {
                 'Invalid CSRF token was accepted.'
             );
 
-            echo "  [NOTE] quotas/index.php calls require_csrf(); this test validates the existing CSRF primitive." . PHP_EOL;
+            echo "  [NOTE] chi-tieu/index.php calls require_csrf(); this test validates the existing CSRF primitive." . PHP_EOL;
         }
     );
 
@@ -1755,7 +1755,7 @@ try {
         }
 
         /*
-         * Aspirations phải xóa trước candidates/schools/periods.
+         * Aspirations phải xóa trước thi-sinh/schools/periods.
          */
         if ($candidateIds) {
             $placeholders = implode(

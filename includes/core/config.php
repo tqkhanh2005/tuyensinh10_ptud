@@ -35,7 +35,7 @@ if(PHP_SAPI!=='cli' && !headers_sent()){
     if(isset($_SESSION['auth']))header('Cache-Control: private, no-store');
 }
 
-// Tự động xác định đường dẫn gốc chuẩn xác, không bị lệch khi chạy từ file trong thư mục con (auth/, api/)
+// Tự động xác định đường dẫn gốc chuẩn xác, không bị lệch khi chạy từ file trong thư mục con (tai-khoan/, api/)
 $docRoot = rtrim(str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
 $projRoot = rtrim(str_replace('\\', '/', dirname(__DIR__, 2)), '/');
 
@@ -43,7 +43,7 @@ if (!empty($docRoot) && strpos($projRoot, $docRoot) === 0) {
     $baseDir = substr($projRoot, strlen($docRoot));
 } else {
     $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-    $clean = preg_replace('#/(auth|api|views|includes)/.*$#', '', $script);
+    $clean = preg_replace('#/(tai-khoan|api|views|includes)/.*$#', '', $script);
     $baseDir = dirname($clean);
 }
 

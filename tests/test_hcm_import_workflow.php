@@ -7,7 +7,7 @@ $sessionDirectory=$options['session-dir']??'';
 if(!is_dir($sessionDirectory)) throw new RuntimeException('Supply a dedicated session/temp directory.');
 ini_set('session.save_path',$sessionDirectory);
 require_once __DIR__.'/../includes/core/config.php';
-require_once __DIR__.'/../candidates/services/candidate_import_service.php';
+require_once __DIR__.'/../thi-sinh/services/candidate_import_service.php';
 require_once __DIR__.'/../includes/maintenance/import_school_setup.php';
 require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
 $pdo=db(); $checks=[]; $temporary=[];
@@ -80,7 +80,7 @@ $_SESSION['csrf_token']=bin2hex(random_bytes(32)); $csrf=$_SESSION['csrf_token']
 $base=$options['base-url']??'http://127.0.0.1:4012';
 if(!preg_match('#^http://127\.0\.0\.1:[0-9]+$#',$base)) throw new RuntimeException('HTTP workflow checks are restricted to the local test server.');
 $request=function(?array $post=null) use($base,$sessionId):array {
-    $curl=curl_init($base.'/candidates/import.php');
+    $curl=curl_init($base.'/thi-sinh/import.php');
     curl_setopt_array($curl,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HEADER=>true,CURLOPT_COOKIE=>'PHPSESSID='.$sessionId,CURLOPT_TIMEOUT=>60,CURLOPT_FOLLOWLOCATION=>false]);
     if($post!==null) curl_setopt($curl,CURLOPT_POSTFIELDS,$post);
     $response=curl_exec($curl);

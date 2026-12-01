@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** Batch C runtime verification. Run on XAMPP after importing 011_batchC_score_entry.sql. */
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';
-require_once __DIR__ . '/../exam/services/exam_service.php';
+require_once __DIR__ . '/../ky-thi/services/exam_service.php';
 require_once __DIR__ . '/../includes/core/excel_service.php';
 
 $pdo = db();

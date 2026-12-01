@@ -15,10 +15,10 @@ function admin_use_case_groups(): array {
     if(auth_actor()==='so_gdtd'){
         // Kỳ đang xem: lấy từ period_id, hoặc id khi đang ở trang thiết lập kỳ, mặc định kỳ mới nhất.
         $period=(int)($_POST['period_id'] ?? $_GET['period_id'] ?? 0);
-        if(!$period && (str_contains($requestPath,'/admission/manage.php') || str_contains($requestPath,'/admission/period_')))$period=(int)($_POST['id'] ?? $_GET['id'] ?? 0);
+        if(!$period && (str_contains($requestPath,'/tuyen-sinh/manage.php') || str_contains($requestPath,'/tuyen-sinh/period_')))$period=(int)($_POST['id'] ?? $_GET['id'] ?? 0);
         if(!$period)$period=(int)db()->query('SELECT MAX(id) FROM admission_periods')->fetchColumn();
         // Các trang con được tô sáng theo trang cha trong menu.
-        foreach(['/admission/period_deadlines.php'=>'/admission/manage.php','/admission/period_sources.php'=>'/admission/manage.php','/exam/organization_release.php'=>'/exam/organization_number.php'] as $alias=>$canonical){
+        foreach(['/tuyen-sinh/period_deadlines.php'=>'/tuyen-sinh/manage.php','/tuyen-sinh/period_sources.php'=>'/tuyen-sinh/manage.php','/ky-thi/organization_release.php'=>'/ky-thi/organization_number.php'] as $alias=>$canonical){
             if(str_ends_with($requestPath,$alias)){$requestPath=$canonical;break;}
         }
         // Mỗi mục: [tên, đường dẫn, quyền] hoặc nhóm [tên, [các mục con]].
@@ -26,7 +26,7 @@ function admin_use_case_groups(): array {
             $make=static function(array $entry) use ($requestPath,$period,$withPeriod):?array{
                 [$name,$path,$permission]=$entry;
                 if(!auth_has_permission($permission))return null;
-                $params=($withPeriod && $period && $path!=='/admission/create.php')?['period_id'=>$period]:[];
+                $params=($withPeriod && $period && $path!=='/tuyen-sinh/create.php')?['period_id'=>$period]:[];
                 return ['title'=>$name,'url'=>url($path.($params?'?'.http_build_query($params):'')),'active'=>str_ends_with($requestPath,$path)];
             };
             $items=[];
@@ -40,32 +40,32 @@ function admin_use_case_groups(): array {
         };
         $examItems=$build([
             ['Kế hoạch kỳ tuyển sinh',[
-                ['Danh sách kỳ','/admission/index.php','admission.manage'],
-                ['Thiết lập kế hoạch tuyển sinh','/admission/manage.php','admission.manage'],
-                ['Thiết lập chỉ tiêu','/quotas/index.php','admission.manage'],
-                ['Công bố / đóng kỳ','/admission/period_status.php','admission.manage'],
+                ['Danh sách kỳ','/tuyen-sinh/index.php','admission.manage'],
+                ['Thiết lập kế hoạch tuyển sinh','/tuyen-sinh/manage.php','admission.manage'],
+                ['Thiết lập chỉ tiêu','/chi-tieu/index.php','admission.manage'],
+                ['Công bố / đóng kỳ','/tuyen-sinh/period_status.php','admission.manage'],
             ]],
             ['Tổ chức thi',[
-                ['Thiết lập lịch thi (môn thi)','/exam/organization_schedule.php','exam.manage'],
-                ['Quản lý điểm thi','/exam/sites.php','exam.manage'],
-                ['Phân bổ thí sinh vào điểm thi','/exam/allocate.php','exam.allocate'],
-                ['Cấp SBD và phát hành phiếu dự thi','/exam/organization_number.php','exam.manage'],
+                ['Thiết lập lịch thi (môn thi)','/ky-thi/organization_schedule.php','exam.manage'],
+                ['Quản lý điểm thi','/ky-thi/sites.php','exam.manage'],
+                ['Phân bổ thí sinh vào điểm thi','/ky-thi/allocate.php','exam.allocate'],
+                ['Cấp SBD và phát hành phiếu dự thi','/ky-thi/organization_number.php','exam.manage'],
             ]],
-            ['Chạy xét tuyển','/admission/calculate.php','admission.manage'],
+            ['Chạy xét tuyển','/tuyen-sinh/calculate.php','admission.manage'],
         ],true);
         if($examItems)$groups[]=['title'=>'KỲ THI','items'=>$examItems];
 
         $functionItems=$build([
             ['Quản lý',[
-                ['Quản lý danh sách trường','/schools/index.php','school.manage'],
-                ['Quản lý cán bộ giáo viên','/staff/index.php','staff.manage'],
+                ['Quản lý danh sách trường','/truong/danh-sach.php','school.manage'],
+                ['Quản lý cán bộ giáo viên','/can-bo/index.php','staff.manage'],
             ]],
-            ['Thành lập hội đồng','/councils/index.php','council.manage'],
+            ['Thành lập hội đồng','/hoi-dong/index.php','council.manage'],
             ['Công bố',[
-                ['Công bố kết quả thi','/publication/exam.php','publication.manage'],
-                ['Công bố kết quả tuyển sinh','/publication/admission.php','publication.manage'],
+                ['Công bố kết quả thi','/cong-bo/exam.php','publication.manage'],
+                ['Công bố kết quả tuyển sinh','/cong-bo/admission.php','publication.manage'],
             ]],
-            ['Xem thống kê','/statistics/index.php','statistics.view'],
+            ['Xem thống kê','/thong-ke/index.php','statistics.view'],
         ],false);
         $groups[]=['title'=>'CHỨC NĂNG','items'=>$functionItems];
         return $groups;

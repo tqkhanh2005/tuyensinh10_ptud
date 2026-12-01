@@ -20,7 +20,7 @@ $roleCode = auth_has_role('so_gdtd') ? 'Sở GD&ĐT' : (auth_has_role('admin') ?
 $reqUri = (string)($_SERVER['REQUEST_URI'] ?? '');
 
 require_once __DIR__.'/admin_use_cases.php';
-$menuGroups = array_merge(admin_use_case_groups(),[['title'=>'TÀI KHOẢN','items'=>[['title'=>'Đổi mật khẩu','url'=>url('/auth/change-password.php'),'active'=>false],['title'=>'Đăng xuất','url'=>url('/auth/logout.php'),'active'=>false]]]]);
+$menuGroups = array_merge(admin_use_case_groups(),[['title'=>'TÀI KHOẢN','items'=>[['title'=>'Đổi mật khẩu','url'=>url('/tai-khoan/change-password.php'),'active'=>false],['title'=>'Đăng xuất','url'=>url('/tai-khoan/logout.php'),'active'=>false]]]]);
 $roleLabel=role_policy()[auth_actor()]['label'];$roleCode=$roleLabel;?>
 <aside id="adminSidebar" class="admin-sidebar d-flex flex-column flex-shrink-0 bg-white border-end shadow-sm">
   <!-- Brand / Header -->
@@ -100,7 +100,7 @@ $roleLabel=role_policy()[auth_actor()]['label'];$roleCode=$roleLabel;?>
           </div>
         </div>
       </div>
-      <a href="<?= url('/auth/logout.php') ?>" class="btn btn-sm btn-outline-danger px-2 py-0.5 small" title="Đăng xuất">
+      <a href="<?= url('/tai-khoan/logout.php') ?>" class="btn btn-sm btn-outline-danger px-2 py-0.5 small" title="Đăng xuất">
         Đăng xuất
       </a>
     </div>

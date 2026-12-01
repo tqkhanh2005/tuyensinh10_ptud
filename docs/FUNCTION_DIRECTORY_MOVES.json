@@ -1,0 +1,19 @@
+{
+  "auth": "tai-khoan",
+  "admin": "quan-tri",
+  "teacher": "giao-vien",
+  "staff": "can-bo",
+  "candidates": "thi-sinh",
+  "adjustments": "dieu-chinh",
+  "aspirations": "nguyen-vong",
+  "admission": "tuyen-sinh",
+  "quotas": "chi-tieu",
+  "councils": "hoi-dong",
+  "exam": "ky-thi",
+  "appeals": "phuc-khao",
+  "publication": "cong-bo",
+  "results": "ket-qua",
+  "enrollment": "nhap-hoc",
+  "admitted": "trung-tuyen",
+  "statistics": "thong-ke"
+}

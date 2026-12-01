@@ -89,7 +89,7 @@ function auth_check(): bool
 function require_auth(): void
 {
     if (!auth_check()) {
-        header('Location: ' . url('/auth/login'));
+        header('Location: ' . url('/tai-khoan/login'));
         exit;
     }
     $q=db()->prepare('SELECT 1 FROM users u WHERE u.id=? AND u.active=1 AND EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id AND r.active=1 WHERE ur.user_id=u.id)');
@@ -99,7 +99,7 @@ function require_auth(): void
     $q->execute([(int)auth_user()['user_id']]);
     $script=str_replace('\\','/',$_SERVER['SCRIPT_FILENAME'] ?? '');
     if($q->fetchColumn() && !in_array(basename($script),['change-password.php','logout.php'],true)){
-        header('Location: '.url('/auth/change-password.php'));exit;
+        header('Location: '.url('/tai-khoan/change-password.php'));exit;
     }
 }
 

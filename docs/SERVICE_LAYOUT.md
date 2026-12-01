@@ -4,9 +4,9 @@
 Các nhóm: admission, appeals, candidates, councils, enrollment, exam, publication, schools, staff.
 Bảng đường dẫn cũ → mới nằm trong [SERVICE_FILE_MOVES.json](SERVICE_FILE_MOVES.json).
 
-- Trang công khai giữ nguyên tên và URL; ví dụ `schools/create.php`.
+- Phần quản lý trường dùng tên và URL tiếng Việt không dấu; ví dụ `truong/them-truong.php`.
 - Service cùng nhóm được nạp bằng `__DIR__ . '/services/...'` từ trang.
-- Service gọi nhóm khác bằng đường dẫn tới `<nhóm>/services/`; core/auth/layout vẫn ở `includes`.
+- Service gọi nhóm khác bằng đường dẫn tới `<nhóm>/services/`; core/tai-khoan/layout vẫn ở `includes`.
 - Đã cập nhật trang, service, công cụ CLI, kiểm thử và các tài liệu có đường dẫn tệp.
 - Không có bản sao hoặc tệp trung gian ở đường dẫn service cũ.
 - `.htaccess` chặn mọi đoạn đường dẫn `services/` trước quy tắc phục vụ tệp.

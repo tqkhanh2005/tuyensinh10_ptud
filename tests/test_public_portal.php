@@ -42,7 +42,7 @@ assertCondition(str_contains($html, '<!DOCTYPE html>'), "Public Portal returns v
 // 2. Zone isolation test: No Admin / Teacher sidebars or admin controls
 assertCondition(!str_contains($html, 'id="adminSidebar"') && !str_contains($html, 'admin_sidebar') && !str_contains($html, 'admin-sidebar'), "No Admin sidebar rendered on Public Portal");
 assertCondition(!str_contains($html, 'id="teacherSidebar"') && !str_contains($html, 'teacher_sidebar') && !str_contains($html, 'teacher-sidebar'), "No Teacher sidebar rendered on Public Portal");
-assertCondition(!str_contains($html, 'href="/schools/"') && !str_contains($html, 'href="/staff/"') && !str_contains($html, 'href="/councils/"'), "No administrative module menus rendered for Guest");
+assertCondition(!str_contains($html, 'href="/truong/"') && !str_contains($html, 'href="/can-bo/"') && !str_contains($html, 'href="/hoi-dong/"'), "No administrative module menus rendered for Guest");
 
 // 3. Navbar public elements test
 assertCondition(str_contains($html, '#calendar'), "Public Navbar contains anchor to Admissions Timeline (#calendar)");
@@ -50,7 +50,7 @@ assertCondition(str_contains($html, '#guides'), "Public Navbar contains anchor t
 assertCondition(str_contains($html, '#targets'), "Public Navbar contains anchor to Quotas (#targets)");
 assertCondition(str_contains($html, '#schools'), "Public Navbar contains anchor to Schools (#schools)");
 assertCondition(str_contains($html, '/ket-qua.php'), "Public Navbar contains link to Results Lookup (/ket-qua.php)");
-assertCondition(str_contains($html, '/auth/login.php'), "Public Navbar contains Login button for Guest");
+assertCondition(str_contains($html, '/tai-khoan/login.php'), "Public Navbar contains Login button for Guest");
 assertCondition(str_contains($html, 'id="mobileNavToggle"') && str_contains($html, 'id="mobileNavMenu"'), "Responsive mobile navigation toggle and drawer exist");
 
 // 4. Section structure test
@@ -89,7 +89,7 @@ ob_start();
 include __DIR__ . '/../includes/layout/navbar.php';
 $adminNavbarHtml = ob_get_clean();
 
-assertCondition(str_contains($adminNavbarHtml, '/admin/index.php'), "Navbar provides portal return link for Admin (/admin/index.php)");
+assertCondition(str_contains($adminNavbarHtml, '/quan-tri/index.php'), "Navbar provides portal return link for Admin (/quan-tri/index.php)");
 assertCondition(str_contains($adminNavbarHtml, 'Quản trị'), "Navbar displays Admin badge/button");
 
 // 8. Navbar behavior when logged in as Teacher
@@ -105,7 +105,7 @@ ob_start();
 include __DIR__ . '/../includes/layout/navbar.php';
 $teacherNavbarHtml = ob_get_clean();
 
-assertCondition(str_contains($teacherNavbarHtml, '/teacher/index.php'), "Navbar provides portal return link for Teacher (/teacher/index.php)");
+assertCondition(str_contains($teacherNavbarHtml, '/giao-vien/index.php'), "Navbar provides portal return link for Teacher (/giao-vien/index.php)");
 assertCondition(str_contains($teacherNavbarHtml, 'Cổng giáo viên'), "Navbar displays Teacher badge/button");
 
 // 9. Navbar behavior when logged in as Candidate

@@ -4,9 +4,9 @@ if(PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',get
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 define('ADMISSION_BYPASS_CARD_RELEASE_CHECKS', false);
 define('ADMISSION_BYPASS_TIME_LIMITS', false);
-require_once __DIR__.'/../exam/services/exam_service.php';
-require_once __DIR__.'/../councils/services/council_service.php';
-require_once __DIR__.'/../schools/services/school_admission_service.php';
+require_once __DIR__.'/../ky-thi/services/exam_service.php';
+require_once __DIR__.'/../hoi-dong/services/council_service.php';
+require_once __DIR__.'/../truong/services/xu-ly-truong-tuyen-sinh.php';
 $pdo=db();$pdo->exec((string)file_get_contents(__DIR__.'/../database/016_exam_organization.sql'));
 $pdo->exec('UPDATE admission_periods SET status="closed" WHERE status="published"'); // Disposable clone only.
 $checks=0;$assert=static function(bool $ok,string $label)use(&$checks):void{if(!$ok)throw new RuntimeException($label);echo 'PASS TEST ',++$checks,': ',$label,PHP_EOL;};
@@ -103,29 +103,29 @@ try {
     };
     for($i=0;$i<30;$i++){ $ready=@fsockopen('127.0.0.1',(int)substr(strrchr($address,':'),1));if($ready){fclose($ready);break;}usleep(100000); }
     $admin=$session($actor);$student=$session((int)$a['user_id']);
-    $page=$http('/exam/organization.php?period_id='.$period,$admin);
+    $page=$http('/ky-thi/organization.php?period_id='.$period,$admin);
     $assert($page['status']===200 && !preg_match('/Warning:|Fatal error/',$page['body']) && str_contains($page['body'],'MÔ PHỎNG'),'Organization page renders the full released simulation without PHP errors');
-    $page=$http('/exam/organization_roster.php?period_id='.$period,$admin);
+    $page=$http('/ky-thi/organization_roster.php?period_id='.$period,$admin);
     $assert(substr_count($page['body'],'SIM26')===50 && str_contains($page['body'],'Trang 1 / 15'),'Roster pagination limits the first page to fifty students');
-    $assert($http('/exam/organization.php?period_id='.$period,$student)['status']===403,'Students cannot manage organization');
-    $assert($http('/exam/roster.php?period_id='.$period,$student)['status']===403,'Students cannot download the full roster');
-    $page=$http('/exam/card.php?period_id='.$period,$student);
+    $assert($http('/ky-thi/organization.php?period_id='.$period,$student)['status']===403,'Students cannot manage organization');
+    $assert($http('/ky-thi/roster.php?period_id='.$period,$student)['status']===403,'Students cannot download the full roster');
+    $page=$http('/ky-thi/card.php?period_id='.$period,$student);
     $assert($page['status']===200 && str_contains($page['body'],$card['exam_number']) && str_contains($page['body'],'MÔ PHỎNG') && str_contains($page['body'],'window.print()'),'Student can print their released simulation card');
     $page=$http('/',$student);
     $assert($page['status']===200 && str_contains($page['body'],$card['exam_number']) && str_contains($page['body'],'MÔ PHỎNG'),'Candidate homepage shows the released period number and simulation label');
-    $assert($http('/exam/card.php?period_id='.$period.'&candidate_id='.$b['id'],$student)['status']===403,'Card endpoint rejects another candidate identifier');
+    $assert($http('/ky-thi/card.php?period_id='.$period.'&candidate_id='.$b['id'],$student)['status']===403,'Card endpoint rejects another candidate identifier');
     $draft=period_configuration_save($pdo,0,$data,$actor);
-    $assert($http('/exam/card.php?period_id='.$draft,$student)['status']===404,'Card endpoint cannot mix the released period with a different draft');
-    $page=$http('/exam/roster.php?period_id='.$period,$admin);
+    $assert($http('/ky-thi/card.php?period_id='.$draft,$student)['status']===404,'Card endpoint cannot mix the released period with a different draft');
+    $page=$http('/ky-thi/roster.php?period_id='.$period,$admin);
     $lines=array_values(array_filter(explode("\n",trim($page['body']))));
     $assert($page['status']===200 && count($lines)===721 && str_contains($page['headers'],'text/csv'),'Admin CSV has one header and all 720 students');
     $assert(str_contains($page['body'],'MÔ PHỎNG'),'CSV explicitly identifies simulated data');
-    $assert($http('/exam/organization_number.php?period_id='.$period,$admin,['csrf_token'=>'bad','action'=>'number'])['status']===400,'Organization endpoint rejects bad CSRF');
-    $page=$http('/exam/organization_schedule.php?period_id='.$draft,$admin,['csrf_token'=>$admin['csrf'],'action'=>'schedule','subject_code'=>'VAN','exam_date'=>$date,'start_time'=>'08:00']);
+    $assert($http('/ky-thi/organization_number.php?period_id='.$period,$admin,['csrf_token'=>'bad','action'=>'number'])['status']===400,'Organization endpoint rejects bad CSRF');
+    $page=$http('/ky-thi/organization_schedule.php?period_id='.$draft,$admin,['csrf_token'=>$admin['csrf'],'action'=>'schedule','subject_code'=>'VAN','exam_date'=>$date,'start_time'=>'08:00']);
     $assert($page['status']===302,'HTTP saves a valid draft schedule and redirects');
-    $page=$http('/exam/organization_number.php?period_id='.$period,$admin,['csrf_token'=>$admin['csrf'],'action'=>'number','prefix'=>'SIM26']);
+    $page=$http('/ky-thi/organization_number.php?period_id='.$period,$admin,['csrf_token'=>$admin['csrf'],'action'=>'number','prefix'=>'SIM26']);
     $assert($page['status']===200 && str_contains($page['body'],'được khóa'),'HTTP writer explains the release lock');
-    $page=$http('/admission/manage.php?id='.$period,$admin);
+    $page=$http('/tuyen-sinh/manage.php?id='.$period,$admin);
     $assert($page['status']===200 && !preg_match('/Warning:|Fatal error/',$page['body']),'New exam audit events render in the period history');
     echo 'COMPLETE: ',$checks,' organization checks passed.',PHP_EOL;
 } finally {

@@ -1,9 +1,29 @@
-﻿# Các đường dẫn đã đổi
+# Các đường dẫn đã đổi
 
 Giai đoạn 2 chỉ chuyển mã nội bộ; URL trang công khai giữ nguyên.
 
+Đợt đổi tên thư mục chức năng tiếp theo: xem [bảng tên cũ → tên mới](FUNCTION_DIRECTORY_MOVES.json).
+Tên tệp bên trong giữ nguyên; menu, phân quyền, định tuyến, đường dẫn nạp mã và các
+kiểm thử dùng thư mục mới. Các thư mục kỹ thuật không đổi tên. Các URL mang tên
+thư mục tiếng Anh cũ không còn được sử dụng. `/login` vẫn mở trang đăng nhập;
+`/ket-qua` và `/ket-qua/` vẫn mở trang tra cứu công khai `ket-qua.php`, còn
+`ket-qua/*.php` là các trang kết quả theo quyền.
+
+Đợt đổi tên phần quản lý trường sang tiếng Việt không dấu:
+
+| Đường dẫn cũ | Đường dẫn mới |
+|---|---|
+| `schools/index.php` | `truong/danh-sach.php` |
+| `schools/create.php` | `truong/them-truong.php` |
+| `schools/edit.php` | `truong/sua-truong.php` |
+| `schools/delete.php` | `truong/xoa-truong.php` |
+| `schools/schools.css` | `truong/truong.css` |
+
+Menu, phân quyền và các đường dẫn nạp mã đã cập nhật theo tên mới. Truy cập
+`truong/` mở danh sách trường; các URL `schools/` cũ không còn được sử dụng.
+
 Bổ sung sau sáu giai đoạn: đã xóa tệp trung gian `login.php` ở gốc theo yêu cầu riêng.
-Giữ `auth/login.php`; URL `/login.php` được định tuyến nội bộ bằng router và .htaccess.
+Giữ `tai-khoan/login.php`; URL `/login.php` được định tuyến nội bộ bằng router và .htaccess.
 Không xóa `ket-qua.php` vì đây là trang tra cứu công khai đang sử dụng.
 
 | Cũ | Mới |
@@ -30,30 +50,30 @@ Không xóa `ket-qua.php` vì đây là trang tra cứu công khai đang sử d�
 | `includes/candidate_portal_data.php` | `includes/portal/candidate_portal_data.php` |
 | `includes/candidate_exam_periods.php` | `includes/portal/candidate_exam_periods.php` |
 | `includes/teacher_reporting_service.php` | `includes/portal/teacher_reporting_service.php` |
-| `includes/admission_service.php` | `admission/services/admission_service.php` |
-| `includes/admission_selection_service.php` | `admission/services/admission_selection_service.php` |
-| `includes/admission_readiness_service.php` | `admission/services/admission_readiness_service.php` |
-| `includes/admission_period_configuration.php` | `admission/services/admission_period_configuration.php` |
-| `includes/quota_workflow_service.php` | `admission/services/quota_workflow_service.php` |
-| `includes/exam_service.php` | `exam/services/exam_service.php` |
-| `includes/exam_organization_service.php` | `exam/services/exam_organization_service.php` |
-| `includes/exam_grading_service.php` | `exam/services/exam_grading_service.php` |
-| `includes/grading_filters.php` | `exam/services/grading_filters.php` |
-| `includes/appeal_service.php` | `appeals/services/appeal_service.php` |
-| `includes/candidate_service.php` | `candidates/services/candidate_service.php` |
-| `includes/candidate_import_service.php` | `candidates/services/candidate_import_service.php` |
-| `includes/adjustment_presentation.php` | `candidates/services/adjustment_presentation.php` |
-| `includes/school_admission_service.php` | `schools/services/school_admission_service.php` |
-| `includes/school_batch_service.php` | `schools/services/school_batch_service.php` |
-| `includes/school_edit_service.php` | `schools/services/school_edit_service.php` |
-| `includes/hcm_school_workflow_setup.php` | `schools/services/hcm_school_workflow_setup.php` |
-| `includes/staff_service.php` | `staff/services/staff_service.php` |
-| `includes/staff_import_service.php` | `staff/services/staff_import_service.php` |
-| `includes/council_service.php` | `councils/services/council_service.php` |
-| `includes/enrollment_service.php` | `enrollment/services/enrollment_service.php` |
-| `includes/enrollment_schema_setup.php` | `enrollment/services/enrollment_schema_setup.php` |
-| `includes/enrollment_export.php` | `enrollment/services/enrollment_export.php` |
-| `includes/publication_service.php` | `publication/services/publication_service.php` |
+| `includes/admission_service.php` | `tuyen-sinh/services/admission_service.php` |
+| `includes/admission_selection_service.php` | `tuyen-sinh/services/admission_selection_service.php` |
+| `includes/admission_readiness_service.php` | `tuyen-sinh/services/admission_readiness_service.php` |
+| `includes/admission_period_configuration.php` | `tuyen-sinh/services/admission_period_configuration.php` |
+| `includes/quota_workflow_service.php` | `tuyen-sinh/services/quota_workflow_service.php` |
+| `includes/exam_service.php` | `ky-thi/services/exam_service.php` |
+| `includes/exam_organization_service.php` | `ky-thi/services/exam_organization_service.php` |
+| `includes/exam_grading_service.php` | `ky-thi/services/exam_grading_service.php` |
+| `includes/grading_filters.php` | `ky-thi/services/grading_filters.php` |
+| `includes/appeal_service.php` | `phuc-khao/services/appeal_service.php` |
+| `includes/candidate_service.php` | `thi-sinh/services/candidate_service.php` |
+| `includes/candidate_import_service.php` | `thi-sinh/services/candidate_import_service.php` |
+| `includes/adjustment_presentation.php` | `thi-sinh/services/adjustment_presentation.php` |
+| `includes/school_admission_service.php` | `truong/services/xu-ly-truong-tuyen-sinh.php` |
+| `includes/school_batch_service.php` | `truong/services/xu-ly-them-truong.php` |
+| `includes/school_edit_service.php` | `truong/services/xu-ly-sua-truong.php` |
+| `includes/hcm_school_workflow_setup.php` | `truong/services/thiet-lap-truong-tphcm.php` |
+| `includes/staff_service.php` | `can-bo/services/staff_service.php` |
+| `includes/staff_import_service.php` | `can-bo/services/staff_import_service.php` |
+| `includes/council_service.php` | `hoi-dong/services/council_service.php` |
+| `includes/enrollment_service.php` | `nhap-hoc/services/enrollment_service.php` |
+| `includes/enrollment_schema_setup.php` | `nhap-hoc/services/enrollment_schema_setup.php` |
+| `includes/enrollment_export.php` | `nhap-hoc/services/enrollment_export.php` |
+| `includes/publication_service.php` | `cong-bo/services/publication_service.php` |
 | `includes/handover_service.php` | `includes/maintenance/handover_service.php` |
 | `includes/test_data_cleanup_service.php` | `includes/maintenance/test_data_cleanup_service.php` |
 | `includes/import_school_setup.php` | `includes/maintenance/import_school_setup.php` |

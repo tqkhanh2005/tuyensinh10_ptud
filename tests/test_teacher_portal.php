@@ -108,15 +108,15 @@ $thptSess = create_test_session($thptUserId, $tag . '_thpt', ['teacher', 'teache
 $candidateSess = create_test_session(431, 'candidate_test', ['candidate']);
 
 $teacherRoutes = [
-    '/teacher/index.php',
-    '/teacher/students.php',
-    '/teacher/aspirations.php',
-    '/teacher/adjustments.php',
-    '/teacher/scores.php',
-    '/teacher/appeals.php',
-    '/teacher/admitted.php',
-    '/teacher/quotas.php',
-    '/teacher/statistics.php',
+    '/giao-vien/index.php',
+    '/giao-vien/students.php',
+    '/giao-vien/aspirations.php',
+    '/giao-vien/adjustments.php',
+    '/giao-vien/scores.php',
+    '/giao-vien/appeals.php',
+    '/giao-vien/admitted.php',
+    '/giao-vien/quotas.php',
+    '/giao-vien/statistics.php',
 ];
 
 echo "=== KIỂM THỬ TEACHER PORTAL (BẢO MẬT & PHÂN QUYỀN) ===" . PHP_EOL;
@@ -126,7 +126,7 @@ foreach ($teacherRoutes as $route) {
     test("Guest truy cập [$route] bị redirect 302", function () use ($route) {
         $res = http_request($route, 'GET');
         assert_true($res['code'] === 302, "Expected 302, got {$res['code']}");
-        assert_true(stripos($res['headers'], '/auth/login') !== false, "Expected redirect to login");
+        assert_true(stripos($res['headers'], '/tai-khoan/login') !== false, "Expected redirect to login");
     });
 }
 
@@ -166,7 +166,7 @@ foreach ($teacherRoutes as $route) {
 
 echo PHP_EOL . "=== KIỂM THỬ BẢO VỆ CSRF FORM ĐIỀU CHỈNH ===" . PHP_EOL;
 test("POST gửi yêu cầu điều chỉnh không có CSRF bị chặn", function () use ($thcsSess) {
-    $res = http_request('/teacher/adjustments.php?action=create', 'POST', [
+    $res = http_request('/giao-vien/adjustments.php?action=create', 'POST', [
         'submit_adjustment' => '1',
         'candidate_id' => '1',
         'reason' => 'Test reason',

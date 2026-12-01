@@ -2,8 +2,8 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/', getenv('DB_NAME') ?: '')) exit(2);
 require_once __DIR__.'/../includes/core/auth.php';
-require_once __DIR__.'/../exam/services/exam_service.php';
-require_once __DIR__.'/../councils/services/council_service.php';
+require_once __DIR__.'/../ky-thi/services/exam_service.php';
+require_once __DIR__.'/../hoi-dong/services/council_service.php';
 
 $pdo=db(); $checks=0;
 $assert=static function(bool $ok,string $label)use(&$checks):void {

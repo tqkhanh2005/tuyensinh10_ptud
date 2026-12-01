@@ -21,7 +21,7 @@ try{
     $period=(int)$pdo->query('SELECT MAX(admission_period_id) FROM admission_period_configs')->fetchColumn();
     $assert($period>0,'Configured period exists for the preview view');
     $http=static function(string $route,?string $sid=null,?array $post=null,int $period=0)use($address):array{
-        $ch=curl_init('http://'.$address.'/admission/'.$route.'?period_id='.$period);
+        $ch=curl_init('http://'.$address.'/tuyen-sinh/'.$route.'?period_id='.$period);
         curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>15]);
         if($sid)curl_setopt($ch,CURLOPT_COOKIE,'PHPSESSID='.$sid);
         if($post!==null){curl_setopt($ch,CURLOPT_POST,true);curl_setopt($ch,CURLOPT_POSTFIELDS,http_build_query($post));}

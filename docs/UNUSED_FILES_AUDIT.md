@@ -10,8 +10,8 @@
 | `data/timeline.php`, `data/quotas.php` | Dữ liệu thiết kế Cần Thơ cũ; không được mã chạy hoặc kiểm thử nạp. |
 | `data/schools_thcs.php`, `data/schools_thpt.php` | Danh mục tham khảo Cần Thơ cũ; ứng dụng dùng `data/schools.php` → `data/schools_hcm.php`. |
 
-Bốn tệp `admission/selection_preview.php`, `selection_review.php`, `selection_report.php`,
-`selection_bonus.php` cũng đã được gom vào `admission/calculate.php` trong đợt thay đổi trước.
+Bốn tệp `tuyen-sinh/selection_preview.php`, `selection_review.php`, `selection_report.php`,
+`selection_bonus.php` cũng đã được gom vào `tuyen-sinh/calculate.php` trong đợt thay đổi trước.
 URL cũ được ánh xạ trong Apache và router PHP, giữ POST và tham số.
 
 Đã bỏ truy vấn cấu hình kỳ thừa trong `workflow_layout_start()`: kết quả của truy vấn
