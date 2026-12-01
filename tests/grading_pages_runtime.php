@@ -5,7 +5,7 @@ if(PHP_SAPI!=='cli')exit(2);
 if(($argv[1] ?? '')==='render'){
     ini_set('session.save_path',sys_get_temp_dir());
     require_once __DIR__.'/../includes/core/auth.php';
-    $route=$argv[2];$student=str_starts_with($route,'results/') || in_array($route,['appeals/register.php','appeals/track.php'],true) || str_contains($route,'portal.php');
+    $route=$argv[2];$student=str_starts_with($route,'ket-qua/') || in_array($route,['phuc-khao/register.php','phuc-khao/track.php'],true) || str_contains($route,'portal.php');
     $sql=$student
         ? 'SELECT u.*,c.id candidate_id FROM users u JOIN candidates c ON c.user_id=u.id WHERE u.active=1 AND EXISTS(SELECT 1 FROM exam_papers ep WHERE ep.candidate_id=c.id) ORDER BY c.id LIMIT 1'
         : 'SELECT u.* FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE u.active=1 AND r.active=1 AND r.code IN ("admin","so_gdtd") ORDER BY u.id LIMIT 1';
@@ -30,44 +30,44 @@ if(($argv[1] ?? '')==='render'){
     require __DIR__.'/..'.$route;exit;
 }
 $routes=[
-    'exam/allocate.php'=>['Phân bố thí sinh vào điểm thi','Fatal error'],
-    'exam/room_allocation.php'=>['Xếp thí sinh vào phòng thi','Fatal error'],
-    'exam/attendance.php'=>['Điểm danh và đánh phách bài thi','Fatal error'],
-    'exam/papers.php'=>['Điểm danh và đánh phách bài thi','Fatal error'],
-    'councils/create_question.php'=>['value="question"','value="grading"'],
-    'councils/create_invigilation.php'=>['value="invigilation"','value="appeal"'],
-    'councils/create_grading.php'=>['value="grading"','value="invigilation"'],
-    'councils/create_appeal.php'=>['value="appeal"','value="question"'],
-    'exam/organization.php'=>['Tổng quan tổ chức thi','value="schedule"'],
-    'exam/organization_schedule.php'=>['value="schedule"','value="number"'],
-    'exam/organization_allocate.php'=>['id="allocation-tree"','value="release"'],
-    'exam/organization_number.php'=>['value="number"','value="allocate"'],
-    'exam/organization_invigilators.php'=>['Phân công coi thi','value="release"'],
-    'exam/organization_release.php'=>['value="release"','value="schedule"'],
-    'exam/organization_roster.php'=>['Danh sách xếp phòng','value="release"'],
-    'exam/room_directory.php'=>['Quản lý phòng thi','Fatal error'],
-    'admission/create.php'=>['Tạo kỳ tuyển sinh','Công bố kỳ tuyển sinh</button>'],
-    'admission/manage.php'=>['name="registration_start"','value="bonus"'],
-    'admission/period_deadlines.php'=>['name="source_url"','value="bonus"'],
-    'admission/period_sources.php'=>['name="registration_start"','value="bonus"'],
-    'admission/period_status.php'=>['Công bố / đóng kỳ','value="save"'],
-    'admission/period_history.php'=>['Lịch sử thiết lập','value="save"'],
-    'admission/calculate.php'=>['Chạy xét tuyển mô phỏng','value="bonus"'],
-    'admission/selection_review.php'=>['Xét tuyển thí sinh','value="bonus"'],
-    'admission/selection_report.php'=>['Xét tuyển thí sinh','value="bonus"'],
-    'exam/scores.php'=>['value="manual_preview"','Fatal error'],
-    'exam/scores_import.php'=>['value="upload_preview"','Fatal error'],
-    'appeals/requests.php'=>['Danh sách đơn phúc khảo','value="assign"'],
-    'appeals/assignments.php'=>['Phân công chấm phúc khảo','value="upload_preview"'],
-    'appeals/import.php'=>['Cập nhật kết quả phúc khảo','value="assign"'],
-    'appeals/update_result.php'=>['Cập nhật kết quả phúc khảo','value="assign"'],
-    'candidates/portal.php'=>['Cổng thí sinh','Chưa thể tải đầy đủ thông tin'],
+    'ky-thi/allocate.php'=>['Phân bố thí sinh vào điểm thi','Fatal error'],
+    'ky-thi/room_allocation.php'=>['Xếp thí sinh vào phòng thi','Fatal error'],
+    'ky-thi/attendance.php'=>['Điểm danh và đánh phách bài thi','Fatal error'],
+    'ky-thi/papers.php'=>['Điểm danh và đánh phách bài thi','Fatal error'],
+    'hoi-dong/create_question.php'=>['value="question"','value="grading"'],
+    'hoi-dong/create_invigilation.php'=>['value="invigilation"','value="appeal"'],
+    'hoi-dong/create_grading.php'=>['value="grading"','value="invigilation"'],
+    'hoi-dong/create_appeal.php'=>['value="appeal"','value="question"'],
+    'ky-thi/organization.php'=>['Tổng quan tổ chức thi','value="schedule"'],
+    'ky-thi/organization_schedule.php'=>['value="schedule"','value="number"'],
+    'ky-thi/organization_allocate.php'=>['id="allocation-tree"','value="release"'],
+    'ky-thi/organization_number.php'=>['value="number"','value="allocate"'],
+    'ky-thi/organization_invigilators.php'=>['Phân công coi thi','value="release"'],
+    'ky-thi/organization_release.php'=>['value="release"','value="schedule"'],
+    'ky-thi/organization_roster.php'=>['Danh sách xếp phòng','value="release"'],
+    'ky-thi/room_directory.php'=>['Quản lý phòng thi','Fatal error'],
+    'tuyen-sinh/create.php'=>['Tạo kỳ tuyển sinh','Công bố kỳ tuyển sinh</button>'],
+    'tuyen-sinh/manage.php'=>['name="registration_start"','value="bonus"'],
+    'tuyen-sinh/period_deadlines.php'=>['name="source_url"','value="bonus"'],
+    'tuyen-sinh/period_sources.php'=>['name="registration_start"','value="bonus"'],
+    'tuyen-sinh/period_status.php'=>['Công bố / đóng kỳ','value="save"'],
+    'tuyen-sinh/period_history.php'=>['Lịch sử thiết lập','value="save"'],
+    'tuyen-sinh/calculate.php'=>['Chạy xét tuyển mô phỏng','value="bonus"'],
+    'tuyen-sinh/selection_review.php'=>['Xét tuyển thí sinh','value="bonus"'],
+    'tuyen-sinh/selection_report.php'=>['Xét tuyển thí sinh','value="bonus"'],
+    'ky-thi/scores.php'=>['value="manual_preview"','Fatal error'],
+    'ky-thi/scores_import.php'=>['value="upload_preview"','Fatal error'],
+    'phuc-khao/requests.php'=>['Danh sách đơn phúc khảo','value="assign"'],
+    'phuc-khao/assignments.php'=>['Phân công chấm phúc khảo','value="upload_preview"'],
+    'phuc-khao/import.php'=>['Cập nhật kết quả phúc khảo','value="assign"'],
+    'phuc-khao/update_result.php'=>['Cập nhật kết quả phúc khảo','value="assign"'],
+    'thi-sinh/portal.php'=>['Cổng thí sinh','Chưa thể tải đầy đủ thông tin'],
     'views/candidate/portal.php'=>['Cổng thí sinh','Chưa thể tải đầy đủ thông tin'],
-    'exam/grading.php'=>['Chấm thi · TP.HCM','name="action" value="assign"'],
-    'exam/grading_assignments.php'=>['name="action" value="assign"','name="action" value="review"'],
-    'results/exam.php'=>['Xem điểm thi đã công bố','Fatal error'],
-    'appeals/register.php'=>['Đăng ký phúc khảo','Fatal error'],
-    'appeals/track.php'=>['Theo dõi trạng thái phúc khảo','Fatal error']
+    'ky-thi/grading.php'=>['Chấm thi · TP.HCM','name="action" value="assign"'],
+    'ky-thi/grading_assignments.php'=>['name="action" value="assign"','name="action" value="review"'],
+    'ket-qua/exam.php'=>['Xem điểm thi đã công bố','Fatal error'],
+    'phuc-khao/register.php'=>['Đăng ký phúc khảo','Fatal error'],
+    'phuc-khao/track.php'=>['Theo dõi trạng thái phúc khảo','Fatal error']
 ];
 foreach($routes as $route=>[$expected,$forbidden]){
     $p=proc_open([PHP_BINARY,__FILE__,'render',$route],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
@@ -76,9 +76,9 @@ foreach($routes as $route=>[$expected,$forbidden]){
     if(str_contains($route,'organization_') || str_contains($route,'selection_')){
         if(!str_contains($html,'<details class="sidebar-use-case mb-1" open>') || !str_contains($html,'aria-current="page"'))throw new RuntimeException('Active use case is not expanded: '.$route);
     }
-    if(in_array($route,['exam/scores.php','exam/scores_import.php'],true) && (!str_contains($html,'value="manual_preview"') || !str_contains($html,'value="upload_preview"')))throw new RuntimeException('Score input methods must share a page.');
-    if($route==='admission/manage.php' && (!str_contains($html,'name="source_url"') || !str_contains($html,'name="registration_start"')))throw new RuntimeException('Plan fields must share a page.');
-    if(in_array($route,['exam/organization_number.php','exam/organization_release.php'],true)){
+    if(in_array($route,['ky-thi/scores.php','ky-thi/scores_import.php'],true) && (!str_contains($html,'value="manual_preview"') || !str_contains($html,'value="upload_preview"')))throw new RuntimeException('Score input methods must share a page.');
+    if($route==='tuyen-sinh/manage.php' && (!str_contains($html,'name="source_url"') || !str_contains($html,'name="registration_start"')))throw new RuntimeException('Plan fields must share a page.');
+    if(in_array($route,['ky-thi/organization_number.php','ky-thi/organization_release.php'],true)){
         if(!str_contains($html,'value="number"') || !str_contains($html,'value="release"'))throw new RuntimeException('Numbering and card release must share a page.');
         if(str_contains($html,'organization_release.php?'))throw new RuntimeException('Separate release menu must be removed.');
     }
@@ -86,7 +86,7 @@ foreach($routes as $route=>[$expected,$forbidden]){
     echo 'PASS '.$route.PHP_EOL;
 }
 echo 'Passed '.count($routes)." route rendering checks against existing data; no database writes.\n";
-foreach(['exam/organization_schedule.php','exam/organization_number.php','admission/period_status.php','admission/manage.php','admission/selection_review.php','exam/scores.php','exam/scores_import.php','appeals/assignments.php','appeals/requests.php'] as $route){
+foreach(['ky-thi/organization_schedule.php','ky-thi/organization_number.php','tuyen-sinh/period_status.php','tuyen-sinh/manage.php','tuyen-sinh/selection_review.php','ky-thi/scores.php','ky-thi/scores_import.php','phuc-khao/assignments.php','phuc-khao/requests.php'] as $route){
     $p=proc_open([PHP_BINARY,__FILE__,'render',$route,'reject-action'],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
     $html=stream_get_contents($pipes[1]);$errors=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($p);
     if($exit!==0 || $errors!=='' || !str_contains($html,'Thao tác không thuộc chức năng đang mở.'))throw new RuntimeException('Action isolation failed: '.$route.' '.$errors);
@@ -94,7 +94,7 @@ foreach(['exam/organization_schedule.php','exam/organization_number.php','admiss
 echo "Passed 9 action isolation checks; no database writes.\n";
 
 
-foreach(['councils/create_grading.php'=>'checkbox','councils/create_appeal.php'=>'radio'] as $route=>$type){
+foreach(['hoi-dong/create_grading.php'=>'checkbox','hoi-dong/create_appeal.php'=>'radio'] as $route=>$type){
     $p=proc_open([PHP_BINARY,__FILE__,'render',$route,'with-subjects'],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
     $html=stream_get_contents($pipes[1]);$errors=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($p);
     if($exit!==0 || $errors!=='' || !str_contains($html,'type="'.$type.'" name="exam_subject_ids[]"') || !str_contains($html,'Ngữ văn') || !str_contains($html,'Toán'))throw new RuntimeException('Council subject selection failed: '.$route);

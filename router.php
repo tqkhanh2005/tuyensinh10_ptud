@@ -17,11 +17,16 @@ if (!is_string($uri) || request_path_is_private($uri)) {
     exit('404 Not Found');
 }
 // Match Apache's internal rewrite: retain POST bodies and query parameters.
-if (preg_match('#^/admission/selection_(?:preview|review|report|bonus)\.php$#', $uri)) {
-    require __DIR__ . '/admission/calculate.php';
+if (preg_match('#^/tuyen-sinh/selection_(?:preview|review|report|bonus)\.php$#', $uri)) {
+    require __DIR__ . '/tuyen-sinh/calculate.php';
     return true;
 }
 $file = __DIR__ . $uri;
+
+if ($uri === '/truong' || $uri === '/truong/') {
+    require __DIR__ . '/truong/danh-sach.php';
+    return true;
+}
 
 // Nếu là file tĩnh thực tế trong public/ hoặc root (như ảnh, css, js, font)
 if ($uri !== '/' && file_exists($file) && !is_dir($file)) {
@@ -59,18 +64,18 @@ if ($uri === '/' || $uri === '/index.php' || $uri === '/index.html') {
     exit;
 }
 
-if ($uri === '/ket-qua' || $uri === '/ket-qua.php') {
+if ($uri === '/ket-qua' || $uri === '/ket-qua/' || $uri === '/ket-qua.php') {
     require __DIR__ . '/ket-qua.php';
     exit;
 }
 
-if ($uri === '/auth/login' || $uri === '/auth/login.php' || $uri === '/login' || $uri === '/login.php') {
-    require __DIR__ . '/auth/login.php';
+if ($uri === '/tai-khoan/login' || $uri === '/tai-khoan/login.php' || $uri === '/login' || $uri === '/login.php') {
+    require __DIR__ . '/tai-khoan/login.php';
     exit;
 }
 
-if ($uri === '/auth/change-password' || $uri === '/auth/change-password.php') {
-    require __DIR__ . '/auth/change-password.php';
+if ($uri === '/tai-khoan/change-password' || $uri === '/tai-khoan/change-password.php') {
+    require __DIR__ . '/tai-khoan/change-password.php';
     exit;
 }
 
@@ -79,13 +84,13 @@ if ($uri === '/captcha/image' || $uri === '/api/captcha.php') {
     exit;
 }
 
-if ($uri === '/councils' || $uri === '/councils/index') {
-    require __DIR__ . '/councils/index.php';
+if ($uri === '/hoi-dong' || $uri === '/hoi-dong/index') {
+    require __DIR__ . '/hoi-dong/index.php';
     exit;
 }
 
-if ($uri === '/councils/create') {
-    require __DIR__ . '/councils/create.php';
+if ($uri === '/hoi-dong/create') {
+    require __DIR__ . '/hoi-dong/create.php';
     exit;
 }
 

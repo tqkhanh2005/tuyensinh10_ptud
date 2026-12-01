@@ -10,7 +10,7 @@ try{
     $server=proc_open([PHP_BINARY,'-d','session.save_path='.$temp,'-S',$address,'router.php'],[0=>['pipe','r'],1=>['file',$temp.'/server.log','w'],2=>['redirect',1]],$pipes,dirname(__DIR__),getenv());
     if(!is_resource($server))throw new RuntimeException('Cannot start HTTP server');fclose($pipes[0]);
     for($i=0;$i<40;$i++){$ready=@fsockopen('127.0.0.1',(int)substr(strrchr($address,':'),1));if($ready){fclose($ready);break;}usleep(100000);}
-    $paths=array_merge(array_keys($moves),array_values($moves),['schools/%73ervices/school_admission_service.php','exam/SERVICES/exam_service.php','schools/services/']);
+    $paths=array_merge(array_keys($moves),array_values($moves),['truong/%73ervices/xu-ly-truong-tuyen-sinh.php','ky-thi/SERVICES/exam_service.php','truong/services/']);
     foreach($paths as $path)foreach(['GET','POST'] as $method){
         $ch=curl_init('http://'.$address.'/'.$path);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>10]);
         if($method==='POST'){curl_setopt($ch,CURLOPT_POST,true);curl_setopt($ch,CURLOPT_POSTFIELDS,'action=save');}

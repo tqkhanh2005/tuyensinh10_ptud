@@ -9,8 +9,8 @@ if (!is_dir($sessions)) throw new RuntimeException('A dedicated session director
 ini_set('session.save_path', $sessions);
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/maintenance/test_data_cleanup_service.php';
-require_once __DIR__ . '/../admission/services/admission_readiness_service.php';
-require_once __DIR__ . '/../schools/services/school_admission_service.php';
+require_once __DIR__ . '/../tuyen-sinh/services/admission_readiness_service.php';
+require_once __DIR__ . '/../truong/services/xu-ly-truong-tuyen-sinh.php';
 require_once __DIR__ . '/../includes/core/request_path_policy.php';
 require_once __DIR__ . '/../includes/maintenance/handover_service.php';
 $pdo = db(); $before = cleanup_snapshot($pdo); $checks = []; $sessionFiles = [];
@@ -47,26 +47,26 @@ try {
     if (!$readiness['period']) $assert(!$readiness['steps'][3]['available'] && !$readiness['steps'][4]['available'] && !$readiness['steps'][7]['available'], 'No period, quota or publication is invented');
     $schools = school_list($pdo, 'THCS_NGUYEN_DU', 'THCS');
     $assert(count($schools) === 1 && $schools[0]['school_code'] === 'THCS_NGUYEN_DU', 'School search works with native prepared statements');
-    $dashboard = $request('/admin/index.php', $adminSession);
+    $dashboard = $request('/quan-tri/index.php', $adminSession);
     $assert($dashboard['status'] === 200 && str_contains($dashboard['body'],'Tiến độ kỳ thi Tuyển sinh 10'), 'Administrator dashboard loads');
     $assert(!str_contains($dashboard['body'], 'Đang mở cho thí sinh và trường THCS cập nhật nguyện vọng.'), 'Dashboard does not falsely announce registration is open');
-    foreach (['/candidates/index.php','/schools/index.php?q=THCS_NGUYEN_DU','/staff/index.php','/admission/index.php','/admission/calculate.php','/publication/index.php','/councils/index.php','/exam/organization.php','/exam/grading.php','/appeals/update_result.php','/exam/scores.php','/statistics/index.php','/admitted/index.php','/admin/audit.php','/adjustments/index.php'] as $path) {
+    foreach (['/thi-sinh/index.php','/truong/danh-sach.php?q=THCS_NGUYEN_DU','/can-bo/index.php','/tuyen-sinh/index.php','/tuyen-sinh/calculate.php','/cong-bo/index.php','/hoi-dong/index.php','/ky-thi/organization.php','/ky-thi/grading.php','/phuc-khao/update_result.php','/ky-thi/scores.php','/thong-ke/index.php','/trung-tuyen/index.php','/quan-tri/audit.php','/dieu-chinh/index.php'] as $path) {
         $page = $request($path, $adminSession);
         $assert($page['status'] === 200 && !preg_match('/(?:Fatal error|Warning:|Uncaught PDOException)/', $page['body']), 'Admin page without runtime errors: ' . $path);
     }
-    foreach (['/admin/index.php','/candidates/index.php','/schools/index.php','/staff/index.php','/admission/create.php','/admission/calculate.php','/admission/export.php','/exam/organization.php','/exam/grading.php','/exam/roster.php','/publication/index.php','/admitted/index.php','/admin/audit.php','/adjustments/index.php'] as $path) {
+    foreach (['/quan-tri/index.php','/thi-sinh/index.php','/truong/danh-sach.php','/can-bo/index.php','/tuyen-sinh/create.php','/tuyen-sinh/calculate.php','/tuyen-sinh/export.php','/ky-thi/organization.php','/ky-thi/grading.php','/ky-thi/roster.php','/cong-bo/index.php','/trung-tuyen/index.php','/quan-tri/audit.php','/dieu-chinh/index.php'] as $path) {
         $page = $request($path, $studentSession);
         $assert($page['status'] === 403, 'Student cannot access management: ' . $path);
     }
-    foreach(['/results/exam.php','/appeals/register.php','/appeals/track.php','/admission/results.php','/enrollment/confirm.php'] as $path){$page=$request($path,$studentSession);$assert($page['status']===200 && !preg_match('/Warning:|Fatal error/',$page['body']),'Student exam/appeal page without runtime errors: '.$path);}
-    $assert($request('/enrollment/receipt.php',$studentSession)['status']===404,'No receipt is invented without a confirmation');
+    foreach(['/ket-qua/exam.php','/phuc-khao/register.php','/phuc-khao/track.php','/tuyen-sinh/results.php','/nhap-hoc/confirm.php'] as $path){$page=$request($path,$studentSession);$assert($page['status']===200 && !preg_match('/Warning:|Fatal error/',$page['body']),'Student ky-thi/appeal page without runtime errors: '.$path);}
+    $assert($request('/nhap-hoc/receipt.php',$studentSession)['status']===404,'No receipt is invented without a confirmation');
     $teacher=$pdo->query('SELECT u.* FROM users u JOIN staff s ON s.user_id=u.id JOIN schools sc ON sc.id=s.school_id WHERE u.active=1 AND s.active=1 AND sc.active=1 ORDER BY u.id LIMIT 1')->fetch();
     if(!$teacher)throw new RuntimeException('Existing linked teacher required.');$teacherSession=$makeSession($teacher);
-    foreach(['/teacher/index.php','/teacher/statistics.php','/teacher/admitted.php'] as $path){$page=$request($path,$teacherSession);$assert($page['status']===200 && !preg_match('/Warning:|Fatal error/',$page['body']),'Teacher page without runtime errors: '.$path);}
-    foreach(['/admin/audit.php','/statistics/index.php','/adjustments/index.php'] as $path)$assert($request($path,$teacherSession)['status']===403,'Teacher cannot read global management data: '.$path);
-    $anonymous = $request('/admin/index.php');
-    $assert($anonymous['status'] === 302 && str_contains($anonymous['headers'],'/auth/login'), 'Anonymous visitor is redirected to login');
-    foreach (['/','/ket-qua.php','/auth/login.php'] as $path) {
+    foreach(['/giao-vien/index.php','/giao-vien/statistics.php','/giao-vien/admitted.php'] as $path){$page=$request($path,$teacherSession);$assert($page['status']===200 && !preg_match('/Warning:|Fatal error/',$page['body']),'Teacher page without runtime errors: '.$path);}
+    foreach(['/quan-tri/audit.php','/thong-ke/index.php','/dieu-chinh/index.php'] as $path)$assert($request($path,$teacherSession)['status']===403,'Teacher cannot read global management data: '.$path);
+    $anonymous = $request('/quan-tri/index.php');
+    $assert($anonymous['status'] === 302 && str_contains($anonymous['headers'],'/tai-khoan/login'), 'Anonymous visitor is redirected to login');
+    foreach (['/','/ket-qua.php','/tai-khoan/login.php'] as $path) {
         $page = $request($path);
         $assert($page['status'] === 200 && !str_contains($page['body'],'Fatal error'), 'Public page loads: ' . $path);
     }

@@ -25,21 +25,21 @@ runner bằng bảng ánh xạ mã suite → tệp, mọi require giữa batch, 
 
 | Mã | Tệp hiện có | Nghiệp vụ | Tên mới đề xuất |
 |---|---|---|---|
-| B | [batchB_runtime.php](batchB_runtime.php) | Phân điểm, phòng, phiếu | exam/allocation_runtime.php |
-| C | [batchC_runtime.php](batchC_runtime.php) | Phách và nhập điểm | exam/score_entry_runtime.php |
-| D | [batchD_runtime.php](batchD_runtime.php) | Hội đồng, coi thi, phúc khảo | councils/workflow_runtime.php |
-| E | [batchE_runtime.php](batchE_runtime.php) | Xét tuyển, công bố, nhập học nền | admission/foundation_runtime.php |
-| F | [batchF_runtime.php](batchF_runtime.php) | Cán bộ và hồ sơ thí sinh | candidates/staff_candidate_runtime.php |
-| G1 | [batchG1_runtime.php](batchG1_runtime.php) | Điều chỉnh, nguyện vọng, chỉ tiêu | candidates/registration_runtime.php |
-| G2 | [batchG2_runtime.php](batchG2_runtime.php) | Tra cứu, danh sách, thống kê | publication/reporting_runtime.php |
-| H | [batchH_runtime.php](batchH_runtime.php) | Đăng nhập, đổi mật khẩu, phiên | auth/account_runtime.php |
-| I | [batchI_runtime.php](batchI_runtime.php) | Kết quả phúc khảo | appeals/result_runtime.php |
+| B | [batchB_runtime.php](batchB_runtime.php) | Phân điểm, phòng, phiếu | ky-thi/allocation_runtime.php |
+| C | [batchC_runtime.php](batchC_runtime.php) | Phách và nhập điểm | ky-thi/score_entry_runtime.php |
+| D | [batchD_runtime.php](batchD_runtime.php) | Hội đồng, coi thi, phúc khảo | hoi-dong/workflow_runtime.php |
+| E | [batchE_runtime.php](batchE_runtime.php) | Xét tuyển, công bố, nhập học nền | tuyen-sinh/foundation_runtime.php |
+| F | [batchF_runtime.php](batchF_runtime.php) | Cán bộ và hồ sơ thí sinh | thi-sinh/staff_candidate_runtime.php |
+| G1 | [batchG1_runtime.php](batchG1_runtime.php) | Điều chỉnh, nguyện vọng, chỉ tiêu | thi-sinh/registration_runtime.php |
+| G2 | [batchG2_runtime.php](batchG2_runtime.php) | Tra cứu, danh sách, thống kê | cong-bo/reporting_runtime.php |
+| H | [batchH_runtime.php](batchH_runtime.php) | Đăng nhập, đổi mật khẩu, phiên | tai-khoan/account_runtime.php |
+| I | [batchI_runtime.php](batchI_runtime.php) | Kết quả phúc khảo | phuc-khao/result_runtime.php |
 | School | [batchSchool_runtime.php](batchSchool_runtime.php) | Trường và luồng giáo viên/học sinh | schools/workflow_runtime.php |
-| Period | [batchPeriod_runtime.php](batchPeriod_runtime.php) | Cấu hình kỳ | admission/period_runtime.php |
-| Organization | [batchOrganization_runtime.php](batchOrganization_runtime.php) | Tổ chức thi | exam/organization_runtime.php |
-| Grading | [batchGrading_runtime.php](batchGrading_runtime.php) | Chấm thi | exam/grading_runtime.php |
-| Selection | [batchSelection_runtime.php](batchSelection_runtime.php) | Xét tuyển | admission/selection_runtime.php |
-| Enrollment | [batchEnrollment_runtime.php](batchEnrollment_runtime.php) | Xác nhận nhập học | enrollment/confirmation_runtime.php |
+| Period | [batchPeriod_runtime.php](batchPeriod_runtime.php) | Cấu hình kỳ | tuyen-sinh/period_runtime.php |
+| Organization | [batchOrganization_runtime.php](batchOrganization_runtime.php) | Tổ chức thi | ky-thi/organization_runtime.php |
+| Grading | [batchGrading_runtime.php](batchGrading_runtime.php) | Chấm thi | ky-thi/grading_runtime.php |
+| Selection | [batchSelection_runtime.php](batchSelection_runtime.php) | Xét tuyển | tuyen-sinh/selection_runtime.php |
+| Enrollment | [batchEnrollment_runtime.php](batchEnrollment_runtime.php) | Xác nhận nhập học | nhap-hoc/confirmation_runtime.php |
 | Handover | [batchHandover_runtime.php](batchHandover_runtime.php) | Bàn giao và toàn luồng | handover/workflow_runtime.php |
 
 ## Các bài kiểm tra bổ sung

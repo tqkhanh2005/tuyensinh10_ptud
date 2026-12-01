@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';
-require_once __DIR__ . '/../exam/services/exam_service.php';
+require_once __DIR__ . '/../ky-thi/services/exam_service.php';
 
 $pdo = db();
 $token = 'B' . date('YmdHis') . bin2hex(random_bytes(3));

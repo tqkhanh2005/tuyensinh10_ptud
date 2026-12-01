@@ -38,11 +38,11 @@ $requestUri = (string)($_SERVER['REQUEST_URI'] ?? '');
 $isHomeActive = $isHome || ($activePage === 'home');
 
 // Candidate active states
-$isAspirationsActive = ($activePage === 'aspirations' || strpos($requestUri, '/aspirations') !== false);
-$isExamScoresActive = ($activePage === 'scores' || strpos($requestUri, '/results/exam.php') !== false);
-$isAdmissionResultsActive = ($activePage === 'admission-results' || strpos($requestUri, '/admission/results') !== false);
-$isEnrollmentActive = ($activePage === 'enrollment-confirm' || strpos($requestUri, '/enrollment/confirm') !== false);
-$isAppealsTrackActive = ($activePage === 'appeals-track' || strpos($requestUri, '/appeals/track') !== false);
+$isAspirationsActive = ($activePage === 'aspirations' || strpos($requestUri, '/nguyen-vong') !== false);
+$isExamScoresActive = ($activePage === 'scores' || strpos($requestUri, '/ket-qua/exam.php') !== false);
+$isAdmissionResultsActive = ($activePage === 'admission-results' || strpos($requestUri, '/tuyen-sinh/results') !== false);
+$isEnrollmentActive = ($activePage === 'enrollment-confirm' || strpos($requestUri, '/nhap-hoc/confirm') !== false);
+$isAppealsTrackActive = ($activePage === 'appeals-track' || strpos($requestUri, '/phuc-khao/track') !== false);
 
 // Candidate permissions check
 $isCandidate = auth_has_role('candidate');
@@ -69,7 +69,7 @@ $navLinkClass = static function(bool $active): string {
      <div class="public-nav-links tw-hidden md:tw-flex tw-items-center tw-gap-6 lg:tw-gap-8 tw-font-semibold tw-text-sm">
       <?php if ($showCandidateLinks && !$isHome): ?>
         <a class="<?= $navLinkClass($isHomeActive) ?>" href="<?= url('/') ?>">Trang chủ</a>
-        <a class="<?= $navLinkClass($isAspirationsActive) ?>" href="<?= e(url('/aspirations/index.php')) ?>">Nguyện vọng</a>
+        <a class="<?= $navLinkClass($isAspirationsActive) ?>" href="<?= e(url('/nguyen-vong/index.php')) ?>">Nguyện vọng</a>
         <div class="tw-relative" data-nav-dropdown>
           <button type="button" data-nav-dropdown-btn class="<?= $navLinkClass($isExamScoresActive || $isAdmissionResultsActive) ?> tw-inline-flex tw-items-center tw-gap-1 tw-bg-transparent tw-border-0 tw-p-0 tw-font-semibold tw-text-sm tw-cursor-pointer" aria-haspopup="true" aria-expanded="false">
             Xem kết quả
@@ -80,15 +80,15 @@ $navLinkClass = static function(bool $active): string {
           <!-- pt-2 nằm trong vùng wrapper nên rê chuột từ nút xuống menu không bị đóng -->
           <div data-nav-dropdown-menu class="tw-hidden tw-absolute tw-left-0 tw-top-full tw-pt-2 tw-z-50">
             <div class="tw-min-w-[180px] tw-bg-white tw-rounded-lg tw-shadow-lg tw-border tw-border-slate-100 tw-py-1">
-              <?php if($isCandidate):?><a class="tw-block tw-px-4 tw-py-2 tw-text-sm tw-no-underline hover:tw-bg-slate-50 hover:tw-text-primary <?= $isExamScoresActive ? 'tw-text-primary tw-font-semibold' : 'tw-text-slate-600' ?>" href="<?= e(url('/results/exam.php')) ?>">Xem điểm thi</a><?php endif;?>
-              <a class="tw-block tw-px-4 tw-py-2 tw-text-sm tw-no-underline hover:tw-bg-slate-50 hover:tw-text-primary <?= $isAdmissionResultsActive ? 'tw-text-primary tw-font-semibold' : 'tw-text-slate-600' ?>" href="<?= e(url('/admission/results.php')) ?>">Kết quả xét tuyển</a>
+              <?php if($isCandidate):?><a class="tw-block tw-px-4 tw-py-2 tw-text-sm tw-no-underline hover:tw-bg-slate-50 hover:tw-text-primary <?= $isExamScoresActive ? 'tw-text-primary tw-font-semibold' : 'tw-text-slate-600' ?>" href="<?= e(url('/ket-qua/exam.php')) ?>">Xem điểm thi</a><?php endif;?>
+              <a class="tw-block tw-px-4 tw-py-2 tw-text-sm tw-no-underline hover:tw-bg-slate-50 hover:tw-text-primary <?= $isAdmissionResultsActive ? 'tw-text-primary tw-font-semibold' : 'tw-text-slate-600' ?>" href="<?= e(url('/tuyen-sinh/results.php')) ?>">Kết quả xét tuyển</a>
             </div>
           </div>
         </div>
-        <a class="<?= $navLinkClass($isEnrollmentActive) ?>" href="<?= e(url('/enrollment/confirm.php')) ?>">Nhập học</a>
-        <a class="<?= $navLinkClass($isAppealsTrackActive) ?>" href="<?= e(url('/appeals/track.php')) ?>">Phúc khảo</a>
+        <a class="<?= $navLinkClass($isEnrollmentActive) ?>" href="<?= e(url('/nhap-hoc/confirm.php')) ?>">Nhập học</a>
+        <a class="<?= $navLinkClass($isAppealsTrackActive) ?>" href="<?= e(url('/phuc-khao/track.php')) ?>">Phúc khảo</a>
       <?php else: ?>
-        <?php if($isCandidate):?><a class="<?= $navLinkClass($isExamScoresActive) ?>" href="<?= e(url('/results/exam.php')) ?>">Xem điểm thi</a><?php endif;?>
+        <?php if($isCandidate):?><a class="<?= $navLinkClass($isExamScoresActive) ?>" href="<?= e(url('/ket-qua/exam.php')) ?>">Xem điểm thi</a><?php endif;?>
         <a class="tw-text-slate-600 hover:tw-text-primary tw-transition-colors tw-duration-200 tw-no-underline" href="<?= url('/#calendar') ?>">Lịch tuyển sinh</a>
         <a class="tw-text-slate-600 hover:tw-text-primary tw-transition-colors tw-duration-200 tw-no-underline" href="<?= url('/#guides') ?>">Hướng dẫn</a>
         <a class="tw-text-slate-600 hover:tw-text-primary tw-transition-colors tw-duration-200 tw-no-underline" href="<?= url('/#targets') ?>">Chỉ tiêu</a>
@@ -129,11 +129,11 @@ $navLinkClass = static function(bool $active): string {
           </span>
         <?php endif; ?>
         <?php if (auth_is_admin()): ?>
-          <a class="btn btn-primary btn-sm px-2.5 sm:px-3 rounded-pill fw-bold" href="<?= e(url('/admin/index.php')) ?>">
+          <a class="btn btn-primary btn-sm px-2.5 sm:px-3 rounded-pill fw-bold" href="<?= e(url('/quan-tri/index.php')) ?>">
             <i class="fas fa-tachometer-alt me-1"></i> Quản trị
           </a>
         <?php elseif (auth_is_teacher() || auth_has_role('teacher')): ?>
-          <a class="btn btn-success btn-sm px-2.5 sm:px-3 rounded-pill fw-bold" href="<?= e(url('/teacher/index.php')) ?>">
+          <a class="btn btn-success btn-sm px-2.5 sm:px-3 rounded-pill fw-bold" href="<?= e(url('/giao-vien/index.php')) ?>">
             <i class="fas fa-chalkboard-teacher me-1"></i> Cổng giáo viên
           </a>
         <?php elseif ($isCandidate): ?>
@@ -141,10 +141,10 @@ $navLinkClass = static function(bool $active): string {
             <i class="fas fa-user-graduate me-1"></i> Cổng thí sinh
           </a>
         <?php endif; ?>
-        <a class="tw-hidden sm:tw-inline-flex btn btn-outline-primary btn-sm px-3 rounded-pill" href="<?= e(url('/auth/change-password.php')) ?>">Đổi mật khẩu</a>
-        <a class="btn btn-outline-danger btn-sm px-2.5 sm:px-3 rounded-pill" href="<?= e(url('/auth/logout.php')) ?>">Đăng xuất</a>
+        <a class="tw-hidden sm:tw-inline-flex btn btn-outline-primary btn-sm px-3 rounded-pill" href="<?= e(url('/tai-khoan/change-password.php')) ?>">Đổi mật khẩu</a>
+        <a class="btn btn-outline-danger btn-sm px-2.5 sm:px-3 rounded-pill" href="<?= e(url('/tai-khoan/logout.php')) ?>">Đăng xuất</a>
       <?php else: ?>
-        <a class="btn btn-primary btn-sm px-3 rounded-pill" href="<?= e(url('/auth/login.php')) ?>">Đăng nhập</a>
+        <a class="btn btn-primary btn-sm px-3 rounded-pill" href="<?= e(url('/tai-khoan/login.php')) ?>">Đăng nhập</a>
       <?php endif; ?>
 
       <?php if ($activePage !== 'ket-qua'): ?>
@@ -162,13 +162,13 @@ $navLinkClass = static function(bool $active): string {
 
   <!-- Mobile Collapsible Menu -->
   <div id="mobileNavMenu" class="tw-hidden md:tw-hidden tw-w-full tw-bg-white/98 tw-backdrop-blur-xl tw-border-b tw-border-slate-200 tw-shadow-xl tw-px-6 tw-py-4 tw-space-y-3 tw-font-semibold tw-text-sm">
-    <?php if($isCandidate):?><a class="tw-block tw-py-2 <?= $navLinkClass($isExamScoresActive) ?>" href="<?= e(url('/results/exam.php')) ?>">Xem điểm thi</a><?php endif;?>
+    <?php if($isCandidate):?><a class="tw-block tw-py-2 <?= $navLinkClass($isExamScoresActive) ?>" href="<?= e(url('/ket-qua/exam.php')) ?>">Xem điểm thi</a><?php endif;?>
     <?php if ($showCandidateLinks && !$isHome): ?>
       <a class="tw-block tw-py-2 <?= $navLinkClass($isHomeActive) ?>" href="<?= url('/') ?>">Trang chủ</a>
-      <a class="tw-block tw-py-2 <?= $navLinkClass($isAspirationsActive) ?>" href="<?= e(url('/aspirations/index.php')) ?>">Đăng ký nguyện vọng</a>
-      <a class="tw-block tw-py-2 <?= $navLinkClass($isAdmissionResultsActive) ?>" href="<?= e(url('/admission/results.php')) ?>">Kết quả xét tuyển</a>
-      <a class="tw-block tw-py-2 <?= $navLinkClass($isEnrollmentActive) ?>" href="<?= e(url('/enrollment/confirm.php')) ?>">Xác nhận nhập học</a>
-      <a class="tw-block tw-py-2 <?= $navLinkClass($isAppealsTrackActive) ?>" href="<?= e(url('/appeals/track.php')) ?>">Theo dõi phúc khảo</a>
+      <a class="tw-block tw-py-2 <?= $navLinkClass($isAspirationsActive) ?>" href="<?= e(url('/nguyen-vong/index.php')) ?>">Đăng ký nguyện vọng</a>
+      <a class="tw-block tw-py-2 <?= $navLinkClass($isAdmissionResultsActive) ?>" href="<?= e(url('/tuyen-sinh/results.php')) ?>">Kết quả xét tuyển</a>
+      <a class="tw-block tw-py-2 <?= $navLinkClass($isEnrollmentActive) ?>" href="<?= e(url('/nhap-hoc/confirm.php')) ?>">Xác nhận nhập học</a>
+      <a class="tw-block tw-py-2 <?= $navLinkClass($isAppealsTrackActive) ?>" href="<?= e(url('/phuc-khao/track.php')) ?>">Theo dõi phúc khảo</a>
     <?php else: ?>
       <a class="tw-block tw-py-2 tw-text-slate-700 hover:tw-text-primary tw-no-underline" href="<?= url('/#calendar') ?>">Lịch tuyển sinh</a>
       <a class="tw-block tw-py-2 tw-text-slate-700 hover:tw-text-primary tw-no-underline" href="<?= url('/#guides') ?>">Hướng dẫn thao tác</a>
@@ -182,11 +182,11 @@ $navLinkClass = static function(bool $active): string {
     <?php if ($user): ?>
       <div class="tw-pt-2 tw-border-t tw-border-slate-100 tw-space-y-2">
         <?php if (auth_is_admin()): ?>
-          <a class="tw-block tw-py-1.5 tw-text-primary tw-font-bold tw-no-underline" href="<?= url('/admin/index.php') ?>">
+          <a class="tw-block tw-py-1.5 tw-text-primary tw-font-bold tw-no-underline" href="<?= url('/quan-tri/index.php') ?>">
             <i class="fas fa-tachometer-alt me-1"></i> Vào trang Quản trị
           </a>
         <?php elseif (auth_is_teacher() || auth_has_role('teacher')): ?>
-          <a class="tw-block tw-py-1.5 tw-text-success tw-font-bold tw-no-underline" href="<?= url('/teacher/index.php') ?>">
+          <a class="tw-block tw-py-1.5 tw-text-success tw-font-bold tw-no-underline" href="<?= url('/giao-vien/index.php') ?>">
             <i class="fas fa-chalkboard-teacher me-1"></i> Vào Cổng giáo viên
           </a>
         <?php elseif ($isCandidate): ?>
@@ -194,10 +194,10 @@ $navLinkClass = static function(bool $active): string {
             <i class="fas fa-user-graduate me-1"></i> Vào Cổng thí sinh
           </a>
         <?php endif; ?>
-        <a class="tw-block tw-py-1.5 tw-text-slate-600 hover:tw-text-primary tw-no-underline" href="<?= url('/auth/change-password.php') ?>">
+        <a class="tw-block tw-py-1.5 tw-text-slate-600 hover:tw-text-primary tw-no-underline" href="<?= url('/tai-khoan/change-password.php') ?>">
           Đổi mật khẩu
         </a>
-        <a class="tw-block tw-py-1.5 tw-text-danger tw-no-underline" href="<?= url('/auth/logout.php') ?>">
+        <a class="tw-block tw-py-1.5 tw-text-danger tw-no-underline" href="<?= url('/tai-khoan/logout.php') ?>">
           Đăng xuất
         </a>
       </div>

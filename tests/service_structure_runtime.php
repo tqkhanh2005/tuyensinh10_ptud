@@ -11,7 +11,7 @@ foreach($moves as $old=>$new){
     $assert(request_path_is_private('/'.str_replace('/services/','/SERVICES/',$new)),'Case variant blocked');
     $assert(request_path_is_private(str_replace('/','\\','/'.$new)),'Backslash variant blocked');
 }
-foreach(['schools/create.php','admission/calculate.php','exam/scores.php','statistics/index.php'] as $route)$assert(!request_path_is_private('/'.$route),'Public controller still routable');
+foreach(['truong/them-truong.php','tuyen-sinh/calculate.php','ky-thi/scores.php','thong-ke/index.php'] as $route)$assert(!request_path_is_private('/'.$route),'Public controller still routable');
 $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS));
 foreach($iterator as $file){
     $relative=str_replace('\\','/',substr($file->getPathname(),strlen($root)+1));

@@ -205,7 +205,7 @@ function teacher_layout_start(string $pageTitle = 'Cổng thông tin Giáo viên
           <?php if (!empty($breadcrumb)): ?>
             <nav aria-label="breadcrumb">
               <ol class="breadcrumb mb-0 small text-muted" style="font-size: 0.75rem;">
-                <li class="breadcrumb-item"><a href="<?= url('/teacher/index.php') ?>" class="text-decoration-none text-muted">Giáo viên</a></li>
+                <li class="breadcrumb-item"><a href="<?= url('/giao-vien/index.php') ?>" class="text-decoration-none text-muted">Giáo viên</a></li>
                 <?php foreach ($breadcrumb as $name => $link): ?>
                   <?php if (!empty($link)): ?>
                     <li class="breadcrumb-item"><a href="<?= e($link) ?>" class="text-decoration-none text-muted"><?= e($name) ?></a></li>
@@ -237,8 +237,8 @@ function teacher_layout_start(string $pageTitle = 'Cổng thông tin Giáo viên
               <div class="text-primary small fw-semibold text-truncate" style="max-width: 180px;"><?= e($schoolName) ?></div>
             </li>
             <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item small" href="<?= url('/auth/change-password.php') ?>"><i class="fas fa-key me-2 text-muted"></i>Đổi mật khẩu</a></li>
-            <li><a class="dropdown-item small text-danger" href="<?= url('/auth/logout.php') ?>"><i class="fas fa-sign-out-alt me-2"></i>Đăng xuất</a></li>
+            <li><a class="dropdown-item small" href="<?= url('/tai-khoan/change-password.php') ?>"><i class="fas fa-key me-2 text-muted"></i>Đổi mật khẩu</a></li>
+            <li><a class="dropdown-item small text-danger" href="<?= url('/tai-khoan/logout.php') ?>"><i class="fas fa-sign-out-alt me-2"></i>Đăng xuất</a></li>
           </ul>
         </div>
       </div>

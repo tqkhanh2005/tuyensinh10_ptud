@@ -98,9 +98,9 @@ $schoolId = $sampleSchool ? (int)$sampleSchool['id'] : 1;
 
 echo "=== KIỂM THỬ GIAO DIỆN VÀ NGHIỆP VỤ ADMIN PORTAL (KẾ HOẠCH & CHỈ TIÊU) ===" . PHP_EOL;
 
-// 1. Kiểm tra admission/index.php
-test('GET /admission/index.php hiển thị đầy đủ Admin layout và KPI cards', function () use ($adminSess) {
-    $res = http_request('/admission/index.php', 'GET', [], $adminSess);
+// 1. Kiểm tra tuyen-sinh/index.php
+test('GET /tuyen-sinh/index.php hiển thị đầy đủ Admin layout và KPI cards', function () use ($adminSess) {
+    $res = http_request('/tuyen-sinh/index.php', 'GET', [], $adminSess);
     assert_true($res['code'] === 200, "Expected 200, got {$res['code']}");
     assert_true(strpos($res['body'], 'id="adminSidebar"') !== false, "Thiếu id=adminSidebar");
     assert_true(strpos($res['body'], 'Kỳ tuyển sinh & Kế hoạch') !== false, "Thiếu tiêu đề trang");
@@ -113,9 +113,9 @@ test('GET /admission/index.php hiển thị đầy đủ Admin layout và KPI ca
     assert_true(strpos($res['body'], 'Tạo kỳ/kế hoạch mới') !== false, "Thiếu nút Tạo kỳ/kế hoạch mới");
 });
 
-// 2. Kiểm tra admission/create.php GET
-test('GET /admission/create.php hiển thị đúng Admin layout, form Bootstrap và Breadcrumb', function () use ($adminSess) {
-    $res = http_request('/admission/create.php', 'GET', [], $adminSess);
+// 2. Kiểm tra tuyen-sinh/create.php GET
+test('GET /tuyen-sinh/create.php hiển thị đúng Admin layout, form Bootstrap và Breadcrumb', function () use ($adminSess) {
+    $res = http_request('/tuyen-sinh/create.php', 'GET', [], $adminSess);
     assert_true($res['code'] === 200, "Expected 200, got {$res['code']}");
     assert_true(strpos($res['body'], 'id="adminSidebar"') !== false, "Thiếu id=adminSidebar");
     assert_true(strpos($res['body'], 'Thiết lập kế hoạch tuyển sinh') !== false, "Thiếu tiêu đề Thiết lập kế hoạch");
@@ -136,9 +136,9 @@ test('GET /admission/create.php hiển thị đúng Admin layout, form Bootstrap
     assert_true(strpos($res['body'], 'Quay lại danh sách') !== false, "Thiếu nút Quay lại");
 });
 
-// 3. Kiểm tra validation khi submit lỗi ở admission/create.php
-test('POST /admission/create.php validation lỗi giữ lại dữ liệu nhập và báo alert', function () use ($adminSess, $adminCsrf) {
-    $res = http_request('/admission/create.php', 'POST', [
+// 3. Kiểm tra validation khi submit lỗi ở tuyen-sinh/create.php
+test('POST /tuyen-sinh/create.php validation lỗi giữ lại dữ liệu nhập và báo alert', function () use ($adminSess, $adminCsrf) {
+    $res = http_request('/tuyen-sinh/create.php', 'POST', [
         'csrf_token' => $adminCsrf,
         'name' => '', // để trống
         'academic_year' => '',
@@ -153,16 +153,16 @@ test('POST /admission/create.php validation lỗi giữ lại dữ liệu nhập
     assert_true(strpos($res['body'], 'Nội dung test giữ lại') !== false, "Dữ liệu người dùng nhập không được giữ lại");
 });
 
-// 4. Kiểm tra quotas/index.php không có period_id hợp lệ trả về 404
-test('GET /quotas/index.php với period_id không tồn tại trả về 404 có layout', function () use ($adminSess) {
-    $res = http_request('/quotas/index.php?period_id=999999999', 'GET', [], $adminSess);
+// 4. Kiểm tra chi-tieu/index.php không có period_id hợp lệ trả về 404
+test('GET /chi-tieu/index.php với period_id không tồn tại trả về 404 có layout', function () use ($adminSess) {
+    $res = http_request('/chi-tieu/index.php?period_id=999999999', 'GET', [], $adminSess);
     assert_true($res['code'] === 404, "Expected 404, got {$res['code']}");
     assert_true(strpos($res['body'], 'Không tìm thấy kỳ tuyển sinh') !== false, "Thiếu thông báo 404 thân thiện");
 });
 
-// 5. Kiểm tra quotas/index.php với period_id hợp lệ
-test('GET /quotas/index.php hiển thị đúng Admin Layout, Breadcrumb, KPI và Form chỉ tiêu', function () use ($adminSess, $periodId) {
-    $res = http_request('/quotas/index.php?period_id=' . $periodId, 'GET', [], $adminSess);
+// 5. Kiểm tra chi-tieu/index.php với period_id hợp lệ
+test('GET /chi-tieu/index.php hiển thị đúng Admin Layout, Breadcrumb, KPI và Form chỉ tiêu', function () use ($adminSess, $periodId) {
+    $res = http_request('/chi-tieu/index.php?period_id=' . $periodId, 'GET', [], $adminSess);
     assert_true($res['code'] === 200, "Expected 200, got {$res['code']}");
     assert_true(strpos($res['body'], 'id="adminSidebar"') !== false, "Thiếu id=adminSidebar");
     assert_true(strpos($res['body'], 'Quản lý chỉ tiêu tuyển sinh') !== false, "Thiếu tiêu đề Quản lý chỉ tiêu");
@@ -179,8 +179,8 @@ test('GET /quotas/index.php hiển thị đúng Admin Layout, Breadcrumb, KPI v�
 });
 
 // 6. Kiểm tra validation quotas: từ chối 0, âm, số thập phân
-test('POST /quotas/index.php từ chối số 0 hoặc số không hợp lệ và hiển thị alert-danger', function () use ($adminSess, $adminCsrf, $periodId, $schoolId) {
-    $res = http_request('/quotas/index.php?period_id=' . $periodId, 'POST', [
+test('POST /chi-tieu/index.php từ chối số 0 hoặc số không hợp lệ và hiển thị alert-danger', function () use ($adminSess, $adminCsrf, $periodId, $schoolId) {
+    $res = http_request('/chi-tieu/index.php?period_id=' . $periodId, 'POST', [
         'csrf_token' => $adminCsrf,
         'quota' => [
             (string)$schoolId => '0', // 0 không hợp lệ
@@ -193,8 +193,8 @@ test('POST /quotas/index.php từ chối số 0 hoặc số không hợp lệ v�
 });
 
 // 7. Kiểm tra quotas: lưu chỉ tiêu hợp lệ thành công
-test('POST /quotas/index.php lưu thành công với số nguyên dương hợp lệ', function () use ($adminSess, $adminCsrf, $periodId, $schoolId, $pdo) {
-    $res = http_request('/quotas/index.php?period_id=' . $periodId, 'POST', [
+test('POST /chi-tieu/index.php lưu thành công với số nguyên dương hợp lệ', function () use ($adminSess, $adminCsrf, $periodId, $schoolId, $pdo) {
+    $res = http_request('/chi-tieu/index.php?period_id=' . $periodId, 'POST', [
         'csrf_token' => $adminCsrf,
         'quota' => [
             (string)$schoolId => '120',
@@ -213,12 +213,12 @@ test('POST /quotas/index.php lưu thành công với số nguyên dương hợp 
 });
 
 // 8. Kiểm tra Sidebar Active State trên tất cả các route
-test('Sidebar item [Xét tuyển] active đúng trên /admission/index.php, /admission/create.php, /quotas/index.php, /admission/calculate.php', function () use ($adminSess, $periodId) {
+test('Sidebar item [Xét tuyển] active đúng trên /tuyen-sinh/index.php, /tuyen-sinh/create.php, /chi-tieu/index.php, /tuyen-sinh/calculate.php', function () use ($adminSess, $periodId) {
     $urls = [
-        '/admission/index.php',
-        '/admission/create.php',
-        '/quotas/index.php?period_id=' . $periodId,
-        '/admission/calculate.php',
+        '/tuyen-sinh/index.php',
+        '/tuyen-sinh/create.php',
+        '/chi-tieu/index.php?period_id=' . $periodId,
+        '/tuyen-sinh/calculate.php',
     ];
 
     foreach ($urls as $u) {
@@ -234,13 +234,13 @@ test('Sidebar item [Xét tuyển] active đúng trên /admission/index.php, /adm
 echo PHP_EOL . "=== KIỂM THỬ BẢO MẬT & PHÂN QUYỀN (GUEST / CANDIDATE) ===" . PHP_EOL;
 
 $testedRoutes = [
-    '/admission/index.php',
-    '/admission/create.php',
-    '/quotas/index.php?period_id=' . $periodId,
+    '/tuyen-sinh/index.php',
+    '/tuyen-sinh/create.php',
+    '/chi-tieu/index.php?period_id=' . $periodId,
 ];
 
 foreach ($testedRoutes as $route) {
-    test("Guest truy cập [$route] bị redirect về /auth/login", function () use ($route) {
+    test("Guest truy cập [$route] bị redirect về /tai-khoan/login", function () use ($route) {
         $res = http_request($route, 'GET', []);
         assert_true($res['code'] === 302, "Expected 302, got {$res['code']}");
         assert_true(stripos($res['headers'], 'Location:') !== false, "Thiếu Location header");

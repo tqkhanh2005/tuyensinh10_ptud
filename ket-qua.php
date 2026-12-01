@@ -13,7 +13,7 @@ require_route_role(__FILE__);
  * Trang Tra cứu kết quả Tuyển sinh 10
  */
 require_once __DIR__ . '/includes/core/config.php';
-require_once __DIR__ . '/publication/services/publication_service.php';
+require_once __DIR__ . '/cong-bo/services/publication_service.php';
 
 $pageTitle = 'Tra cứu kết quả - TUYỂN SINH LỚP 10';
 $activePage = 'ket-qua';

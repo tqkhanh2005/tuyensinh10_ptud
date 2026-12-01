@@ -3,8 +3,8 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../councils/services/council_service.php';
-require_once __DIR__ . '/../exam/services/exam_service.php';
+require_once __DIR__ . '/../hoi-dong/services/council_service.php';
+require_once __DIR__ . '/../ky-thi/services/exam_service.php';
 
 $pdo = db();
 $tag = 'BATCHD_' . date('Ymd_His') . '_' . random_int(1000, 9999);

@@ -2,8 +2,8 @@
 declare(strict_types=1);
 if (PHP_SAPI!=='cli' || !preg_match('/^ts10_workflow_[0-9]{14}_[a-f0-9]{8}$/',getenv('DB_NAME') ?: '')) { http_response_code(404); exit(2); }
 define('ADMISSION_BYPASS_TIME_LIMITS', false);
-require_once __DIR__.'/../schools/services/hcm_school_workflow_setup.php';
-require_once __DIR__.'/../candidates/services/candidate_service.php';
+require_once __DIR__.'/../truong/services/thiet-lap-truong-tphcm.php';
+require_once __DIR__.'/../thi-sinh/services/candidate_service.php';
 require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
 $pdo=db(); $checks=0;
 $assert=static function(bool $ok,string $label) use(&$checks): void {
@@ -97,57 +97,57 @@ try {
     foreach ([['THCS_NGUYEN_DU',$sa],['THCS_LE_QUY_DON',$sb]] as [$code,$teacherSession]) {
         $seen=[];
         for ($page=1;$page<=ceil(count($students[$code])/50);$page++) {
-            $response=$http('/teacher/students.php?page='.$page,$teacherSession);
+            $response=$http('/giao-vien/students.php?page='.$page,$teacherSession);
             if ($response['status']!==200 || preg_match('/Warning:|Fatal error/',$response['body'])) throw new RuntimeException('Student listing failed');
             preg_match_all('/data-candidate-id="([0-9]+)"/',$response['body'],$match); $seen=array_merge($seen,array_map('intval',$match[1]));
         }
         $expected=array_map('intval',array_column($students[$code],'id')); sort($seen); sort($expected);
         $assert($seen===$expected,'HTTP pagination exposes exactly the own-school students: '.$code);
     }
-    $response=$http('/teacher/students.php?q='.urlencode($a['national_id']),$sa);
+    $response=$http('/giao-vien/students.php?q='.urlencode($a['national_id']),$sa);
     $assert($response['status']===200 && str_contains($response['body'],'data-candidate-id="'.$a['id'].'"'),'Teacher search finds own student');
-    $response=$http('/teacher/students.php?q='.urlencode($b['national_id']),$sa);
+    $response=$http('/giao-vien/students.php?q='.urlencode($b['national_id']),$sa);
     $assert($response['status']===200 && !str_contains($response['body'],'data-candidate-id="'.$b['id'].'"'),'Teacher search never reveals other school student');
-    $assert($http('/teacher/adjustments.php?candidate_id='.$b['id'],$sa)['status']===403,'Cross-school correction form is forbidden');
-    $assert($http('/teacher/students.php',$sc)['status']===403,'Student cannot enter teacher listing');
-    $assert($http('/candidates/edit.php?id='.$a['id'],$sa)['status']===403,'Teacher cannot bypass approval through admin edit');
-    $response=$http('/teacher/aspirations.php?period_id='.$period.'&q='.urlencode($a['national_id']),$sa);
+    $assert($http('/giao-vien/adjustments.php?candidate_id='.$b['id'],$sa)['status']===403,'Cross-school correction form is forbidden');
+    $assert($http('/giao-vien/students.php',$sc)['status']===403,'Student cannot enter teacher listing');
+    $assert($http('/thi-sinh/edit.php?id='.$a['id'],$sa)['status']===403,'Teacher cannot bypass approval through admin edit');
+    $response=$http('/giao-vien/aspirations.php?period_id='.$period.'&q='.urlencode($a['national_id']),$sa);
     $assert($response['status']===200 && str_contains($response['body'],$a['national_id']) && !str_contains($response['body'],$b['national_id']),'Teacher sees only own-school aspirations with search');
     preg_match_all('/data-aspiration-id="([0-9]+)"/',$response['body'],$rows);
     $assert(count($rows[1])===3,'Current period list does not combine historical aspirations');
-    $response=$http('/teacher/aspirations.php?period_id='.$history.'&q='.urlencode($a['national_id']),$sa);
+    $response=$http('/giao-vien/aspirations.php?period_id='.$history.'&q='.urlencode($a['national_id']),$sa);
     preg_match_all('/data-aspiration-id="([0-9]+)"/',$response['body'],$rows);
     $assert(count($rows[1])===1,'Historical period has its own isolated list');
-    $response=$http('/aspirations/index.php',$sc,['csrf_token'=>$sc['csrf'],'period_id'=>$period,'school_ids'=>array_reverse($schoolIds)]);
+    $response=$http('/nguyen-vong/index.php',$sc,['csrf_token'=>$sc['csrf'],'period_id'=>$period,'school_ids'=>array_reverse($schoolIds)]);
     $assert($response['status']===200 && str_contains($response['body'],'Đăng ký nguyện vọng thành công.'),'Student saves reordered priorities through the actual HTTP form');
     $assert(array_map('intval',array_column(aspiration_get((int)$a['id'],$period),'school_id'))===array_reverse($schoolIds),'HTTP submission stores the exact NV1 NV2 NV3 order');
     $beforeNv=aspiration_get((int)$a['id'],$period);
-    $response=$http('/aspirations/index.php',$sc,['csrf_token'=>'wrong','period_id'=>$period,'school_ids'=>$schoolIds]);
+    $response=$http('/nguyen-vong/index.php',$sc,['csrf_token'=>'wrong','period_id'=>$period,'school_ids'=>$schoolIds]);
     $assert($response['status']===400 && aspiration_get((int)$a['id'],$period)===$beforeNv,'Invalid CSRF leaves priorities unchanged');
-    $response=$http('/aspirations/index.php',$sc,['csrf_token'=>$sc['csrf'],'period_id'=>$period,'school_ids'=>['',$schoolIds[0]]]);
+    $response=$http('/nguyen-vong/index.php',$sc,['csrf_token'=>$sc['csrf'],'period_id'=>$period,'school_ids'=>['',$schoolIds[0]]]);
     $assert(str_contains($response['body'],'Vui lòng chọn nguyện vọng liên tiếp') && aspiration_get((int)$a['id'],$period)===$beforeNv,'Blank NV1 cannot shift NV2 silently');
-    $assert($http('/aspirations/index.php?candidate_id='.$b['id'],$sc)['status']===403,'HTTP blocks student ID tampering');
-    $response=$http('/teacher/adjustments.php?action=create',$sa,['csrf_token'=>$sa['csrf'],'candidate_id'=>$a['id'],'reason'=>'Sửa số điện thoại','phone'=>'0901234567','full_name'=>'','national_id'=>'','gender'=>'','submit_adjustment'=>1]);
+    $assert($http('/nguyen-vong/index.php?candidate_id='.$b['id'],$sc)['status']===403,'HTTP blocks student ID tampering');
+    $response=$http('/giao-vien/adjustments.php?action=create',$sa,['csrf_token'=>$sa['csrf'],'candidate_id'=>$a['id'],'reason'=>'Sửa số điện thoại','phone'=>'0901234567','full_name'=>'','national_id'=>'','gender'=>'','submit_adjustment'=>1]);
     $assert($response['status']===200 && str_contains($response['body'],'Đã gửi yêu cầu điều chỉnh'),'Teacher submits correction through HTTP');
     $assert(str_contains($response['body'],'Số điện thoại:</strong>') && !str_contains($response['body'],'>phone:</strong>'),'Correction history uses a Vietnamese field label');
-    $reviewPage=$http('/adjustments/index.php',$sd);
+    $reviewPage=$http('/dieu-chinh/index.php',$sd);
     $assert($reviewPage['status']===200 && str_contains($reviewPage['body'],'Địa chỉ cư trú:') && str_contains($reviewPage['body'],'Lọc yêu cầu') && !str_contains($reviewPage['body'],'<pre>'),'Administrator compares changed fields without raw JSON');
-    $response=$http('/adjustments/review.php',$sd,['csrf_token'=>$sd['csrf'],'id'=>$requestId,'action'=>'approve']);
+    $response=$http('/dieu-chinh/review.php',$sd,['csrf_token'=>$sd['csrf'],'id'=>$requestId,'action'=>'approve']);
     $assert($response['status']===302 && candidate_find((int)$a['id'])['address']===$new['address'],'Admin approval updates the requested profile through HTTP');
-    $reviewPage=$http('/adjustments/index.php?status=approved',$sd);
+    $reviewPage=$http('/dieu-chinh/index.php?status=approved',$sd);
     $assert($reviewPage['status']===200 && str_contains($reviewPage['body'],'Đã duyệt') && !str_contains($reviewPage['body'],'Duyệt yêu cầu #'.$requestId.'<'),'Approved correction remains in read-only history');
     $notification=$pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id=?'); $notification->execute([$teacherA['id']]);
     $assert((int)$notification->fetchColumn()>0,'Teacher receives correction review notification');
     $pdo->prepare('UPDATE users SET active=0 WHERE id=?')->execute([$teacherA['id']]);
-    $assert($http('/teacher/students.php',$sa)['status']===403,'Existing session is denied after account deactivation');
+    $assert($http('/giao-vien/students.php',$sa)['status']===403,'Existing session is denied after account deactivation');
     $pdo->prepare('UPDATE users SET active=1 WHERE id=?')->execute([$teacherA['id']]);
     $pdo->prepare('UPDATE staff SET school_id=NULL WHERE user_id=?')->execute([$teacherA['id']]);
-    $assert($http('/teacher/students.php',$sa)['status']===403,'Unlinked teacher cannot gain access through a workplace-name guess');
+    $assert($http('/giao-vien/students.php',$sa)['status']===403,'Unlinked teacher cannot gain access through a workplace-name guess');
     $pdo->prepare('UPDATE staff SET school_id=? WHERE user_id=?')->execute([$a['middle_school_id'],$teacherA['id']]);
     $pdo->prepare('DELETE ur FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.code="teacher"')->execute([$teacherA['id']]);
-    $assert($http('/teacher/students.php',$sa)['status']===403,'Existing session is denied after teacher role revocation');
+    $assert($http('/giao-vien/students.php',$sa)['status']===403,'Existing session is denied after teacher role revocation');
     $pdo->prepare('UPDATE users SET active=0 WHERE id=?')->execute([$a['user_id']]);
-    $assert($http('/aspirations/index.php',$sc)['status']===403,'Inactive student account cannot use a previously authenticated session');
+    $assert($http('/nguyen-vong/index.php',$sc)['status']===403,'Inactive student account cannot use a previously authenticated session');
     echo 'COMPLETE: ',$checks,' school workflow checks passed on disposable data.',PHP_EOL;
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }

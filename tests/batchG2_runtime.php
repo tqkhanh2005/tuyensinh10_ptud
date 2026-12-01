@@ -25,9 +25,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../candidates/services/candidate_service.php';
-require_once __DIR__ . '/../appeals/services/appeal_service.php';
-require_once __DIR__ . '/../publication/services/publication_service.php';
+require_once __DIR__ . '/../thi-sinh/services/candidate_service.php';
+require_once __DIR__ . '/../phuc-khao/services/appeal_service.php';
+require_once __DIR__ . '/../cong-bo/services/publication_service.php';
 require_once __DIR__ . '/../includes/core/excel_service.php';
 
 $pdo = db();

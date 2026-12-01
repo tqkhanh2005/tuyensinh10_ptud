@@ -21,7 +21,7 @@ try {
             'code' => $row['school_code'], 'code_class' => '',
             'stats' => [['label' => 'Chỉ tiêu công bố', 'value' => (string)$row['quota']]],
             'percentage' => null, 'status' => '', 'remaining' => '',
-            'detail_url' => url('/quotas/public.php?period_id=' . (int)$row['admission_period_id']),
+            'detail_url' => url('/chi-tieu/public.php?period_id=' . (int)$row['admission_period_id']),
         ];
     }
 } catch (Throwable $e) {

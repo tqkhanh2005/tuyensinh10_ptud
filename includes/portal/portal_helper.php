@@ -204,12 +204,12 @@ function auth_landing_url(): string
 {
     $q=db()->prepare('SELECT must_change_password FROM users WHERE id=?');
     $q->execute([(int)(auth_user()['user_id'] ?? 0)]);
-    if($q->fetchColumn())return url('/auth/change-password.php');
+    if($q->fetchColumn())return url('/tai-khoan/change-password.php');
     switch(auth_actor()){
-        case 'so_gdtd': return url('/admin/index.php');
-        case 'teacher_thcs': case 'teacher_thpt': return url('/teacher/index.php');
-        case 'candidate': return url('/candidates/portal.php');
-        case 'council_chair': case 'paper_officer': case 'score_officer': case 'appeal_officer': return url('/councils/dashboard.php');
-        default: return url('/auth/login.php');
+        case 'so_gdtd': return url('/quan-tri/index.php');
+        case 'teacher_thcs': case 'teacher_thpt': return url('/giao-vien/index.php');
+        case 'candidate': return url('/thi-sinh/portal.php');
+        case 'council_chair': case 'paper_officer': case 'score_officer': case 'appeal_officer': return url('/hoi-dong/dashboard.php');
+        default: return url('/tai-khoan/login.php');
     }
 }

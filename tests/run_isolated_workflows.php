@@ -44,6 +44,9 @@ foreach ($suites as $suite) {
         $restoreLog = $directory . '/restore_' . $suite . '.log';
         $process = proc_open($command, [0 => ['file', $backup, 'r'], 1 => ['file', $restoreLog, 'w'], 2 => ['redirect', 1]], $pipes, null, $environment);
         if (!is_resource($process) || proc_close($process) !== 0) throw new RuntimeException('Restore failed.');
+        $copy=new PDO('mysql:host='.(getenv('DB_HOST')?:'127.0.0.1').';port='.(getenv('DB_PORT')?:'3306').';dbname='.$clone.';charset=utf8mb4',getenv('DB_USER')?:'root',getenv('DB_PASS')?:'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+        if(database_uses_vietnamese_schema($copy)) database_compatibility_install($copy,true);
+        $copy=null;
         $childEnvironment = $environment;
         $childEnvironment['DB_NAME'] = $clone;
         $log = $directory . '/workflow_' . $suite . '.log';

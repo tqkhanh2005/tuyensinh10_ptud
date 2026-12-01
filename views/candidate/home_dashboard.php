@@ -16,13 +16,13 @@ if (!auth_check() || !auth_has_role('candidate')) {
 }
 
 require_once __DIR__ . '/../../includes/portal/portal_helper.php';
-require_once __DIR__ . '/../../candidates/services/candidate_service.php';
+require_once __DIR__ . '/../../thi-sinh/services/candidate_service.php';
 
 $candInfo = auth_get_candidate_info();
 if (!$candInfo) {
     return;
 }
-require_once __DIR__.'/../../exam/services/exam_service.php';
+require_once __DIR__.'/../../ky-thi/services/exam_service.php';
 $homeExamCard=exam_card_for_user(db(),(int)auth_user()['user_id']);
 $candInfo['exam_number']=$homeExamCard['exam_number'] ?? null;
 $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration(db(),(int)$homeExamCard['admission_period_id']):null;
@@ -90,7 +90,7 @@ $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration
     <div class="tw-grid tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-3 sm:tw-gap-4">
       
       <!-- 1. Nguyện vọng -->
-      <a href="<?= e(url('/aspirations/index.php')) ?>" class="tw-bg-white hover:tw-bg-blue-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
+      <a href="<?= e(url('/nguyen-vong/index.php')) ?>" class="tw-bg-white hover:tw-bg-blue-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
         <div class="tw-flex tw-items-center tw-gap-3">
           <div class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-blue-100 tw-text-primary tw-flex tw-items-center tw-justify-center tw-shrink-0 group-hover:tw-scale-110 tw-transition-transform">
             <span class="material-symbols-outlined tw-text-xl">format_list_numbered</span>
@@ -103,7 +103,7 @@ $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration
       </a>
 
       <!-- 2. Thẻ dự thi -->
-      <a href="<?= e(url('/exam/card.php')) ?>" class="tw-bg-white hover:tw-bg-emerald-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
+      <a href="<?= e(url('/ky-thi/card.php')) ?>" class="tw-bg-white hover:tw-bg-emerald-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
         <div class="tw-flex tw-items-center tw-gap-3">
           <div class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-emerald-100 tw-text-emerald-700 tw-flex tw-items-center tw-justify-center tw-shrink-0 group-hover:tw-scale-110 tw-transition-transform">
             <span class="material-symbols-outlined tw-text-xl">badge</span>
@@ -115,14 +115,14 @@ $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration
         </div>
       </a>
 
-      <a href="<?= e(url('/results/exam.php')) ?>" class="tw-bg-white hover:tw-bg-blue-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
+      <a href="<?= e(url('/ket-qua/exam.php')) ?>" class="tw-bg-white hover:tw-bg-blue-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
         <div class="tw-flex tw-items-center tw-gap-3">
           <div class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-blue-100 tw-text-primary tw-flex tw-items-center tw-justify-center tw-shrink-0"><span class="material-symbols-outlined tw-text-xl">grading</span></div>
           <div class="tw-min-w-0"><div class="tw-font-bold tw-text-slate-800 tw-text-sm">Xem điểm thi</div><div class="tw-text-xs tw-text-slate-500">Điểm từng môn đã công bố</div></div>
         </div>
       </a>
 
-      <a href="<?= e(url('/appeals/register.php')) ?>" class="tw-bg-white hover:tw-bg-blue-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
+      <a href="<?= e(url('/phuc-khao/register.php')) ?>" class="tw-bg-white hover:tw-bg-blue-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
         <div class="tw-flex tw-items-center tw-gap-3">
           <div class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-blue-100 tw-text-primary tw-flex tw-items-center tw-justify-center tw-shrink-0"><span class="material-symbols-outlined tw-text-xl">rate_review</span></div>
           <div class="tw-min-w-0"><div class="tw-font-bold tw-text-slate-800 tw-text-sm">Đăng ký phúc khảo</div><div class="tw-text-xs tw-text-slate-500">Gửi yêu cầu sau công bố điểm</div></div>
@@ -130,7 +130,7 @@ $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration
       </a>
 
       <!-- Kết quả xét tuyển -->
-      <a href="<?= e(url('/admission/results.php')) ?>" class="tw-bg-white hover:tw-bg-amber-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
+      <a href="<?= e(url('/tuyen-sinh/results.php')) ?>" class="tw-bg-white hover:tw-bg-amber-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
         <div class="tw-flex tw-items-center tw-gap-3">
           <div class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-amber-100 tw-text-amber-800 tw-flex tw-items-center tw-justify-center tw-shrink-0 group-hover:tw-scale-110 tw-transition-transform">
             <span class="material-symbols-outlined tw-text-xl">award_star</span>
@@ -143,7 +143,7 @@ $homeExamConfig=isset($homeExamCard['admission_period_id'])?period_configuration
       </a>
 
       <!-- 4. Điều chỉnh hồ sơ -->
-      <a href="<?= e(url('/adjustments/create.php')) ?>" class="tw-bg-white hover:tw-bg-purple-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
+      <a href="<?= e(url('/dieu-chinh/create.php')) ?>" class="tw-bg-white hover:tw-bg-purple-50/50 tw-p-4 tw-rounded-xl tw-border tw-border-slate-200/90 tw-shadow-sm hover:tw-shadow-md tw-transition-all tw-group tw-no-underline">
         <div class="tw-flex tw-items-center tw-gap-3">
           <div class="tw-w-10 tw-h-10 tw-rounded-lg tw-bg-purple-100 tw-text-purple-700 tw-flex tw-items-center tw-justify-center tw-shrink-0 group-hover:tw-scale-110 tw-transition-transform">
             <span class="material-symbols-outlined tw-text-xl">edit_document</span>

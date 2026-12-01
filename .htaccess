@@ -9,7 +9,12 @@ RewriteRule \.(?:sql|bak|log|ini|toml|md|lock)$ - [F,L,NC]
 RewriteRule ^(?:package(?:-lock)?|composer)\.json$ - [F,L,NC]
 
 # Legacy selection URLs use the consolidated controller, preserving POST and query parameters.
-RewriteRule ^admission/selection_(?:preview|review|report|bonus)\.php$ admission/calculate.php [L,QSA]
+RewriteRule ^tuyen-sinh/selection_(?:preview|review|report|bonus)\.php$ tuyen-sinh/calculate.php [L,QSA]
+
+RewriteRule ^truong/?$ truong/danh-sach.php [L,QSA]
+
+# The public lookup alias must precede the existing ket-qua directory check.
+RewriteRule ^ket-qua/?$ ket-qua.php [L,QSA]
 
 # Neu la file hoac thu muc ton tai thuc te thi bo qua
 RewriteCond %{REQUEST_FILENAME} -f [OR]
@@ -17,9 +22,8 @@ RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
 # Dinh tuyen cac trang chuc nang (khong dung RewriteBase / de tranh loi thu muc con)
-RewriteRule ^ket-qua/?$ ket-qua.php [L,QSA]
-RewriteRule ^auth/login/?$ auth/login.php [L,QSA]
-RewriteRule ^login(?:\.php)?/?$ auth/login.php [L,QSA]
+RewriteRule ^tai-khoan/login/?$ tai-khoan/login.php [L,QSA]
+RewriteRule ^login(?:\.php)?/?$ tai-khoan/login.php [L,QSA]
 RewriteRule ^captcha/image/?$ api/captcha.php [L,QSA]
 
 # Fallback ve index.php

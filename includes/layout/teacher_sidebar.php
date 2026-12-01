@@ -22,11 +22,11 @@ $reqUri = (string)($_SERVER['REQUEST_URI'] ?? '');
 
 require_once __DIR__.'/role_navigation.php';
 $menuItems=[];
-foreach(array_merge([['Tổng quan','/teacher/index.php']],role_navigation(),[['Đổi mật khẩu','/auth/change-password.php'],['Đăng xuất','/auth/logout.php']]) as [$label,$path])$menuItems[]=['id'=>$path,'title'=>$label,'url'=>url($path),'icon'=>'fas fa-circle','active'=>str_contains($reqUri,$path)];?>
+foreach(array_merge([['Tổng quan','/giao-vien/index.php']],role_navigation(),[['Đổi mật khẩu','/tai-khoan/change-password.php'],['Đăng xuất','/tai-khoan/logout.php']]) as [$label,$path])$menuItems[]=['id'=>$path,'title'=>$label,'url'=>url($path),'icon'=>'fas fa-circle','active'=>str_contains($reqUri,$path)];?>
 <aside id="teacherSidebar" class="teacher-sidebar d-flex flex-column flex-shrink-0 bg-white border-end shadow-sm">
   <!-- Brand / Header -->
   <div class="sidebar-header px-4 py-3 border-bottom d-flex align-items-center justify-content-between">
-    <a href="<?= url('/teacher/index.php') ?>" class="d-flex align-items-center gap-3 text-decoration-none">
+    <a href="<?= url('/giao-vien/index.php') ?>" class="d-flex align-items-center gap-3 text-decoration-none">
       <img src="<?= asset('img/graduate.png') ?>" alt="Logo" class="sidebar-logo">
       <div class="d-flex flex-column">
         <span class="sidebar-brand-sub fw-bold text-uppercase">HỆ THỐNG TUYỂN SINH</span>
@@ -85,7 +85,7 @@ foreach(array_merge([['Tổng quan','/teacher/index.php']],role_navigation(),[['
           </div>
         </div>
       </div>
-      <a href="<?= url('/auth/logout.php') ?>" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center" title="Đăng xuất">
+      <a href="<?= url('/tai-khoan/logout.php') ?>" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center" title="Đăng xuất">
         <i class="fas fa-sign-out-alt"></i>
       </a>
     </div>

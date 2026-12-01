@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/portal/portal_helper.php';
-require_once __DIR__ . '/../staff/services/staff_service.php';
+require_once __DIR__ . '/../can-bo/services/staff_service.php';
 
 function assert_true(bool $cond, string $msg = 'Assertion failed'): void
 {
@@ -281,10 +281,10 @@ test('7. Staff inactive bị chặn không nhận diện là teacher', function 
 });
 
 // 8. Guest vào Teacher Portal nhận 302
-test('8. Guest truy cập Teacher Portal nhận HTTP 302 chuyển hướng tới /auth/login', function () {
-    $res = http_request('/teacher/index.php', 'GET');
+test('8. Guest truy cập Teacher Portal nhận HTTP 302 chuyển hướng tới /tai-khoan/login', function () {
+    $res = http_request('/giao-vien/index.php', 'GET');
     assert_true($res['code'] === 302, "Expected 302, got {$res['code']}");
-    assert_true(stripos($res['headers'], '/auth/login') !== false, 'Phải redirect tới login');
+    assert_true(stripos($res['headers'], '/tai-khoan/login') !== false, 'Phải redirect tới login');
 });
 
 // 9. Candidate vào Teacher Portal nhận 403
@@ -292,7 +292,7 @@ test('9. Candidate truy cập Teacher Portal bị chặn với HTTP 403 Forbidde
     $candSess = create_test_session_file(999991, 'cand_test', ['candidate']);
     $cleanupSessions[] = $candSess;
 
-    $res = http_request('/teacher/index.php', 'GET', [], $candSess);
+    $res = http_request('/giao-vien/index.php', 'GET', [], $candSess);
     assert_true($res['code'] === 403, "Expected 403 Forbidden, got {$res['code']}");
 });
 
@@ -352,16 +352,16 @@ $cleanupSessions[] = $sessTeacherA;
 $sessTeacherB = create_test_session_file((int)$staffB['user_id'], $usernameB, ['teacher']);
 $cleanupSessions[] = $sessTeacherB;
 
-// 10. Teacher đăng nhập thành công và nhận 200 ở /teacher/index.php
-test('10. Teacher đăng nhập thành công và nhận HTTP 200 tại /teacher/index.php', function () use ($sessTeacherA) {
-    $res = http_request('/teacher/index.php', 'GET', [], $sessTeacherA);
+// 10. Teacher đăng nhập thành công và nhận 200 ở /giao-vien/index.php
+test('10. Teacher đăng nhập thành công và nhận HTTP 200 tại /giao-vien/index.php', function () use ($sessTeacherA) {
+    $res = http_request('/giao-vien/index.php', 'GET', [], $sessTeacherA);
     assert_true($res['code'] === 200, "Expected 200 OK, got {$res['code']}");
     assert_true(stripos($res['body'], 'teacherSidebar') !== false, 'teacherSidebar phải xuất hiện');
     assert_true(stripos($res['body'], 'CỔNG GIÁO VIÊN') !== false, 'Brand CỔNG GIÁO VIÊN phải xuất hiện');
 });
 
 // 11. Teacher được redirect đúng sau login
-test('11. auth_landing_url() trả về đúng /teacher/index.php cho tài khoản teacher', function () use (&$teacherUserA) {
+test('11. auth_landing_url() trả về đúng /giao-vien/index.php cho tài khoản teacher', function () use (&$teacherUserA) {
     $_SESSION['auth'] = [
         'user_id' => (int)$teacherUserA['id'],
         'id' => (int)$teacherUserA['id'],
@@ -370,13 +370,13 @@ test('11. auth_landing_url() trả về đúng /teacher/index.php cho tài kho�
         'roles' => ['teacher'],
     ];
     $url = auth_landing_url();
-    assert_true(stripos($url, '/teacher/index.php') !== false, "auth_landing_url phải chuyển hướng tới /teacher/index.php, nhận được: $url");
+    assert_true(stripos($url, '/giao-vien/index.php') !== false, "auth_landing_url phải chuyển hướng tới /giao-vien/index.php, nhận được: $url");
     unset($_SESSION['auth']);
 });
 
 // 12. Teacher trường A không thấy candidate trường B
 test('12. Data Scoping: Teacher Trường A thấy Candidate A nhưng KHÔNG thấy Candidate B', function () use ($sessTeacherA, $candCodeA, $candCodeB) {
-    $res = http_request('/teacher/students.php', 'GET', [], $sessTeacherA);
+    $res = http_request('/giao-vien/students.php', 'GET', [], $sessTeacherA);
     assert_true($res['code'] === 200, "Expected 200, got {$res['code']}");
     assert_true(stripos($res['body'], $candCodeA) !== false, "Teacher A phải nhìn thấy Candidate A ($candCodeA)");
     assert_true(stripos($res['body'], $candCodeB) === false, "Teacher A KHÔNG ĐƯỢC nhìn thấy Candidate B ($candCodeB)");
@@ -385,11 +385,11 @@ test('12. Data Scoping: Teacher Trường A thấy Candidate A nhưng KHÔNG th�
 // 13. Teacher trường A không sửa candidate trường B
 test('13. Teacher Trường A không thể mở form sửa/điều chỉnh candidate Trường B', function () use ($sessTeacherA, $candIdB) {
     // Thử truy cập trang sửa admin của candidate B
-    $resAdmin = http_request('/candidates/edit.php?id=' . $candIdB, 'GET', [], $sessTeacherA);
-    assert_true($resAdmin['code'] === 403, "Truy cập /candidates/edit.php phải nhận 403, nhận được {$resAdmin['code']}");
+    $resAdmin = http_request('/thi-sinh/edit.php?id=' . $candIdB, 'GET', [], $sessTeacherA);
+    assert_true($resAdmin['code'] === 403, "Truy cập /thi-sinh/edit.php phải nhận 403, nhận được {$resAdmin['code']}");
 
     // Thử mở form tạo adjustment cho Candidate B từ Teacher Portal
-    $resAdj = http_request('/teacher/adjustments.php?action=create&candidate_id=' . $candIdB, 'GET', [], $sessTeacherA);
+    $resAdj = http_request('/giao-vien/adjustments.php?action=create&candidate_id=' . $candIdB, 'GET', [], $sessTeacherA);
     assert_true(stripos($resAdj['body'], 'Bạn không có quyền xem hoặc điều chỉnh hồ sơ học sinh thuộc trường khác') !== false,
         'Phải hiển thị thông báo lỗi phạm vi trường học khi chọn candidate trường khác');
 });
@@ -401,7 +401,7 @@ test('14. Teacher Trường A gửi POST điều chỉnh cho candidate Trường
     $sessWithCsrf = create_test_session_file((int)$GLOBALS['teacherUserA']['id'], $GLOBALS['usernameA'], ['teacher'], $csrf);
     $GLOBALS['cleanupSessions'][] = $sessWithCsrf;
 
-    $res = http_request('/teacher/adjustments.php?action=create', 'POST', [
+    $res = http_request('/giao-vien/adjustments.php?action=create', 'POST', [
         'csrf_token' => $csrf,
         'submit_adjustment' => '1',
         'candidate_id' => $candIdB,
@@ -416,12 +416,12 @@ test('14. Teacher Trường A gửi POST điều chỉnh cho candidate Trường
 // 15. Teacher không truy cập được Admin Portal
 test('15. Teacher truy cập các route Admin Portal bị chặn hoàn toàn với HTTP 403', function () use ($sessTeacherA) {
     $adminRoutes = [
-        '/admin/index.php',
-        '/schools/index.php',
-        '/candidates/index.php',
-        '/staff/index.php',
-        '/councils/index.php',
-        '/admission/index.php',
+        '/quan-tri/index.php',
+        '/truong/danh-sach.php',
+        '/thi-sinh/index.php',
+        '/can-bo/index.php',
+        '/hoi-dong/index.php',
+        '/tuyen-sinh/index.php',
     ];
     foreach ($adminRoutes as $route) {
         $res = http_request($route, 'GET', [], $sessTeacherA);
@@ -430,27 +430,27 @@ test('15. Teacher truy cập các route Admin Portal bị chặn hoàn toàn v�
 });
 
 // 16. Admin Portal và các role khác không bị ảnh hưởng
-test('16. Admin Portal và auth_landing_url cho admin/candidate giữ nguyên độ chính xác', function () {
+test('16. Admin Portal và auth_landing_url cho quan-tri/candidate giữ nguyên độ chính xác', function () {
     $_SESSION['auth'] = [
         'user_id' => 1,
         'roles' => ['admin'],
     ];
     $adminUrl = auth_landing_url();
-    assert_true(stripos($adminUrl, '/admin/index.php') !== false, 'Admin phải landing ở /admin/index.php');
+    assert_true(stripos($adminUrl, '/quan-tri/index.php') !== false, 'Admin phải landing ở /quan-tri/index.php');
 
     $_SESSION['auth'] = [
         'user_id' => 2,
         'roles' => ['so_gdtd'],
     ];
     $soUrl = auth_landing_url();
-    assert_true(stripos($soUrl, '/admin/index.php') !== false, 'Sở GD&ĐT phải landing ở /admin/index.php');
+    assert_true(stripos($soUrl, '/quan-tri/index.php') !== false, 'Sở GD&ĐT phải landing ở /quan-tri/index.php');
 
     $_SESSION['auth'] = [
         'user_id' => 3,
         'roles' => ['candidate'],
     ];
     $candUrl = auth_landing_url();
-    assert_true(stripos($candUrl, '/admin') === false && stripos($candUrl, '/teacher') === false,
+    assert_true(stripos($candUrl, '/quan-tri') === false && stripos($candUrl, '/giao-vien') === false,
         'Candidate không được landing ở admin hoặc teacher');
 
     unset($_SESSION['auth']);

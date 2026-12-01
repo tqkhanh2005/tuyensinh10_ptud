@@ -1,11 +1,11 @@
 <?php
-// Included after authorization by statistics/index.php.
+// Included after authorization by thong-ke/index.php.
 $chart=statistics_chart_data($rows,$type);
 $reportTitle=$type==='profile_status'?'Tình trạng hồ sơ thí sinh':'Kết quả xét tuyển';
 $periodName='';foreach($periods as $period)if((int)$period['id']===$pid)$periodName=$period['name'];
 $formatPercent=static fn(float $value):string=>number_format($value,1,',','.');
 ?>
-<link rel="stylesheet" href="<?=e(url('/statistics/charts.css'))?>">
+<link rel="stylesheet" href="<?=e(url('/thong-ke/charts.css'))?>">
 <section class="statistics-charts" aria-labelledby="statistics-title">
   <div class="mb-4"><h2 class="h4 fw-bold" id="statistics-title"><?=e($reportTitle)?></h2><p class="text-muted mb-0"><?=e($periodName)?> · Mỗi thí sinh được tính một lần.</p></div>
   <?php if($chart['total']===0):?>

@@ -44,7 +44,7 @@ Kiểm chứng: 226 PHP lint đạt; 632 tham chiếu tài nguyên tĩnh đượ
 
 ## Giai đoạn 3 — vai trò
 
-ROLE_FLOW.md ghi cửa vào, phạm vi trường, quyền và service dùng chung. Giữ staff/ và các trang giáo viên, không gộp xử lý. Không thay PHP nên không có tệp cần lint lại; ba test hiện có đạt 63 kiểm tra. Bộ CSDL cô lập vẫn chưa đủ điều kiện chạy.
+ROLE_FLOW.md ghi cửa vào, phạm vi trường, quyền và service dùng chung. Giữ can-bo/ và các trang giáo viên, không gộp xử lý. Không thay PHP nên không có tệp cần lint lại; ba test hiện có đạt 63 kiểm tra. Bộ CSDL cô lập vẫn chưa đủ điều kiện chạy.
 
 ## Giai đoạn 4 — chú thích
 
@@ -96,7 +96,7 @@ Bộ CSDL cô lập và test Playwright chưa chạy; không ghi PASS cho các p
 
 ### Bổ sung theo yêu cầu bỏ tệp đăng nhập trùng
 
-Đã bỏ `login.php` ở gốc vì chỉ nạp `auth/login.php`. Router đã hỗ trợ URL cũ;
+Đã bỏ `login.php` ở gốc vì chỉ nạp `tai-khoan/login.php`. Router đã hỗ trợ URL cũ;
 bổ sung ánh xạ `/login.php` trong .htaccess, dùng rewrite nội bộ để giữ phương thức POST.
 Giữ `ket-qua.php`: trang tra cứu công khai bằng SBD/CCCD và CAPTCHA, có liên kết từ trang chủ,
 navbar, footer và các test HTTP; khác với trang kết quả của thí sinh đã đăng nhập.

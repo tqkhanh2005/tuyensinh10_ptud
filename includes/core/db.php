@@ -7,6 +7,7 @@
  * Dữ liệu: Tùy hàm gọi; không tự mở quyền truy cập.
  */
 declare(strict_types=1);
+require_once __DIR__.'/database_schema.php';
 function db(): PDO {
     static $pdo = null;
     if ($pdo instanceof PDO) return $pdo;

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli')exit(2);
-require_once __DIR__.'/../publication/services/statistics_chart.php';
+require_once __DIR__.'/../cong-bo/services/statistics_chart.php';
 $checks=0;
 $assert=static function(bool $ok,string $label)use(&$checks):void{if(!$ok)throw new RuntimeException($label);++$checks;};
 $profile=statistics_chart_data([['eligible'=>1,'total'=>75],['eligible'=>0,'total'=>25]],'profile_status');

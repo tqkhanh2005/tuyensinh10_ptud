@@ -21,6 +21,7 @@ try {
     $output=stream_get_contents($pipes[1]); fclose($pipes[1]); $error=stream_get_contents($pipes[2]); fclose($pipes[2]);
     if(proc_close($process)!==0) throw new RuntimeException('Restore verification failed: '.$error);
     $copy=new PDO('mysql:host='.(getenv('DB_HOST')?:'127.0.0.1').';port='.(getenv('DB_PORT')?:'3306').';dbname='.$clone.';charset=utf8mb4',getenv('DB_USER')?:'root',getenv('DB_PASS')?:'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+    if(database_uses_vietnamese_schema($copy)) database_compatibility_install($copy,true);
     $restored=cleanup_snapshot($copy);
     if(cleanup_fingerprints($restored)!==cleanup_fingerprints($live)) throw new RuntimeException('Restored database does not exactly match current database');
     if(cleanup_fingerprints(cleanup_snapshot($pdo))!==cleanup_fingerprints($live)) throw new RuntimeException('Database changed during backup verification');

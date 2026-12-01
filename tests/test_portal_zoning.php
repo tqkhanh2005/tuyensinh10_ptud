@@ -115,35 +115,35 @@ $teacherSess = create_test_session($teacherUserId, $tag, ['staff']);
 
 echo "=== KIỂM THỬ HỆ THỐNG GIAO DIỆN PHÂN KHU ===" . PHP_EOL;
 
-// 1. Guest truy cập /admin/index.php bị redirect 302 về /auth/login
-test('Guest truy cập /admin/index.php bị redirect 302', function () {
-    $res = http_request('/admin/index.php', 'GET');
+// 1. Guest truy cập /quan-tri/index.php bị redirect 302 về /tai-khoan/login
+test('Guest truy cập /quan-tri/index.php bị redirect 302', function () {
+    $res = http_request('/quan-tri/index.php', 'GET');
     assert_true($res['code'] === 302, "Expected 302, got {$res['code']}");
-    assert_true(stripos($res['headers'], '/auth/login') !== false, "Expected redirect to /auth/login");
+    assert_true(stripos($res['headers'], '/tai-khoan/login') !== false, "Expected redirect to /tai-khoan/login");
 });
 
-// 2. Guest truy cập /teacher/index.php bị redirect 302 về /auth/login
-test('Guest truy cập /teacher/index.php bị redirect 302', function () {
-    $res = http_request('/teacher/index.php', 'GET');
+// 2. Guest truy cập /giao-vien/index.php bị redirect 302 về /tai-khoan/login
+test('Guest truy cập /giao-vien/index.php bị redirect 302', function () {
+    $res = http_request('/giao-vien/index.php', 'GET');
     assert_true($res['code'] === 302, "Expected 302, got {$res['code']}");
-    assert_true(stripos($res['headers'], '/auth/login') !== false, "Expected redirect to /auth/login");
+    assert_true(stripos($res['headers'], '/tai-khoan/login') !== false, "Expected redirect to /tai-khoan/login");
 });
 
-// 3. Candidate truy cập /admin/index.php bị 403 Forbidden
-test('Candidate truy cập /admin/index.php bị 403 Forbidden', function () use ($candidateSess) {
-    $res = http_request('/admin/index.php', 'GET', [], $candidateSess);
+// 3. Candidate truy cập /quan-tri/index.php bị 403 Forbidden
+test('Candidate truy cập /quan-tri/index.php bị 403 Forbidden', function () use ($candidateSess) {
+    $res = http_request('/quan-tri/index.php', 'GET', [], $candidateSess);
     assert_true($res['code'] === 403, "Expected 403, got {$res['code']}");
 });
 
-// 4. Candidate truy cập /teacher/index.php bị 403 Forbidden
-test('Candidate truy cập /teacher/index.php bị 403 Forbidden', function () use ($candidateSess) {
-    $res = http_request('/teacher/index.php', 'GET', [], $candidateSess);
+// 4. Candidate truy cập /giao-vien/index.php bị 403 Forbidden
+test('Candidate truy cập /giao-vien/index.php bị 403 Forbidden', function () use ($candidateSess) {
+    $res = http_request('/giao-vien/index.php', 'GET', [], $candidateSess);
     assert_true($res['code'] === 403, "Expected 403, got {$res['code']}");
 });
 
-// 5. Admin truy cập /admin/index.php trả 200 OK với sidebar quản trị
-test('Admin truy cập /admin/index.php trả 200 OK với sidebar quản trị', function () use ($adminSess) {
-    $res = http_request('/admin/index.php', 'GET', [], $adminSess);
+// 5. Admin truy cập /quan-tri/index.php trả 200 OK với sidebar quản trị
+test('Admin truy cập /quan-tri/index.php trả 200 OK với sidebar quản trị', function () use ($adminSess) {
+    $res = http_request('/quan-tri/index.php', 'GET', [], $adminSess);
     assert_true($res['code'] === 200, "Expected 200, got {$res['code']}");
     assert_true(stripos($res['body'], 'adminSidebar') !== false, "adminSidebar id not found in body");
     assert_true(stripos($res['body'], 'QUẢN TRỊ VIÊN') !== false, "Brand QUẢN TRỊ VIÊN not found");
@@ -165,9 +165,9 @@ test('Admin truy cập /admin/index.php trả 200 OK với sidebar quản trị'
     }
 });
 
-// 6. Teacher truy cập /teacher/index.php trả 200 OK với sidebar giáo viên
-test('Teacher truy cập /teacher/index.php trả 200 OK với sidebar giáo viên', function () use ($teacherSess) {
-    $res = http_request('/teacher/index.php', 'GET', [], $teacherSess);
+// 6. Teacher truy cập /giao-vien/index.php trả 200 OK với sidebar giáo viên
+test('Teacher truy cập /giao-vien/index.php trả 200 OK với sidebar giáo viên', function () use ($teacherSess) {
+    $res = http_request('/giao-vien/index.php', 'GET', [], $teacherSess);
     assert_true($res['code'] === 200, "Expected 200, got {$res['code']}");
     assert_true(stripos($res['body'], 'teacherSidebar') !== false, "teacherSidebar id not found in body");
     assert_true(stripos($res['body'], 'CỔNG GIÁO VIÊN') !== false, "Brand CỔNG GIÁO VIÊN not found");
@@ -201,7 +201,7 @@ test('Cổng thí sinh giữ nguyên giao diện không có sidebar', function (
 test('Hàm auth_landing_url() điều hướng chính xác', function () {
     // Admin / Sở GD
     $_SESSION['auth'] = ['user_id' => 2, 'roles' => ['so_gdtd']];
-    assert_true(stripos(auth_landing_url(), '/admin/index.php') !== false, "Admin landing URL should be /admin/index.php");
+    assert_true(stripos(auth_landing_url(), '/quan-tri/index.php') !== false, "Admin landing URL should be /quan-tri/index.php");
 
     // Candidate
     $_SESSION['auth'] = ['user_id' => 431, 'roles' => ['candidate']];

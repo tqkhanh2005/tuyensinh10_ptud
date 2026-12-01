@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../staff/services/staff_service.php';
-require_once __DIR__ . '/../candidates/services/candidate_service.php';
+require_once __DIR__ . '/../can-bo/services/staff_service.php';
+require_once __DIR__ . '/../thi-sinh/services/candidate_service.php';
 
 $pdo = db();
 $tag = 'BATCHF_' . date('Ymd_His') . '_' . random_int(1000, 9999);

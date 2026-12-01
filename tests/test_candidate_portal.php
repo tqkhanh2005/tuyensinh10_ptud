@@ -12,7 +12,7 @@ require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/portal/portal_helper.php';
-require_once __DIR__ . '/../candidates/services/candidate_service.php';
+require_once __DIR__ . '/../thi-sinh/services/candidate_service.php';
 
 $pdo = db();
 $results = [];
@@ -149,41 +149,41 @@ test('1. auth_landing_url() điều hướng thí sinh về portal home (url("/"
 
 test('2. auth_landing_url() giữ nguyên điều hướng Admin và Teacher', function () {
     $_SESSION['auth'] = ['user_id' => 1, 'roles' => ['admin']];
-    assert_true(stripos(auth_landing_url(), '/admin/index.php') !== false, 'Admin phải landing ở /admin');
+    assert_true(stripos(auth_landing_url(), '/quan-tri/index.php') !== false, 'Admin phải landing ở /admin');
     $_SESSION['auth'] = ['user_id' => 2, 'roles' => ['so_gdtd']];
-    assert_true(stripos(auth_landing_url(), '/admin/index.php') !== false, 'Sở GD phải landing ở /admin');
+    assert_true(stripos(auth_landing_url(), '/quan-tri/index.php') !== false, 'Sở GD phải landing ở /admin');
     unset($_SESSION['auth']);
 });
 
 test('3. Guest truy cập các route Candidate bị redirect 302 về login', function () {
     $routes = [
-        '/aspirations/index.php',
-        '/exam/card.php',
-        '/admission/results.php',
-        '/results/exam.php',
-        '/results/admission.php',
-        '/enrollment/confirm.php',
-        '/adjustments/create.php',
-        '/appeals/register.php',
-        '/appeals/track.php',
+        '/nguyen-vong/index.php',
+        '/ky-thi/card.php',
+        '/tuyen-sinh/results.php',
+        '/ket-qua/exam.php',
+        '/ket-qua/admission.php',
+        '/nhap-hoc/confirm.php',
+        '/dieu-chinh/create.php',
+        '/phuc-khao/register.php',
+        '/phuc-khao/track.php',
     ];
     foreach ($routes as $r) {
         $res = http_request($r, 'GET');
         assert_true($res['code'] === 302, "Route [$r] guest phải nhận 302, nhận được {$res['code']}");
-        assert_true(stripos($res['headers'], '/auth/login') !== false, "Route [$r] thiếu redirect Location /auth/login");
+        assert_true(stripos($res['headers'], '/tai-khoan/login') !== false, "Route [$r] thiếu redirect Location /tai-khoan/login");
     }
 });
 
 test('4. Candidate bị chặn không được truy cập Admin Portal (403 Forbidden)', function () use ($sessCand1) {
     $adminRoutes = [
-        '/admin/index.php',
-        '/candidates/index.php',
-        '/candidates/create.php',
-        '/candidates/edit.php',
-        '/candidates/delete.php',
-        '/schools/index.php',
-        '/staff/index.php',
-        '/councils/index.php',
+        '/quan-tri/index.php',
+        '/thi-sinh/index.php',
+        '/thi-sinh/create.php',
+        '/thi-sinh/edit.php',
+        '/thi-sinh/delete.php',
+        '/truong/danh-sach.php',
+        '/can-bo/index.php',
+        '/hoi-dong/index.php',
     ];
     foreach ($adminRoutes as $ar) {
         $res = http_request($ar, 'GET', [], $sessCand1);
@@ -193,11 +193,11 @@ test('4. Candidate bị chặn không được truy cập Admin Portal (403 Forb
 
 test('5. Candidate bị chặn không được truy cập Teacher Portal (403 Forbidden)', function () use ($sessCand1) {
     $teacherRoutes = [
-        '/teacher/index.php',
-        '/teacher/students.php',
-        '/teacher/adjustments.php',
-        '/teacher/scores.php',
-        '/teacher/appeals.php',
+        '/giao-vien/index.php',
+        '/giao-vien/students.php',
+        '/giao-vien/adjustments.php',
+        '/giao-vien/scores.php',
+        '/giao-vien/appeals.php',
     ];
     foreach ($teacherRoutes as $tr) {
         $res = http_request($tr, 'GET', [], $sessCand1);
@@ -211,46 +211,46 @@ test('6. Giao diện Candidate Portal không có Admin Sidebar hoặc Teacher Si
     assert_true(strpos($resHome['body'], 'adminSidebar') === false, 'Không được có adminSidebar');
     assert_true(strpos($resHome['body'], 'teacherSidebar') === false, 'Không được có teacherSidebar');
 
-    $resResults = http_request('/admission/results.php', 'GET', [], $sessCand1);
+    $resResults = http_request('/tuyen-sinh/results.php', 'GET', [], $sessCand1);
     assert_true($resResults['code'] === 200, "Results candidate trả {$resResults['code']}");
-    assert_true(strpos($resResults['body'], 'adminSidebar') === false, 'Không được có adminSidebar trên admission/results.php');
-    assert_true(strpos($resResults['body'], 'teacherSidebar') === false, 'Không được có teacherSidebar trên admission/results.php');
+    assert_true(strpos($resResults['body'], 'adminSidebar') === false, 'Không được có adminSidebar trên tuyen-sinh/results.php');
+    assert_true(strpos($resResults['body'], 'teacherSidebar') === false, 'Không được có teacherSidebar trên tuyen-sinh/results.php');
 });
 
 // ==========================================
 // TEST NHÓM 2: DATA SCOPING & CHỐNG IDOR
 // ==========================================
-test('7. Data Scoping: Thí sinh 1 xem đúng hồ sơ của mình trên admission/results.php', function () use ($sessCand1, $natId1, $natId2) {
-    $res = http_request('/admission/results.php', 'GET', [], $sessCand1);
+test('7. Data Scoping: Thí sinh 1 xem đúng hồ sơ của mình trên tuyen-sinh/results.php', function () use ($sessCand1, $natId1, $natId2) {
+    $res = http_request('/tuyen-sinh/results.php', 'GET', [], $sessCand1);
     assert_true($res['code'] === 200, "Expected 200, got {$res['code']}");
     assert_true(strpos($res['body'], $natId1) !== false, "Thí sinh 1 phải thấy CCCD của chính mình ($natId1)");
     assert_true(strpos($res['body'], $natId2) === false, "Thí sinh 1 KHÔNG ĐƯỢC thấy CCCD của Thí sinh 2 ($natId2)");
 });
 
-test('8. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id sang Thí sinh 2 trên admission/results.php bị từ chối 403', function () use ($sessCand1, $candId2) {
-    $res = http_request('/admission/results.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
+test('8. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id sang Thí sinh 2 trên tuyen-sinh/results.php bị từ chối 403', function () use ($sessCand1, $candId2) {
+    $res = http_request('/tuyen-sinh/results.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
     assert_true($res['code'] === 403, "Cố tình xem candidate khác phải nhận 403, nhận được {$res['code']}");
 });
 
-test('9. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên aspirations/index.php bị từ chối 403', function () use ($sessCand1, $candId2) {
-    $res = http_request('/aspirations/index.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
+test('9. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên nguyen-vong/index.php bị từ chối 403', function () use ($sessCand1, $candId2) {
+    $res = http_request('/nguyen-vong/index.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
     assert_true($res['code'] === 403, "Cố tình xem nguyện vọng candidate khác phải nhận 403, nhận được {$res['code']}");
 });
 
-test('10. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên exam/card.php bị từ chối 403', function () use ($sessCand1, $candId2) {
-    $res = http_request('/exam/card.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
+test('10. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên ky-thi/card.php bị từ chối 403', function () use ($sessCand1, $candId2) {
+    $res = http_request('/ky-thi/card.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
     assert_true($res['code'] === 403, "Cố tình xem thẻ dự thi candidate khác phải nhận 403, nhận được {$res['code']}");
 });
 
-test('11. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên adjustments/create.php (GET) bị từ chối 403', function () use ($sessCand1, $candId2) {
-    $res = http_request('/adjustments/create.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
+test('11. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên dieu-chinh/create.php (GET) bị từ chối 403', function () use ($sessCand1, $candId2) {
+    $res = http_request('/dieu-chinh/create.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
     assert_true($res['code'] === 403, "Cố tình mở form điều chỉnh candidate khác phải nhận 403, nhận được {$res['code']}");
 });
 
 test('12. Chống IDOR: Thí sinh 1 gửi POST điều chỉnh cho Thí sinh 2 bị từ chối 403', function () use ($sessCand1, $candId2) {
     // Đọc csrf token từ session
     $csrf = bin2hex(random_bytes(32));
-    $res = http_request('/adjustments/create.php', 'POST', [
+    $res = http_request('/dieu-chinh/create.php', 'POST', [
         'csrf_token' => $csrf,
         'candidate_id' => $candId2,
         'reason' => 'Hack attempt',
@@ -258,23 +258,23 @@ test('12. Chống IDOR: Thí sinh 1 gửi POST điều chỉnh cho Thí sinh 2 b
     assert_true($res['code'] === 403, "POST điều chỉnh cho candidate khác phải nhận 403, nhận được {$res['code']}");
 });
 
-test('13. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên appeals/track.php bị từ chối 403', function () use ($sessCand1, $candId2) {
-    $res = http_request('/appeals/track.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
+test('13. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên phuc-khao/track.php bị từ chối 403', function () use ($sessCand1, $candId2) {
+    $res = http_request('/phuc-khao/track.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
     assert_true($res['code'] === 403, "Cố tình xem phúc khảo candidate khác phải nhận 403, nhận được {$res['code']}");
 });
 
-test('14. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên results/exam.php bị từ chối 403', function () use ($sessCand1, $candId2) {
-    $res = http_request('/results/exam.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
+test('14. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên ket-qua/exam.php bị từ chối 403', function () use ($sessCand1, $candId2) {
+    $res = http_request('/ket-qua/exam.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
     assert_true($res['code'] === 403, "Cố tình xem điểm candidate khác phải nhận 403, nhận được {$res['code']}");
 });
 
-test('15. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên results/admission.php bị từ chối 403', function () use ($sessCand1, $candId2) {
-    $res = http_request('/results/admission.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
+test('15. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên ket-qua/admission.php bị từ chối 403', function () use ($sessCand1, $candId2) {
+    $res = http_request('/ket-qua/admission.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
     assert_true($res['code'] === 403, "Cố tình xem kết quả candidate khác phải nhận 403, nhận được {$res['code']}");
 });
 
-test('16. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên enrollment/confirm.php bị từ chối 403', function () use ($sessCand1, $candId2) {
-    $res = http_request('/enrollment/confirm.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
+test('16. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên nhap-hoc/confirm.php bị từ chối 403', function () use ($sessCand1, $candId2) {
+    $res = http_request('/nhap-hoc/confirm.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
     assert_true($res['code'] === 403, "Cố tình xác nhận nhập học candidate khác phải nhận 403, nhận được {$res['code']}");
 });
 
@@ -282,7 +282,7 @@ test('16. Chống IDOR: Thí sinh 1 cố tình đổi candidate_id trên enrollm
 // TEST NHÓM 3: BẢO MẬT & DỮ LIỆU NHẠY CẢM
 // ==========================================
 test('17. Không để lộ SQLSTATE, Exception hoặc Stack Trace khi truy cập sai phạm vi', function () use ($sessCand1, $candId2) {
-    $res = http_request('/admission/results.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
+    $res = http_request('/tuyen-sinh/results.php?candidate_id=' . $candId2, 'GET', [], $sessCand1);
     assert_true(stripos($res['body'], 'SQLSTATE') === false, 'Không được để lộ SQLSTATE');
     assert_true(stripos($res['body'], 'PDOException') === false, 'Không được để lộ PDOException');
     assert_true(stripos($res['body'], 'Stack trace') === false, 'Không được để lộ Stack trace');
@@ -290,7 +290,7 @@ test('17. Không để lộ SQLSTATE, Exception hoặc Stack Trace khi truy cậ
 });
 
 test('18. Form điều chỉnh hồ sơ có kiểm tra bảo vệ CSRF', function () use ($sessCand1) {
-    $res = http_request('/adjustments/create.php', 'POST', [
+    $res = http_request('/dieu-chinh/create.php', 'POST', [
         'full_name' => 'Tamper Name',
         'national_id' => '079209999999',
         'reason' => 'No CSRF Token',

@@ -23,21 +23,21 @@ function role_route_policy(): array
     $add = static function(array $roles, array $routes) use (&$map): void {
         foreach ($routes as $route) $map[$route] = $roles;
     };
-    $add(array_keys(role_policy()), ['auth/change-password.php','auth/logout.php']);
-    $add(['so_gdtd'], ['admin/index.php','schools/index.php','schools/create.php','schools/edit.php','schools/delete.php','quotas/index.php','councils/index.php','councils/view.php','councils/create.php','councils/create_question.php','councils/create_invigilation.php','councils/create_grading.php','councils/create_appeal.php','exam/allocate.php','publication/index.php','publication/exam.php','publication/admission.php','statistics/index.php']);
+    $add(array_keys(role_policy()), ['tai-khoan/change-password.php','tai-khoan/logout.php']);
+    $add(['so_gdtd'], ['quan-tri/index.php','truong/danh-sach.php','truong/them-truong.php','truong/sua-truong.php','truong/xoa-truong.php','chi-tieu/index.php','hoi-dong/index.php','hoi-dong/view.php','hoi-dong/create.php','hoi-dong/create_question.php','hoi-dong/create_invigilation.php','hoi-dong/create_grading.php','hoi-dong/create_appeal.php','ky-thi/allocate.php','cong-bo/index.php','cong-bo/exam.php','cong-bo/admission.php','thong-ke/index.php']);
     // Khôi phục: tạo/quản lý kỳ tuyển sinh, môn thi, điểm thi, phòng thi (tiền đề của Thành lập hội đồng).
-    $add(['so_gdtd'], ['admission/index.php','admission/create.php','admission/manage.php','admission/rules.php','admission/period_deadlines.php','admission/period_history.php','admission/period_sources.php','admission/period_status.php','admission/calculate.php','admission/export.php',
-        'exam/sites.php','exam/roster.php','exam/organization.php','exam/organization_schedule.php','exam/organization_number.php','exam/organization_allocate.php','exam/organization_release.php','exam/organization_roster.php']);
-    $add(['so_gdtd','teacher_thcs','teacher_thpt'], ['staff/index.php','staff/create.php','staff/edit.php','staff/delete.php','staff/import.php','staff/template.php','staff/reset_password.php']);
-    $add(['teacher_thcs'], ['candidates/index.php','candidates/create.php','candidates/edit.php','candidates/delete.php','candidates/import.php','candidates/template.php','adjustments/index.php','adjustments/review.php','teacher/students.php']);
-    $add(['teacher_thcs','teacher_thpt'], ['teacher/index.php']);
-    $add(['teacher_thpt'], ['teacher/admitted.php','admitted/index.php']);
-    $add(['candidate'], ['candidates/portal.php','aspirations/index.php','exam/card.php','results/exam.php','results/admission.php','results/quotas.php','admission/results.php','quotas/public.php','adjustments/create.php','appeals/track.php','appeals/register.php','enrollment/confirm.php','enrollment/receipt.php','ket-qua.php']);
-    $add(['council_chair','paper_officer','score_officer','appeal_officer'], ['councils/dashboard.php']);
-    $add(['council_chair'], ['exam/rooms.php','exam/rooms_assign.php','exam/room_allocation.php','exam/room_directory.php','exam/invigilators.php','exam/organization_invigilators.php']);
-    $add(['paper_officer'], ['exam/papers.php','exam/attendance.php']);
-    $add(['score_officer'], ['exam/scores.php','exam/scores_import.php']);
-    $add(['appeal_officer'], ['appeals/update_result.php','appeals/import.php','appeals/requests.php']);
+    $add(['so_gdtd'], ['tuyen-sinh/index.php','tuyen-sinh/create.php','tuyen-sinh/manage.php','tuyen-sinh/rules.php','tuyen-sinh/period_deadlines.php','tuyen-sinh/period_history.php','tuyen-sinh/period_sources.php','tuyen-sinh/period_status.php','tuyen-sinh/calculate.php','tuyen-sinh/export.php',
+        'ky-thi/sites.php','ky-thi/roster.php','ky-thi/organization.php','ky-thi/organization_schedule.php','ky-thi/organization_number.php','ky-thi/organization_allocate.php','ky-thi/organization_release.php','ky-thi/organization_roster.php']);
+    $add(['so_gdtd','teacher_thcs','teacher_thpt'], ['can-bo/index.php','can-bo/create.php','can-bo/edit.php','can-bo/delete.php','can-bo/import.php','can-bo/template.php','can-bo/reset_password.php']);
+    $add(['teacher_thcs'], ['thi-sinh/index.php','thi-sinh/create.php','thi-sinh/edit.php','thi-sinh/delete.php','thi-sinh/import.php','thi-sinh/template.php','dieu-chinh/index.php','dieu-chinh/review.php','giao-vien/students.php']);
+    $add(['teacher_thcs','teacher_thpt'], ['giao-vien/index.php']);
+    $add(['teacher_thpt'], ['giao-vien/admitted.php','trung-tuyen/index.php']);
+    $add(['candidate'], ['thi-sinh/portal.php','nguyen-vong/index.php','ky-thi/card.php','ket-qua/exam.php','ket-qua/admission.php','ket-qua/quotas.php','tuyen-sinh/results.php','chi-tieu/public.php','dieu-chinh/create.php','phuc-khao/track.php','phuc-khao/register.php','nhap-hoc/confirm.php','nhap-hoc/receipt.php','ket-qua.php']);
+    $add(['council_chair','paper_officer','score_officer','appeal_officer'], ['hoi-dong/dashboard.php']);
+    $add(['council_chair'], ['ky-thi/rooms.php','ky-thi/rooms_assign.php','ky-thi/room_allocation.php','ky-thi/room_directory.php','ky-thi/invigilators.php','ky-thi/organization_invigilators.php']);
+    $add(['paper_officer'], ['ky-thi/papers.php','ky-thi/attendance.php']);
+    $add(['score_officer'], ['ky-thi/scores.php','ky-thi/scores_import.php']);
+    $add(['appeal_officer'], ['phuc-khao/update_result.php','phuc-khao/import.php','phuc-khao/requests.php']);
     return $map;
 }
 
@@ -89,8 +89,8 @@ function auth_council_scope(): ?array
 function require_route_role(string $file): void
 {
     $route=ltrim(str_replace('\\','/',substr($file,strlen(dirname(__DIR__,2)))), '/');
-    if(in_array($route,['index.php','auth/login.php','api/captcha.php','router.php'],true))return;
-    if($route==='auth/create_user.php' && PHP_SAPI==='cli')return;
+    if(in_array($route,['index.php','tai-khoan/login.php','api/captcha.php','router.php'],true))return;
+    if($route==='tai-khoan/create_user.php' && PHP_SAPI==='cli')return;
     $roles=role_route_policy()[$route] ?? [];
     require_role($roles);
     auth_school_scope();

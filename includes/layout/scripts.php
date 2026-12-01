@@ -16,7 +16,7 @@
   // Handle 401 Unauthorized globally for all AJAX requests
   $(document).ajaxError(function(event, jqxhr, settings, thrownError) {
     if (jqxhr.status === 401) {
-      window.location.href = '<?= url('/auth/login') ?>';
+      window.location.href = '<?= url('/tai-khoan/login') ?>';
     }
   });
 

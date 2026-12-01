@@ -2,7 +2,7 @@
 declare(strict_types=1);
 if(PHP_SAPI!=='cli')exit(2);
 require_once __DIR__.'/../includes/maintenance/test_data_cleanup_service.php';
-require_once __DIR__.'/../admission/services/admission_period_configuration.php';
+require_once __DIR__.'/../tuyen-sinh/services/admission_period_configuration.php';
 $meta=json_decode((string)file_get_contents($argv[1] ?? ''),true,512,JSON_THROW_ON_ERROR);$pdo=db();$before=cleanup_snapshot($pdo);$hashes=cleanup_fingerprints($before);$checks=0;
 foreach($meta['fingerprints'] as $table=>$hash) {
     if($table==='admission_periods')continue;

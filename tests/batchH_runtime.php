@@ -566,7 +566,7 @@ try {
 
     test(5, 'UC29 CAPTCHA failure rejected by production login route', function () use ($originalPassword) {
         $sid = bin2hex(random_bytes(16));
-        $result = run_route('auth/login.php', [
+        $result = run_route('tai-khoan/login.php', [
             'mode' => 'student', 'username' => 'htest_active_' . $GLOBALS['token'], 'password' => $originalPassword,
             'captchaText' => 'WRONG', 'captchaToken' => 'missing-token', 'csrf_token' => 'csrf-ok',
         ], ['csrf_token' => 'csrf-ok'], $sid);
@@ -576,7 +576,7 @@ try {
 
     test(6, 'UC29 CSRF failure rejected by production login route', function () use ($originalPassword) {
         $sid = bin2hex(random_bytes(16));
-        $result = run_route('auth/login.php', [
+        $result = run_route('tai-khoan/login.php', [
             'mode' => 'student', 'username' => 'htest_active_' . $GLOBALS['token'], 'password' => $originalPassword,
             'captchaText' => 'ABCDE', 'captchaToken' => 'valid-but-unreachable', 'csrf_token' => 'wrong',
         ], ['csrf_token' => 'expected'], $sid);
@@ -604,7 +604,7 @@ try {
             'mode' => 'student', 'username' => $username, 'password' => $originalPassword,
             'captchaText' => 'ABCDE', 'captchaToken' => 'captcha-1', 'csrf_token' => 'csrf-1',
         ];
-        $result = run_route('auth/login.php', $post,
+        $result = run_route('tai-khoan/login.php', $post,
             ['csrf_token' => 'csrf-1', 'captchas' => ['captcha-1' => ['code' => 'ABCDE', 'expires' => time() + 120]]], $sid);
         $result['diagnostic']['fixture'] = [
             'username' => $username,
@@ -650,7 +650,7 @@ try {
     foreach ($policyCases as $number => [$label, $badPassword]) {
         test($number, 'UC30 password policy: ' . $label, function () use ($badPassword, $originalPassword) {
             $sid = bin2hex(random_bytes(16));
-            $result = run_route('auth/change-password.php', [
+            $result = run_route('tai-khoan/change-password.php', [
                 'current_password' => $originalPassword, 'new_password' => $badPassword, 'confirm_password' => $badPassword, 'csrf_token' => 'csrf-change',
             ], ['csrf_token' => 'csrf-change', 'auth' => ['user_id' => $GLOBALS['ids']['user'], 'id' => $GLOBALS['ids']['user'], 'username' => 'htest_active_' . $GLOBALS['token'], 'roles' => ['candidate']]], $sid);
             assert_true(str_contains((string)$result['output'], 'Mật khẩu mới phải có ít nhất 8 ký tự'), 'Invalid password policy case was accepted.');
@@ -659,7 +659,7 @@ try {
 
     test(16, 'UC30 confirmation mismatch rejected', function () use ($originalPassword) {
         $sid = bin2hex(random_bytes(16));
-        $result = run_route('auth/change-password.php', [
+        $result = run_route('tai-khoan/change-password.php', [
             'current_password' => $originalPassword, 'new_password' => 'NewPass3#', 'confirm_password' => 'NewPass4#', 'csrf_token' => 'csrf-change',
         ], ['csrf_token' => 'csrf-change', 'auth' => ['user_id' => $GLOBALS['ids']['user'], 'id' => $GLOBALS['ids']['user'], 'username' => 'htest_active_' . $GLOBALS['token'], 'roles' => ['candidate']]], $sid);
         assert_true(str_contains((string)$result['output'], 'Mật khẩu xác nhận không trùng khớp'), 'Confirmation mismatch was accepted.');
@@ -674,7 +674,7 @@ try {
         $fixture = ['user_id' => $userId, 'username' => 'htest_active_' . $GLOBALS['token']];
         $oldVerify = is_array($dbUser) ? password_verify('OldPass1!', (string)$dbUser['password_hash']) : false;
         $wrongVerify = is_array($dbUser) ? password_verify('WrongOld1!', (string)$dbUser['password_hash']) : false;
-        $result = run_route('auth/change-password.php', [
+        $result = run_route('tai-khoan/change-password.php', [
             'current_password' => 'WrongOld1!', 'new_password' => $newPassword, 'confirm_password' => $newPassword, 'csrf_token' => 'csrf-change',
         ], ['csrf_token' => 'csrf-change', 'auth' => ['user_id' => $userId, 'id' => $userId, 'username' => $fixture['username'], 'roles' => ['candidate']]], $sid);
         if (!str_contains((string)$result['output'], 'Mật khẩu hiện tại không chính xác')) {
@@ -698,7 +698,7 @@ try {
 
     test(18, 'UC30 CSRF failure rejected', function () use ($originalPassword, $newPassword) {
         $sid = bin2hex(random_bytes(16));
-        $result = run_route('auth/change-password.php', [
+        $result = run_route('tai-khoan/change-password.php', [
             'current_password' => $originalPassword, 'new_password' => $newPassword, 'confirm_password' => $newPassword, 'csrf_token' => 'wrong',
         ], ['csrf_token' => 'expected', 'auth' => ['user_id' => $GLOBALS['ids']['user'], 'id' => $GLOBALS['ids']['user'], 'username' => 'htest_active_' . $GLOBALS['token'], 'roles' => ['candidate']]], $sid);
         assert_true(str_contains((string)$result['output'], 'Yêu cầu không hợp lệ'), 'CSRF failure was not rejected.');
@@ -710,7 +710,7 @@ try {
         $row = $GLOBALS['pdo']->prepare('SELECT id, username, active FROM users WHERE id = :id');
         $row->execute(['id' => $userId]);
         $dbUser = $row->fetch();
-        $result = run_route('auth/change-password.php', [
+        $result = run_route('tai-khoan/change-password.php', [
             'current_password' => $originalPassword, 'new_password' => $newPassword, 'confirm_password' => $newPassword, 'csrf_token' => 'csrf-change',
         ], ['csrf_token' => 'csrf-change', 'auth' => ['user_id' => $userId, 'id' => $userId, 'username' => 'htest_inactive_' . $GLOBALS['token'], 'roles' => ['candidate']]], $sid);
         if (!str_contains((string)$result['output'], 'Tài khoản không còn hoạt động')) {
@@ -739,7 +739,7 @@ try {
         $post = [
             'current_password' => $originalPassword, 'new_password' => $newPassword, 'confirm_password' => $newPassword, 'csrf_token' => 'csrf-change',
         ];
-        $result = run_route('auth/change-password.php', $post, ['csrf_token' => 'csrf-change', 'auth' => ['user_id' => $userId, 'id' => $userId, 'username' => 'htest_active_' . $GLOBALS['token'], 'roles' => ['candidate']]], $sid);
+        $result = run_route('tai-khoan/change-password.php', $post, ['csrf_token' => 'csrf-change', 'auth' => ['user_id' => $userId, 'id' => $userId, 'username' => 'htest_active_' . $GLOBALS['token'], 'roles' => ['candidate']]], $sid);
         $afterStmt = $GLOBALS['pdo']->prepare('SELECT id, username, active, password_hash FROM users WHERE id = :id');
         $afterStmt->execute(['id' => $userId]);
         $after = $afterStmt->fetch();

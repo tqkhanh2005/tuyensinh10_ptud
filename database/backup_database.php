@@ -24,6 +24,12 @@ $file = $directory . '/' . $name . '_' . $label . '_' . date('Ymd_His') . '_' . 
 $env = getenv();
 $env['MYSQL_PWD'] = getenv('DB_PASS') ?: '';
 $command = [mysql_tool('mysqldump'), '--host=' . (getenv('DB_HOST') ?: '127.0.0.1'), '--port=' . (getenv('DB_PORT') ?: '3306'), '--user=' . (getenv('DB_USER') ?: 'root'), '--single-transaction', '--routines', '--triggers', '--events', '--hex-blob', '--default-character-set=utf8mb4', '--result-file=' . $file, $name];
+// Rebuild compatibility views after restore so no view can point at the source database.
+if(database_uses_vietnamese_schema($pdo)) {
+    array_pop($command);
+    foreach(database_schema_map() as $logical=>$mapping) $command[]='--ignore-table='.$name.'.'.$logical;
+    $command[]=$name;
+}
 $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
 if (!is_resource($process)) throw new RuntimeException('Could not start database backup.');
 fclose($pipes[0]);
@@ -34,7 +40,7 @@ fclose($pipes[2]);
 $status = proc_close($process);
 if ($status !== 0 || !is_file($file) || filesize($file) === 0) throw new RuntimeException('Backup failed: ' . $error);
 $counts = [];
-foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) $counts[$table] = (int)$pdo->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
+foreach ($pdo->query('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"')->fetchAll(PDO::FETCH_COLUMN) as $table) $counts[$table] = (int)$pdo->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
 $metadata = ['database' => $name, 'created_at' => date(DATE_ATOM), 'file' => $file, 'bytes' => filesize($file), 'sha256' => hash_file('sha256', $file), 'table_counts' => $counts];
 file_put_contents($file . '.json', json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 echo json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;

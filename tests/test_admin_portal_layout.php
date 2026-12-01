@@ -95,107 +95,107 @@ $sampleStaffId = (int)$pdo->query('SELECT id FROM staff LIMIT 1')->fetchColumn()
 
 $routes = [
     [
-        'url' => '/admin/index.php',
+        'url' => '/quan-tri/index.php',
         'title' => 'Tổng quan Quản trị',
         'active_text' => 'Tổng quan',
     ],
     [
-        'url' => '/schools/index.php',
+        'url' => '/truong/danh-sach.php',
         'title' => 'Quản lý trường học',
         'active_text' => 'Quản lý trường học',
     ],
     [
-        'url' => '/schools/create.php',
+        'url' => '/truong/them-truong.php',
         'title' => 'Thêm trường học',
         'active_text' => 'Quản lý trường học',
     ],
     [
-        'url' => '/schools/edit.php?id=' . $sampleSchoolId,
+        'url' => '/truong/sua-truong.php?id=' . $sampleSchoolId,
         'title' => 'Sửa trường học',
         'active_text' => 'Quản lý trường học',
     ],
     [
-        'url' => '/candidates/index.php',
+        'url' => '/thi-sinh/index.php',
         'title' => 'Quản lý thí sinh',
         'active_text' => 'Quản lý thí sinh',
     ],
     [
-        'url' => '/candidates/create.php',
+        'url' => '/thi-sinh/create.php',
         'title' => 'Thêm thí sinh',
         'active_text' => 'Quản lý thí sinh',
     ],
     [
-        'url' => '/candidates/edit.php?id=' . $sampleCandidateId,
+        'url' => '/thi-sinh/edit.php?id=' . $sampleCandidateId,
         'title' => 'Sửa thí sinh',
         'active_text' => 'Quản lý thí sinh',
     ],
     [
-        'url' => '/candidates/import.php',
+        'url' => '/thi-sinh/import.php',
         'title' => 'Nhập danh sách thí sinh',
         'active_text' => 'Quản lý thí sinh',
     ],
     [
-        'url' => '/staff/index.php',
+        'url' => '/can-bo/index.php',
         'title' => 'Quản lý cán bộ - giáo viên',
         'active_text' => 'Quản lý giáo viên',
     ],
     [
-        'url' => '/staff/create.php',
+        'url' => '/can-bo/create.php',
         'title' => 'Thêm cán bộ - giáo viên',
         'active_text' => 'Quản lý giáo viên',
     ],
     [
-        'url' => '/staff/edit.php?id=' . $sampleStaffId,
+        'url' => '/can-bo/edit.php?id=' . $sampleStaffId,
         'title' => 'Sửa cán bộ - giáo viên',
         'active_text' => 'Quản lý giáo viên',
     ],
     [
-        'url' => '/staff/import.php',
+        'url' => '/can-bo/import.php',
         'title' => 'Nhập danh sách cán bộ - giáo viên',
         'active_text' => 'Quản lý giáo viên',
     ],
     [
-        'url' => '/councils/index.php',
+        'url' => '/hoi-dong/index.php',
         'title' => 'Quản lý hội đồng thi',
         'active_text' => 'Quản lý kỳ thi',
     ],
     [
-        'url' => '/councils/create.php',
+        'url' => '/hoi-dong/create.php',
         'title' => 'Thành lập hội đồng',
         'active_text' => 'Quản lý kỳ thi',
     ],
     [
-        'url' => '/exam/rooms.php',
+        'url' => '/ky-thi/rooms.php',
         'title' => 'Quản lý phòng thi',
         'active_text' => 'Quản lý kỳ thi',
     ],
     [
-        'url' => '/exam/sites.php',
+        'url' => '/ky-thi/sites.php',
         'title' => 'Quản lý điểm thi',
         'active_text' => 'Quản lý kỳ thi',
     ],
     [
-        'url' => '/exam/scores.php',
+        'url' => '/ky-thi/scores.php',
         'title' => 'Nhập điểm',
         'active_text' => 'Nhập điểm',
     ],
     [
-        'url' => '/appeals/update_result.php',
+        'url' => '/phuc-khao/update_result.php',
         'title' => 'Quản lý phúc khảo',
         'active_text' => 'Phúc khảo',
     ],
     [
-        'url' => '/admission/index.php',
+        'url' => '/tuyen-sinh/index.php',
         'title' => 'Kỳ tuyển sinh & Kế hoạch',
         'active_text' => 'Xét tuyển',
     ],
     [
-        'url' => '/admission/calculate.php',
+        'url' => '/tuyen-sinh/calculate.php',
         'title' => 'Xét tuyển thí sinh',
         'active_text' => 'Xét tuyển',
     ],
     [
-        'url' => '/statistics/index.php',
+        'url' => '/thong-ke/index.php',
         'title' => 'Thống kê - Báo cáo tuyển sinh',
         'active_text' => 'Thống kê - báo cáo',
     ],
@@ -232,17 +232,17 @@ foreach ($routes as $route) {
 echo PHP_EOL . "=== KIỂM THỬ BẢO MẬT VÀ PHÂN QUYỀN ===" . PHP_EOL;
 
 $guardedRoutes = [
-    '/admin/index.php',
-    '/schools/index.php',
-    '/schools/create.php',
-    '/candidates/index.php',
-    '/staff/index.php',
-    '/councils/index.php',
-    '/admission/index.php',
+    '/quan-tri/index.php',
+    '/truong/danh-sach.php',
+    '/truong/them-truong.php',
+    '/thi-sinh/index.php',
+    '/can-bo/index.php',
+    '/hoi-dong/index.php',
+    '/tuyen-sinh/index.php',
 ];
 
 foreach ($guardedRoutes as $gr) {
-    test("Guest truy cập [$gr] bị redirect về /auth/login", function () use ($gr) {
+    test("Guest truy cập [$gr] bị redirect về /tai-khoan/login", function () use ($gr) {
         $res = http_request($gr, 'GET', []);
         assert_true($res['code'] === 302, "Expected 302, got {$res['code']}");
         assert_true(stripos($res['headers'], 'Location:') !== false, "Thiếu header Location");

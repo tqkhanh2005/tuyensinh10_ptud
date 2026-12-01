@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/../includes/portal/portal_helper.php';
-require_once __DIR__ . '/../staff/services/staff_service.php';
+require_once __DIR__ . '/../can-bo/services/staff_service.php';
 
 function assert_true(bool $cond, string $msg = 'Assertion failed'): void
 {
@@ -147,14 +147,14 @@ echo "=== BẮT ĐẦU KIỂM THỬ: ĐẶT LẠI MẬT KHẨU TÀI KHOẢN TEAC
 
 // 1. Guest bị chặn
 test('1. Guest bị chặn khi truy cập trang đặt lại mật khẩu', function () use ($thcsStaff) {
-    $resGet = http_request('/staff/reset_password.php?id=' . (int)$thcsStaff['staff_id']);
+    $resGet = http_request('/can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id']);
     assert_true($resGet['code'] === 302, 'Guest GET phải nhận HTTP 302 redirect');
-    assert_true(stripos($resGet['headers'], 'Location:') !== false && stripos($resGet['headers'], '/auth/login') !== false,
+    assert_true(stripos($resGet['headers'], 'Location:') !== false && stripos($resGet['headers'], '/tai-khoan/login') !== false,
         'Guest GET phải bị redirect về trang đăng nhập');
 
-    $resPost = http_request('/staff/reset_password.php', 'POST', ['id' => (int)$thcsStaff['staff_id']]);
+    $resPost = http_request('/can-bo/reset_password.php', 'POST', ['id' => (int)$thcsStaff['staff_id']]);
     assert_true($resPost['code'] === 302, 'Guest POST phải nhận HTTP 302 redirect');
-    assert_true(stripos($resPost['headers'], '/auth/login') !== false, 'Guest POST phải bị redirect về login');
+    assert_true(stripos($resPost['headers'], '/tai-khoan/login') !== false, 'Guest POST phải bị redirect về login');
 });
 
 // 2. Candidate bị chặn
@@ -162,10 +162,10 @@ test('2. Candidate bị chặn (403 Forbidden)', function () use ($candUser, $th
     $candSess = create_test_session_file((int)($candUser['id'] ?? 999), $candUser['username'] ?? 'cand_test', ['candidate']);
     $cleanupSessions[] = $candSess;
 
-    $resGet = http_request('/staff/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'GET', [], $candSess);
+    $resGet = http_request('/can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'GET', [], $candSess);
     assert_true($resGet['code'] === 403, 'Candidate GET phải nhận HTTP 403 Forbidden, nhận được: ' . $resGet['code']);
 
-    $resPost = http_request('/staff/reset_password.php', 'POST', [
+    $resPost = http_request('/can-bo/reset_password.php', 'POST', [
         'id' => (int)$thcsStaff['staff_id'],
         'password' => 'NewPassword123!',
         'password_confirm' => 'NewPassword123!',
@@ -178,7 +178,7 @@ test('3. Admin / Sở có thể mở form đặt lại mật khẩu cho giáo vi
     $adminSess = create_test_session_file((int)$adminUser['id'], $adminUser['username'], ['admin']);
     $cleanupSessions[] = $adminSess;
 
-    $res = http_request('/staff/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'GET', [], $adminSess);
+    $res = http_request('/can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'GET', [], $adminSess);
     assert_true($res['code'] === 200, 'Admin GET phải nhận HTTP 200 OK, nhận được: ' . $res['code']);
     assert_true(stripos($res['body'], 'Đặt lại mật khẩu') !== false, 'Trang phải chứa tiêu đề Đặt lại mật khẩu');
     assert_true(stripos($res['body'], 'name="csrf_token"') !== false, 'Trang phải chứa input csrf_token');
@@ -193,7 +193,7 @@ test('4. Thiếu hoặc sai CSRF token trên POST bị từ chối', function ()
     $cleanupSessions[] = $adminSess;
 
     // Không gửi CSRF
-    $resNoCsrf = http_request('/staff/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
+    $resNoCsrf = http_request('/can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
         'id' => (int)$thcsStaff['staff_id'],
         'password' => 'SomePass123',
         'password_confirm' => 'SomePass123',
@@ -201,7 +201,7 @@ test('4. Thiếu hoặc sai CSRF token trên POST bị từ chối', function ()
     assert_true(in_array($resNoCsrf['code'], [400, 403], true), 'Thiếu CSRF phải bị từ chối 400 hoặc 403, nhận được: ' . $resNoCsrf['code']);
 
     // CSRF sai
-    $resBadCsrf = http_request('/staff/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
+    $resBadCsrf = http_request('/can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
         'id' => (int)$thcsStaff['staff_id'],
         'csrf_token' => 'invalid_csrf_token_value_xyz',
         'password' => 'SomePass123',
@@ -217,7 +217,7 @@ test('5. Mật khẩu ngắn hơn 6 ký tự hoặc không khớp bị từ ch�
     $cleanupSessions[] = $adminSess;
 
     // Mật khẩu quá ngắn
-    $resShort = http_request('/staff/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
+    $resShort = http_request('/can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
         'id' => (int)$thcsStaff['staff_id'],
         'csrf_token' => $adminCsrf,
         'password' => '123',
@@ -227,7 +227,7 @@ test('5. Mật khẩu ngắn hơn 6 ký tự hoặc không khớp bị từ ch�
     assert_true(stripos($resShort['body'], 'tối thiểu 6 ký tự') !== false, 'Phải thông báo lỗi độ dài tối thiểu 6 ký tự');
 
     // Mật khẩu xác nhận không khớp
-    $resMismatch = http_request('/staff/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
+    $resMismatch = http_request('/can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
         'id' => (int)$thcsStaff['staff_id'],
         'csrf_token' => $adminCsrf,
         'password' => 'ValidPass123',
@@ -244,7 +244,7 @@ test('6. Không cho phép đổi mật khẩu qua method GET', function () use (
 
     $oldHash = $pdo->query('SELECT password_hash FROM users WHERE id = ' . (int)$thcsStaff['user_id'])->fetchColumn();
 
-    $res = http_request('/staff/reset_password.php', 'GET', [
+    $res = http_request('/can-bo/reset_password.php', 'GET', [
         'id' => (int)$thcsStaff['staff_id'],
         'password' => 'HackedPasswordViaGet123',
         'password_confirm' => 'HackedPasswordViaGet123',
@@ -256,12 +256,12 @@ test('6. Không cho phép đổi mật khẩu qua method GET', function () use (
 
 // 7. Đặt lại mật khẩu thành công cho teacher_thcs_test
 $newPassTHCS = 'TeacherThcsPass@' . bin2hex(random_bytes(4));
-test('7. Đặt lại mật khẩu thành công cho teacher_thcs_test và redirect về staff/index.php?reset=1', function () use ($adminUser, $thcsStaff, $newPassTHCS, &$cleanupSessions) {
+test('7. Đặt lại mật khẩu thành công cho teacher_thcs_test và redirect về can-bo/index.php?reset=1', function () use ($adminUser, $thcsStaff, $newPassTHCS, &$cleanupSessions) {
     $adminCsrf = bin2hex(random_bytes(32));
     $adminSess = create_test_session_file((int)$adminUser['id'], $adminUser['username'], ['admin'], $adminCsrf);
     $cleanupSessions[] = $adminSess;
 
-    $res = http_request('/staff/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
+    $res = http_request('/can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'POST', [
         'id' => (int)$thcsStaff['staff_id'],
         'csrf_token' => $adminCsrf,
         'password' => $newPassTHCS,
@@ -269,16 +269,16 @@ test('7. Đặt lại mật khẩu thành công cho teacher_thcs_test và redire
     ], $adminSess);
 
     assert_true($res['code'] === 302, 'Đặt lại thành công phải nhận 302 redirect, nhận được: ' . $res['code']);
-    assert_true(stripos($res['headers'], '/staff/index.php?reset=1') !== false,
-        'Phải redirect về /staff/index.php?reset=1, headers: ' . $res['headers']);
+    assert_true(stripos($res['headers'], '/can-bo/index.php?reset=1') !== false,
+        'Phải redirect về /can-bo/index.php?reset=1, headers: ' . $res['headers']);
 
-    // Kiểm tra trang /staff/index.php?reset=1 có hiển thị thông báo thành công
-    $resIndex = http_request('/staff/index.php?reset=1', 'GET', [], $adminSess);
-    assert_true($resIndex['code'] === 200, 'staff/index.php phải trả về 200 OK');
+    // Kiểm tra trang /can-bo/index.php?reset=1 có hiển thị thông báo thành công
+    $resIndex = http_request('/can-bo/index.php?reset=1', 'GET', [], $adminSess);
+    assert_true($resIndex['code'] === 200, 'can-bo/index.php phải trả về 200 OK');
     assert_true(stripos($resIndex['body'], 'Đặt lại mật khẩu tài khoản thành công') !== false,
-        'staff/index.php phải hiển thị thông báo "Đặt lại mật khẩu tài khoản thành công"');
+        'can-bo/index.php phải hiển thị thông báo "Đặt lại mật khẩu tài khoản thành công"');
     assert_true(stripos($resIndex['body'], 'Đặt lại mật khẩu') !== false,
-        'staff/index.php phải có nút "Đặt lại mật khẩu" trong danh sách');
+        'can-bo/index.php phải có nút "Đặt lại mật khẩu" trong danh sách');
 });
 
 // 8. Đăng nhập bằng mật khẩu mới thành công và mật khẩu cũ không còn đăng nhập được
@@ -296,10 +296,10 @@ test('8. Mật khẩu mới đăng nhập được vào Teacher Portal, mật kh
     assert_true($authUser['username'] === 'teacher_thcs_test', 'Username trong auth_user phải là teacher_thcs_test');
     assert_true(in_array('teacher', $authUser['roles'], true), 'User phải có role teacher');
 
-    // Landing URL là /teacher/index.php
+    // Landing URL là /giao-vien/index.php
     $landingUrl = auth_landing_url();
-    assert_true(stripos($landingUrl, '/teacher/index.php') !== false,
-        'Giáo viên sau khi đăng nhập phải được điều hướng tới /teacher/index.php, nhận được: ' . $landingUrl);
+    assert_true(stripos($landingUrl, '/giao-vien/index.php') !== false,
+        'Giáo viên sau khi đăng nhập phải được điều hướng tới /giao-vien/index.php, nhận được: ' . $landingUrl);
 
     // Dọn dẹp session auth hiện tại
     unset($_SESSION['auth']);
@@ -312,7 +312,7 @@ test('9. Đặt lại mật khẩu thành công cho teacher_thpt_test', function
     $adminSess = create_test_session_file((int)$adminUser['id'], $adminUser['username'], ['admin'], $adminCsrf);
     $cleanupSessions[] = $adminSess;
 
-    $res = http_request('/staff/reset_password.php?id=' . (int)$thptStaff['staff_id'], 'POST', [
+    $res = http_request('/can-bo/reset_password.php?id=' . (int)$thptStaff['staff_id'], 'POST', [
         'id' => (int)$thptStaff['staff_id'],
         'csrf_token' => $adminCsrf,
         'password' => $newPassTHPT,
@@ -320,14 +320,14 @@ test('9. Đặt lại mật khẩu thành công cho teacher_thpt_test', function
     ], $adminSess);
 
     assert_true($res['code'] === 302, 'Đặt lại thành công phải nhận 302 redirect');
-    assert_true(stripos($res['headers'], '/staff/index.php?reset=1') !== false, 'Redirect về staff/index.php?reset=1');
+    assert_true(stripos($res['headers'], '/can-bo/index.php?reset=1') !== false, 'Redirect về can-bo/index.php?reset=1');
 
     // Đăng nhập tài khoản THPT với mật khẩu mới
     $successAuth = auth_login('teacher_thpt_test', $newPassTHPT);
     assert_true($successAuth === true, 'teacher_thpt_test với mật khẩu mới phải đăng nhập thành công');
 
     $landingUrl = auth_landing_url();
-    assert_true(stripos($landingUrl, '/teacher/index.php') !== false, 'teacher_thpt_test landing tại /teacher/index.php');
+    assert_true(stripos($landingUrl, '/giao-vien/index.php') !== false, 'teacher_thpt_test landing tại /giao-vien/index.php');
 
     unset($_SESSION['auth']);
 });
@@ -350,7 +350,7 @@ test('10. Từ chối đặt lại mật khẩu cho staff không có tài khoả
     $cleanupStaff[] = $noAccStaffId;
 
     // Thử truy cập form đặt lại cho staff không có tài khoản
-    $resNoAcc = http_request('/staff/reset_password.php?id=' . $noAccStaffId, 'GET', [], $adminSess);
+    $resNoAcc = http_request('/can-bo/reset_password.php?id=' . $noAccStaffId, 'GET', [], $adminSess);
     assert_true($resNoAcc['code'] === 200, 'HTTP code 200');
     assert_true(stripos($resNoAcc['body'], 'chưa được cấp tài khoản') !== false,
         'Phải hiển thị cảnh báo cán bộ chưa được cấp tài khoản');
@@ -393,7 +393,7 @@ test('10. Từ chối đặt lại mật khẩu cho staff không có tài khoả
     $cleanupStaff[] = $candStaffId;
 
     // Form phải cảnh báo chỉ cho phép giáo viên
-    $resCandStaff = http_request('/staff/reset_password.php?id=' . $candStaffId, 'GET', [], $adminSess);
+    $resCandStaff = http_request('/can-bo/reset_password.php?id=' . $candStaffId, 'GET', [], $adminSess);
     assert_true(stripos($resCandStaff['body'], 'Chỉ cho phép đặt lại mật khẩu cho tài khoản có vai trò Giáo viên') !== false,
         'Phải từ chối tài khoản không phải teacher');
 
@@ -412,24 +412,24 @@ test('11. Tuyệt đối không lộ password_hash hoặc mật khẩu trong res
     $adminSess = create_test_session_file((int)$adminUser['id'], $adminUser['username'], ['admin']);
     $cleanupSessions[] = $adminSess;
 
-    $res = http_request('/staff/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'GET', [], $adminSess);
+    $res = http_request('/can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id'], 'GET', [], $adminSess);
     assert_true(strpos($res['body'], '$2y$') === false, 'Response HTML không được chứa bcrypt hash ($2y$)');
     assert_true(strpos($res['body'], '$2a$') === false, 'Response HTML không được chứa bcrypt hash ($2a$)');
     assert_true(strpos($res['body'], '$2b$') === false, 'Response HTML không được chứa bcrypt hash ($2b$)');
     assert_true(stripos($res['body'], 'password_hash') === false, 'Response HTML không được chứa chuỗi password_hash');
 });
 
-// 12. Kiểm tra nút "Đặt lại mật khẩu" trên trang staff/edit.php
-test('12. Nút "Đặt lại mật khẩu" xuất hiện trên trang staff/edit.php cho cán bộ có tài khoản', function () use ($adminUser, $thcsStaff, &$cleanupSessions) {
+// 12. Kiểm tra nút "Đặt lại mật khẩu" trên trang can-bo/edit.php
+test('12. Nút "Đặt lại mật khẩu" xuất hiện trên trang can-bo/edit.php cho cán bộ có tài khoản', function () use ($adminUser, $thcsStaff, &$cleanupSessions) {
     $adminSess = create_test_session_file((int)$adminUser['id'], $adminUser['username'], ['admin']);
     $cleanupSessions[] = $adminSess;
 
-    $res = http_request('/staff/edit.php?id=' . (int)$thcsStaff['staff_id'], 'GET', [], $adminSess);
-    assert_true($res['code'] === 200, 'staff/edit.php phải trả về 200 OK');
-    assert_true(stripos($res['body'], 'staff/reset_password.php?id=' . (int)$thcsStaff['staff_id']) !== false,
-        'staff/edit.php phải có link tới staff/reset_password.php');
+    $res = http_request('/can-bo/edit.php?id=' . (int)$thcsStaff['staff_id'], 'GET', [], $adminSess);
+    assert_true($res['code'] === 200, 'can-bo/edit.php phải trả về 200 OK');
+    assert_true(stripos($res['body'], 'can-bo/reset_password.php?id=' . (int)$thcsStaff['staff_id']) !== false,
+        'can-bo/edit.php phải có link tới can-bo/reset_password.php');
     assert_true(stripos($res['body'], 'Đặt lại mật khẩu') !== false,
-        'staff/edit.php phải có nút "Đặt lại mật khẩu"');
+        'can-bo/edit.php phải có nút "Đặt lại mật khẩu"');
 });
 
 // DỌN DẸP DỮ LIỆU TẠM

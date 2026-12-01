@@ -11,10 +11,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/db.php';
 require_once __DIR__ . '/../includes/core/auth.php';
-require_once __DIR__ . '/../candidates/services/candidate_service.php';
-require_once __DIR__ . '/../candidates/services/candidate_import_service.php';
-require_once __DIR__ . '/../staff/services/staff_service.php';
-require_once __DIR__ . '/../staff/services/staff_import_service.php';
+require_once __DIR__ . '/../thi-sinh/services/candidate_service.php';
+require_once __DIR__ . '/../thi-sinh/services/candidate_import_service.php';
+require_once __DIR__ . '/../can-bo/services/staff_service.php';
+require_once __DIR__ . '/../can-bo/services/staff_import_service.php';
 
 $pdo = db();
 $tag = 'TEST_' . date('YmdHis') . '_' . bin2hex(random_bytes(3));
@@ -144,27 +144,27 @@ echo "=== BẮT ĐẦU KIỂM THỬ CANDIDATE (25 TESTS) ===" . PHP_EOL;
 
 // 1. Guest truy cập import bị redirect login
 test('Candidate', 1, 'Guest truy cập import bị redirect login', function () {
-    $res = http_request('/candidates/import.php', 'GET');
+    $res = http_request('/thi-sinh/import.php', 'GET');
     assert_true($res['code'] === 302, "Expected 302, got {$res['code']}");
-    assert_true(stripos($res['headers'], '/auth/login') !== false, "Expected redirect to /auth/login");
+    assert_true(stripos($res['headers'], '/tai-khoan/login') !== false, "Expected redirect to /tai-khoan/login");
 });
 
 // 2. User thiếu candidate.create bị 403
 test('Candidate', 2, 'User thiếu candidate.create bị 403', function () use ($candidateSess) {
-    $res = http_request('/candidates/import.php', 'GET', [], $candidateSess);
+    $res = http_request('/thi-sinh/import.php', 'GET', [], $candidateSess);
     assert_true($res['code'] === 403, "Expected 403, got {$res['code']}");
 });
 
 // 3. GET import trả 200 với user hợp lệ
 test('Candidate', 3, 'GET import trả 200 với user hợp lệ', function () use ($managerSess) {
-    $res = http_request('/candidates/import.php', 'GET', [], $managerSess);
+    $res = http_request('/thi-sinh/import.php', 'GET', [], $managerSess);
     assert_true($res['code'] === 200, "Expected 200, got {$res['code']}");
     assert_true(stripos($res['body'], 'thí sinh/học sinh') !== false, "Page title/header not found");
 });
 
 // 4. Không có CSRF bị chặn
 test('Candidate', 4, 'Không có CSRF bị chặn', function () use ($managerSess) {
-    $res = http_request('/candidates/import.php', 'POST', ['action' => 'upload'], $managerSess);
+    $res = http_request('/thi-sinh/import.php', 'POST', ['action' => 'upload'], $managerSess);
     assert_true($res['code'] === 400 || stripos($res['body'], 'CSRF') !== false || stripos($res['body'], 'không hợp lệ') !== false, "POST without CSRF was not rejected properly");
 });
 
@@ -469,14 +469,14 @@ echo PHP_EOL . "=== BẮT ĐẦU KIỂM THỬ STAFF (13 TESTS) ===" . PHP_EOL;
 
 // 1. Guest bị redirect
 test('Staff', 1, 'Guest bị redirect', function () {
-    $res = http_request('/staff/import.php', 'GET');
+    $res = http_request('/can-bo/import.php', 'GET');
     assert_true($res['code'] === 302, "Expected 302, got {$res['code']}");
-    assert_true(stripos($res['headers'], '/auth/login') !== false, "Expected redirect to login");
+    assert_true(stripos($res['headers'], '/tai-khoan/login') !== false, "Expected redirect to login");
 });
 
 // 2. User thiếu staff.create bị 403
 test('Staff', 2, 'User thiếu staff.create bị 403', function () use ($candidateSess) {
-    $res = http_request('/staff/import.php', 'GET', [], $candidateSess);
+    $res = http_request('/can-bo/import.php', 'GET', [], $candidateSess);
     assert_true($res['code'] === 403, "Expected 403, got {$res['code']}");
 });
 
@@ -629,19 +629,19 @@ test('Staff', 11, 'Một dòng lỗi rollback toàn bộ', function () use ($pdo
 // 12. Không có SQL/PHP error thô trong response
 test('Staff', 12, 'Không có SQL/PHP error thô trong response', function () use ($managerSess) {
     // Check template and index responses
-    $res1 = http_request('/staff/index.php', 'GET', [], $managerSess);
-    assert_true(stripos($res1['body'], 'SQLSTATE') === false, "SQLSTATE found in staff/index.php");
-    assert_true(stripos($res1['body'], 'Stack trace') === false, "Stack trace found in staff/index.php");
+    $res1 = http_request('/can-bo/index.php', 'GET', [], $managerSess);
+    assert_true(stripos($res1['body'], 'SQLSTATE') === false, "SQLSTATE found in can-bo/index.php");
+    assert_true(stripos($res1['body'], 'Stack trace') === false, "Stack trace found in can-bo/index.php");
 
-    $res2 = http_request('/candidates/index.php', 'GET', [], $managerSess);
-    assert_true(stripos($res2['body'], 'SQLSTATE') === false, "SQLSTATE found in candidates/index.php");
-    assert_true(stripos($res2['body'], 'Stack trace') === false, "Stack trace found in candidates/index.php");
+    $res2 = http_request('/thi-sinh/index.php', 'GET', [], $managerSess);
+    assert_true(stripos($res2['body'], 'SQLSTATE') === false, "SQLSTATE found in thi-sinh/index.php");
+    assert_true(stripos($res2['body'], 'Stack trace') === false, "Stack trace found in thi-sinh/index.php");
 });
 
 // 13. File mẫu tải được và header đúng
 test('Staff', 13, 'File mẫu tải được và header đúng', function () use ($managerSess) {
     // Candidate template
-    $resCand = http_request('/candidates/template.php', 'GET', [], $managerSess);
+    $resCand = http_request('/thi-sinh/template.php', 'GET', [], $managerSess);
     assert_true($resCand['code'] === 200, "Candidates template download failed: {$resCand['code']}");
     assert_true(stripos($resCand['headers'], 'attachment') !== false, "Candidates template not an attachment");
     // Strip BOM if present
@@ -654,7 +654,7 @@ test('Staff', 13, 'File mẫu tải được và header đúng', function () use
     assert_true($candHeader === CANDIDATE_IMPORT_HEADERS, "Candidate template header mismatch: " . json_encode($candHeader));
 
     // Staff template
-    $resStaff = http_request('/staff/template.php', 'GET', [], $managerSess);
+    $resStaff = http_request('/can-bo/template.php', 'GET', [], $managerSess);
     assert_true($resStaff['code'] === 200, "Staff template download failed: {$resStaff['code']}");
     assert_true(stripos($resStaff['headers'], 'attachment') !== false, "Staff template not an attachment");
     $staffBody = $resStaff['body'];

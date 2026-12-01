@@ -4,16 +4,16 @@ require_once __DIR__.'/../core/auth.php';
 
 function role_navigation(): array
 {
-    $staff=['Quản lý cán bộ giáo viên','/staff/index.php'];
+    $staff=['Quản lý cán bộ giáo viên','/can-bo/index.php'];
     $items=[
-        'so_gdtd'=>[['Quản lý danh sách trường','/schools/index.php'],['Đặt chỉ tiêu tuyển sinh','/quotas/index.php'],['Thành lập hội đồng','/councils/index.php'],['Phân bổ thí sinh vào điểm thi','/exam/allocate.php'],['Công bố kết quả thi','/publication/exam.php'],['Công bố kết quả tuyển sinh','/publication/admission.php'],['Xem thống kê','/statistics/index.php'],$staff],
-        'teacher_thcs'=>[['Quản lý thí sinh của trường','/candidates/index.php'],$staff,['Duyệt yêu cầu chỉnh sửa hồ sơ','/adjustments/index.php']],
-        'teacher_thpt'=>[['Học sinh trúng tuyển của trường','/teacher/admitted.php'],$staff],
-        'candidate'=>[['Đăng ký nguyện vọng','/aspirations/index.php'],['Xem thư dự thi','/exam/card.php'],['Xem kết quả thi','/results/exam.php'],['Xem kết quả tuyển sinh','/admission/results.php'],['Xem chỉ tiêu','/quotas/public.php'],['Gửi yêu cầu chỉnh sửa','/adjustments/create.php'],['Theo dõi phúc khảo','/appeals/track.php']],
-        'council_chair'=>[['Tạo phòng thi','/exam/rooms.php'],['Sắp xếp thí sinh vào phòng thi','/exam/rooms_assign.php'],['Phân công cán bộ/giáo viên','/exam/organization_invigilators.php']],
-        'paper_officer'=>[['Quản lý phách','/exam/papers.php']],
-        'score_officer'=>[['Nhập điểm','/exam/scores.php']],
-        'appeal_officer'=>[['Cập nhật kết quả đã phúc khảo','/appeals/update_result.php']],
+        'so_gdtd'=>[['Quản lý danh sách trường','/truong/danh-sach.php'],['Đặt chỉ tiêu tuyển sinh','/chi-tieu/index.php'],['Thành lập hội đồng','/hoi-dong/index.php'],['Phân bổ thí sinh vào điểm thi','/ky-thi/allocate.php'],['Công bố kết quả thi','/cong-bo/exam.php'],['Công bố kết quả tuyển sinh','/cong-bo/admission.php'],['Xem thống kê','/thong-ke/index.php'],$staff],
+        'teacher_thcs'=>[['Quản lý thí sinh của trường','/thi-sinh/index.php'],$staff,['Duyệt yêu cầu chỉnh sửa hồ sơ','/dieu-chinh/index.php']],
+        'teacher_thpt'=>[['Học sinh trúng tuyển của trường','/giao-vien/admitted.php'],$staff],
+        'candidate'=>[['Đăng ký nguyện vọng','/nguyen-vong/index.php'],['Xem thư dự thi','/ky-thi/card.php'],['Xem kết quả thi','/ket-qua/exam.php'],['Xem kết quả tuyển sinh','/tuyen-sinh/results.php'],['Xem chỉ tiêu','/chi-tieu/public.php'],['Gửi yêu cầu chỉnh sửa','/dieu-chinh/create.php'],['Theo dõi phúc khảo','/phuc-khao/track.php']],
+        'council_chair'=>[['Tạo phòng thi','/ky-thi/rooms.php'],['Sắp xếp thí sinh vào phòng thi','/ky-thi/rooms_assign.php'],['Phân công cán bộ/giáo viên','/ky-thi/organization_invigilators.php']],
+        'paper_officer'=>[['Quản lý phách','/ky-thi/papers.php']],
+        'score_officer'=>[['Nhập điểm','/ky-thi/scores.php']],
+        'appeal_officer'=>[['Cập nhật kết quả đã phúc khảo','/phuc-khao/update_result.php']],
     ][auth_actor()] ?? [];
     return $items;
 }

@@ -33,25 +33,25 @@ try{
         $reportPeriod=(int)$pdo->query($type==='profile_status'
             ? 'SELECT MAX(admission_period_id) FROM aspirations'
             : "SELECT MAX(admission_period_id) FROM publication_events WHERE publication_type='admission_results' AND status='published'")->fetchColumn();
-        $route='statistics/index.php?type='.$type;
+        $route='thong-ke/index.php?type='.$type;
         [$status,$body]=$http($route,$sessions['so_gdtd'],null,$reportPeriod);
         $assert($status===200 && !preg_match('/Warning:|Fatal error|Undefined variable/',(string)$body),'Statistics route renders '.$type);
         if($reportPeriod>0)$assert(str_contains((string)$body,'statistics-donut') && str_contains((string)$body,'statistics-bar-track'),'Published data renders both charts '.$type);
         $assert($http($route,$sessions['candidate'],null,$reportPeriod)[0]===403,'Candidate denied global statistics');
         $assert($http($route)[0]===302,'Guest requires login');
     }
-    [$status,$body]=$http('statistics/index.php?type=invalid',$sessions['so_gdtd'],null,$period);
+    [$status,$body]=$http('thong-ke/index.php?type=invalid',$sessions['so_gdtd'],null,$period);
     $assert($status===200 && !str_contains((string)$body,'statistics-donut'),'Invalid report type shows no chart');
-    [$status,$body]=$http('statistics/index.php?type=profile_status',$sessions['so_gdtd'],null,2147483647);
+    [$status,$body]=$http('thong-ke/index.php?type=profile_status',$sessions['so_gdtd'],null,2147483647);
     $assert($status===200 && !str_contains((string)$body,'statistics-donut'),'No records produce an empty state');
-    [$status,$body]=$http('statistics/charts.css');
+    [$status,$body]=$http('thong-ke/charts.css');
     $assert($status===200 && str_contains((string)$body,'.statistics-metrics'),'Chart stylesheet is served');
     $moves=json_decode((string)file_get_contents(__DIR__.'/../docs/SERVICE_FILE_MOVES.json'),true,512,JSON_THROW_ON_ERROR);
     foreach($moves as $service){
         $assert($http($service)[0]===404,'Service hidden from guests: '.$service);
         $assert($http($service,$sessions['so_gdtd'])[0]===404,'Service hidden from authenticated users: '.$service);
     }
-    $assert($http('schools/%73ervices/school_admission_service.php')[0]===404,'Encoded service path remains private');
+    $assert($http('truong/%73ervices/xu-ly-truong-tuyen-sinh.php')[0]===404,'Encoded service path remains private');
     echo "Passed $checks homepage, statistics and service privacy HTTP checks; no database writes.\n";
 }finally{
     if(is_resource($server)){proc_terminate($server);proc_close($server);}

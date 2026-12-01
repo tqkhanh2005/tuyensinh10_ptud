@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
-require_once __DIR__.'/../candidates/services/candidate_import_service.php';
+require_once __DIR__.'/../thi-sinh/services/candidate_import_service.php';
 $pdo=db(); $identifiers=[];
 foreach(json_decode((string)file_get_contents(__DIR__.'/../data/import/schools_hcm.json'),true,512,JSON_THROW_ON_ERROR) as $school){
     $rows=candidate_import_parse_csv(__DIR__.'/../data/import'.$school['slug'].'_360_hoc_sinh.csv');
