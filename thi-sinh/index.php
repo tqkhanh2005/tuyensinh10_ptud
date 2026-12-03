@@ -39,6 +39,9 @@ try {
     $error = 'Không thể tải danh sách thí sinh/học sinh. Vui lòng thử lại sau.';
 }
 
+$deleteReason = (string) ($_SESSION['candidate_delete_error'] ?? '');
+unset($_SESSION['candidate_delete_error']);
+
 require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
 $pageTitle = 'Quản lý thí sinh';
@@ -92,7 +95,7 @@ admin_layout_start('Quản lý thí sinh', 'candidates', ['Quản lý thí sinh'
     </div>
   <?php elseif (isset($_GET['delete_error'])): ?>
     <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-      Không thể xóa thí sinh/học sinh. Hồ sơ có thể đang có dữ liệu liên quan.
+      <?= e($deleteReason !== '' ? $deleteReason : 'Không thể xóa thí sinh/học sinh. Hồ sơ có thể đang có dữ liệu liên quan.') ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
     </div>
   <?php endif; ?>

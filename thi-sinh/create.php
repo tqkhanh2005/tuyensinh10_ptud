@@ -24,6 +24,7 @@ $middleSchools = middle_schools_active_list();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     [$data, $errors] = candidate_validate($_POST);
+    $errors += candidate_require_complete($data);
     if ($data['middle_school_id'] > 0 && !in_array($data['middle_school_id'], array_map('intval', array_column($middleSchools, 'id')), true)) {
         $errors['middle_school_id'] = 'Vui lòng chọn một trường THCS đang hoạt động trong danh sách.';
     }
@@ -92,7 +93,13 @@ admin_layout_start('Thêm thí sinh', 'candidates', ['Quản lý thí sinh' => u
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold" for="gender">Giới tính</label>
-                <input class="form-control" id="gender" name="gender" value="<?= e($data['gender'] ?? '') ?>">
+                <select class="form-select <?= isset($errors['gender']) ? 'is-invalid' : '' ?>" id="gender" name="gender" required>
+                  <option value="">Chọn giới tính</option>
+                  <?php foreach (['Nam', 'Nữ'] as $genderOption): ?>
+                    <option value="<?= e($genderOption) ?>" <?= ($data['gender'] ?? '') === $genderOption ? 'selected' : '' ?>><?= e($genderOption) ?></option>
+                  <?php endforeach; ?>
+                </select>
+                <?php if (isset($errors['gender'])): ?><div class="invalid-feedback"><?= e($errors['gender']) ?></div><?php endif; ?>
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold" for="middle_school_id">Trường THCS</label>

@@ -59,10 +59,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (!$row || !(bool)$row['active']) {
                 $errors[] = 'Tài khoản không còn hoạt động.';
-            } elseif (password_verify($newPassword, (string)$row['password_hash'])) {
-                $errors[] = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
             } elseif (!password_verify($currentPassword, (string)$row['password_hash'])) {
                 $errors[] = 'Mật khẩu hiện tại không chính xác.';
+            } elseif (password_verify($newPassword, (string)$row['password_hash'])) {
+                $errors[] = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
             }
         }
 

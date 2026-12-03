@@ -41,6 +41,18 @@ function candidate_validate(array $input): array
         $errors['email'] = 'Email không hợp lệ.';
     return [$data, $errors];
 }
+/** UC31/UC32: kiểm tra đủ thông tin bắt buộc khi thêm/sửa hồ sơ (dùng ở form, không áp cho luồng điều chỉnh). */
+function candidate_require_complete(array $data): array
+{
+    $errors = [];
+    if (($data['date_of_birth'] ?? '') === '')
+        $errors['date_of_birth'] = 'Ngày sinh không được để trống.';
+    if (!in_array($data['gender'] ?? '', ['Nam', 'Nữ'], true))
+        $errors['gender'] = 'Vui lòng chọn giới tính.';
+    if ((int) ($data['middle_school_id'] ?? 0) <= 0)
+        $errors['middle_school_id'] = 'Vui lòng chọn trường THCS.';
+    return $errors;
+}
 function candidate_list(array $filters = []): array
 {
     $scope=auth_school_scope();
@@ -220,7 +232,7 @@ function candidate_update(int $id, array $data): void
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        $find = $pdo->prepare('SELECT id, middle_school_id FROM candidates WHERE id = :id FOR UPDATE');
+        $find = $pdo->prepare('SELECT id, user_id, middle_school_id FROM candidates WHERE id = :id FOR UPDATE');
         $find->execute(['id' => $id]);
         $candidate = $find->fetch();
 
@@ -280,6 +292,23 @@ function candidate_update(int $id, array $data): void
         $data['middle_school_id'] = $data['middle_school_id'] > 0 ? $data['middle_school_id'] : null;
         $data['id'] = $id;
         $stmt->execute($data);
+
+        // UC31: tên tài khoản = số CMND/CCCD; giữ tài khoản đồng bộ khi hồ sơ được sửa.
+        if (!empty($candidate['user_id'])) {
+            $accountDup = $pdo->prepare('SELECT id FROM users WHERE username = :username AND id <> :user_id LIMIT 1 FOR UPDATE');
+            $accountDup->execute(['username' => $data['national_id'], 'user_id' => (int) $candidate['user_id']]);
+            if ($accountDup->fetchColumn()) {
+                throw new RuntimeException('Tên tài khoản thí sinh đã tồn tại trong hệ thống.');
+            }
+            $account = $pdo->prepare('UPDATE users SET username = :username, full_name = :full_name, email = :email, phone = :phone WHERE id = :user_id');
+            $account->execute([
+                'username' => $data['national_id'],
+                'full_name' => $data['full_name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'],
+                'user_id' => (int) $candidate['user_id'],
+            ]);
+        }
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction())

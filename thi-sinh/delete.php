@@ -36,6 +36,7 @@ try {
     exit;
 } catch (RuntimeException $e) {
     error_log('Candidate delete rejected: ' . $e->getMessage());
+    $_SESSION['candidate_delete_error'] = $e->getMessage();
     header('Location: ' . url('/thi-sinh/index.php?delete_error=1'));
     exit;
 } catch (Throwable $e) {

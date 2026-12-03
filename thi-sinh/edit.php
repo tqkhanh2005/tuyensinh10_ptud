@@ -35,6 +35,7 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     [$data, $errors] = candidate_validate($_POST);
+    $errors += candidate_require_complete($data);
     if (!$errors && candidate_duplicate($data['national_id'], (int) $id)) {
         $errors['national_id'] = 'CCCD/CMND đã tồn tại.';
     }
@@ -93,7 +94,13 @@ admin_layout_start('Sửa thí sinh', 'candidates', ['Quản lý thí sinh' => u
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold" for="gender">Giới tính</label>
-                <input class="form-control" id="gender" name="gender" value="<?= e($data['gender'] ?? '') ?>">
+                <select class="form-select <?= isset($errors['gender']) ? 'is-invalid' : '' ?>" id="gender" name="gender" required>
+                  <option value="">Chọn giới tính</option>
+                  <?php foreach (['Nam', 'Nữ'] as $genderOption): ?>
+                    <option value="<?= e($genderOption) ?>" <?= ($data['gender'] ?? '') === $genderOption ? 'selected' : '' ?>><?= e($genderOption) ?></option>
+                  <?php endforeach; ?>
+                </select>
+                <?php if (isset($errors['gender'])): ?><div class="invalid-feedback"><?= e($errors['gender']) ?></div><?php endif; ?>
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold" for="middle_school_id">Mã trường THCS</label>

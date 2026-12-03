@@ -159,9 +159,9 @@ function admitted_list(PDO $pdo,int $periodId,?int $schoolId=null,?string $enrol
     if($schoolId!==null && $schoolId<1)throw new InvalidArgumentException('Trường không hợp lệ.');
     $number=exam_organization_schema($pdo)?'(SELECT n.exam_number FROM exam_candidate_numbers n WHERE n.admission_period_id=ar.admission_period_id AND n.candidate_id=c.id)':'NULL';
     $extra=enrollment_schema($pdo)?'ec.receipt_code,ec.actor_user_id,':'NULL receipt_code,NULL actor_user_id,';
-    $sql='SELECT ar.id,ar.admission_period_id,ar.admission_run_id,ar.candidate_id,COALESCE('.$number.',c.candidate_code) candidate_code,c.full_name,c.date_of_birth,c.gender,
+    $sql='SELECT ar.id,ar.admission_period_id,ar.admission_run_id,ar.candidate_id,COALESCE('.$number.',c.candidate_code) candidate_code,c.full_name,c.date_of_birth,c.gender,c.middle_school_id,ms.name middle_school_name,
       s.school_code,s.name school_name,ar.priority_order,ar.score_total,ar.priority_points,ar.admission_score,
-      ar.enrollment_status,ec.confirmed_at,'.$extra.' ec.id confirmation_id FROM admission_results ar JOIN candidates c ON c.id=ar.candidate_id
+      ar.enrollment_status,ec.confirmed_at,'.$extra.' ec.id confirmation_id FROM admission_results ar JOIN candidates c ON c.id=ar.candidate_id LEFT JOIN schools ms ON ms.id=c.middle_school_id
       LEFT JOIN enrollment_confirmations ec ON ec.admission_result_id=ar.id AND ec.candidate_id=ar.candidate_id AND ec.school_id=ar.school_id JOIN schools s ON s.id=ar.school_id JOIN admission_runs r ON r.id=ar.admission_run_id AND r.status="finalized" AND r.id=(SELECT MAX(r2.id) FROM admission_runs r2 WHERE r2.admission_period_id=ar.admission_period_id AND r2.status="finalized")
       WHERE ar.admission_period_id=:p AND ar.result_status="admitted"';$params=['p'=>$periodId];
     if($schoolId!==null){$sql.=' AND ar.school_id=:s';$params['s']=$schoolId;}
