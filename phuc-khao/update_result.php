@@ -1,6 +1,6 @@
 <?php
 /**
- * FR/UC: UC03 — Cập nhật phúc khảo.
+ * FR/UC: UC03 — Cập nhật kết quả phúc khảo (luồng theo đặc tả ở khối UC03 bên dưới; phần cuối file phục vụ danh sách đơn).
  * Vai trò: appeal.manage hoặc giáo viên được phân công.
  * Mô tả: Phục vụ thao tác cập nhật phúc khảo.
  * Luồng: Chọn đơn -> kiểm tra hạn và phân công -> xử lý hoặc xem trạng thái.
@@ -25,6 +25,179 @@ $appealPaths=['manual'=>'/phuc-khao/update_result.php','import'=>'/phuc-khao/imp
 if($appealMode==='assign')require_permission('council.manage');
 $currentUser = auth_user();
 $currentUserId = (int)$currentUser['user_id'];
+
+// ===================== UC03 — Cập nhật kết quả phúc khảo (theo đặc tả) =====================
+if ($appealMode === 'manual') {
+    require_once __DIR__ . '/services/appeal_result_import.php';
+    require_once __DIR__ . '/../ky-thi/services/grading_filters.php';
+    require_once __DIR__ . '/../ky-thi/services/xlsx_text.php';
+    $req = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') ? $_POST : $_GET;
+    $ctx = grading_filter_context($pdo, (int)($req['period_id'] ?? 0), (int)($req['subject_id'] ?? 0));
+    $periodId = (int)$ctx['period'];
+    $subjectIds = array_map('intval', array_column($ctx['subjects'], 'id'));
+    $chosen = (int)($req['subject_id'] ?? 0);
+    $open = !empty($req['chon']) || ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    $subjectId = ($open && in_array($chosen, $subjectIds, true)) ? $chosen : 0;
+    $subjectRow = null;
+    if ($subjectId) { $q = $pdo->prepare('SELECT id,name,subject_code FROM exam_subjects WHERE id=?'); $q->execute([$subjectId]); $subjectRow = $q->fetch() ?: null; }
+    $key = 'uc03_result_preview';
+    $state = $_SESSION[$key] ?? null;
+    if (!is_array($state) || (int)$state['user_id'] !== $currentUserId || (int)$state['period_id'] !== $periodId || (int)$state['subject_id'] !== $subjectId) $state = null;
+    $message = ''; $error = ''; $notice = '';
+
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        try {
+            require_csrf();
+            if (!$subjectRow) throw new InvalidArgumentException('Chọn môn thi cần cập nhật.');
+            $action = (string)($_POST['action'] ?? '');
+            if ($action === 'template') {
+                $rows = uc03_template_data($pdo, $periodId, $subjectId);
+                if (!$rows) throw new RuntimeException('Môn thi không có đơn phúc khảo nào đang chờ cập nhật kết quả.');
+                xlsx_text_download('mau_ket_qua_phuc_khao_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$subjectRow['subject_code']) . '.xlsx', UC03_TEMPLATE_HEADERS, $rows);
+            } elseif ($action === 'upload') {
+                unset($_SESSION[$key]); $state = null;
+                $f = $_FILES['result_file'] ?? null;
+                if (!is_array($f) || (int)$f['error'] !== UPLOAD_ERR_OK) throw new InvalidArgumentException('Chưa chọn file hoặc không nhận được file tải lên.');
+                $ext = strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION));
+                if (!in_array($ext, ['xlsx', 'xls', 'csv'], true)) throw new InvalidArgumentException('Sai định dạng file: chỉ nhận file Excel (.xlsx) theo file mẫu. Vui lòng tải lại đúng file mẫu.');
+                try { $parsed = excel_parse_upload((string)$f['tmp_name'], (string)$f['name']); }
+                catch (Throwable $e) { throw new InvalidArgumentException('Sai định dạng file, không đọc được nội dung. Vui lòng tải lại đúng file mẫu.'); }
+                $check = uc03_check_file($pdo, $periodId, $subjectId, $parsed);
+                $state = ['user_id' => $currentUserId, 'period_id' => $periodId, 'subject_id' => $subjectId, 'file' => (string)$f['name']] + $check;
+                $_SESSION[$key] = $state;
+            } elseif ($action === 'errors') {
+                if (!$state || !$state['errors']) throw new RuntimeException('Không có dòng lỗi để tải xuống.');
+                $out = [];
+                foreach ($state['errors'] as $er) $out[] = array_merge([(string)$er['line']], array_map('strval', $er['cells']), [implode('; ', $er['errors'])]);
+                xlsx_text_download('loi_ket_qua_phuc_khao_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$subjectRow['subject_code']) . '.xlsx', UC03_ERROR_HEADERS, $out);
+            } elseif ($action === 'save') {
+                if (!$state) throw new RuntimeException('Phiên xem trước đã hết hạn. Vui lòng tải file lên lại.');
+                $r = uc03_save_results($pdo, $periodId, $subjectId, $state['valid'], $currentUserId);
+                unset($_SESSION[$key]); $state = null;
+                $message = 'Đã lưu kết quả phúc khảo của ' . $r['saved'] . ' đơn (trạng thái "Đã hoàn tất"); ' . $r['changed'] . ' đơn có điểm thay đổi đã được cập nhật điểm chính thức và ghi log; đã gửi thông báo cho ' . $r['notified'] . ' thí sinh.';
+                if ($r['notified'] < $r['saved']) $message .= ' ' . ($r['saved'] - $r['notified']) . ' thí sinh chưa có tài khoản nên không nhận được thông báo trực tuyến.';
+            } elseif ($action === 'cancel') {
+                unset($_SESSION[$key]); $state = null;
+                $message = 'Đã hủy thao tác. Không có kết quả nào được lưu.';
+            } else {
+                throw new InvalidArgumentException('Thao tác không hợp lệ.');
+            }
+        } catch (Throwable $e) {
+            $error = $e->getMessage();
+        }
+    }
+
+    $overview = uc03_subject_overview($pdo, $periodId, $ctx['subjects']);
+    $appeals = $subjectRow ? uc03_subject_appeals($pdo, $periodId, $subjectId) : [];
+    $ready = array_values(array_filter($appeals, static fn($a) => $a['ready']));
+    $unassigned = array_values(array_filter($appeals, static fn($a) => !$a['done'] && !$a['ready']));
+    $selfUrl = static fn(int $sid = 0): string => url('/phuc-khao/update_result.php?period_id=' . $periodId . ($sid ? '&subject_id=' . $sid . '&chon=1' : ''));
+    $hidden = static function () use ($periodId, $subjectId): string { return csrf_field() . '<input type="hidden" name="period_id" value="' . $periodId . '"><input type="hidden" name="subject_id" value="' . $subjectId . '">'; };
+
+    require_once __DIR__ . '/../includes/layout/workflow_layout.php';
+    workflow_layout_start('Cập nhật kết quả phúc khảo', 'appeals');
+    ?>
+<h1 class="h3 fw-bold mb-1">Cập nhật kết quả phúc khảo</h1>
+<p class="text-muted mb-3">Chọn môn thi, tải file mẫu, điền điểm phúc khảo mới và lý do/biên bản cho từng đơn rồi tải lên để kiểm tra và lưu.</p>
+<?php if (count($ctx['periods']) > 1): ?>
+<form method="get" class="row g-2 mb-3"><div class="col-md-6"><label class="form-label w-100">Kỳ tuyển sinh<select class="form-select" name="period_id" onchange="this.form.submit()"><?php foreach ($ctx['periods'] as $p): ?><option value="<?= (int)$p['id'] ?>" <?= (int)$p['id'] === $periodId ? 'selected' : '' ?>><?= e((string)$p['name']) ?></option><?php endforeach; ?></select></label></div></form>
+<?php endif; ?>
+<?php if ($message): ?><div class="alert alert-success"><?= e($message) ?></div><?php endif; ?>
+<?php if ($error): ?><div class="alert alert-danger"><strong>Lỗi:</strong> <?= e($error) ?></div><?php endif; ?>
+<?php if ($notice): ?><div class="alert alert-warning"><?= e($notice) ?></div><?php endif; ?>
+
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Môn thi có đơn phúc khảo</div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Môn thi</th><th class="text-center">Đơn chờ cập nhật kết quả</th><th class="text-center">Chưa có người chấm hợp lệ</th><th class="text-center">Đã hoàn tất</th><th></th></tr></thead>
+      <tbody>
+      <?php foreach ($overview as $o): ?>
+        <tr class="<?= $o['id'] === $subjectId ? 'table-primary' : '' ?>">
+          <td><?= e($o['name']) ?></td>
+          <td class="text-center fw-semibold"><?= $o['ready'] ?></td>
+          <td class="text-center"><?= $o['unassigned'] ?></td>
+          <td class="text-center"><?= $o['done'] ?></td>
+          <td class="text-end"><?php if ($o['ready'] > 0): ?><a class="btn btn-sm btn-outline-primary" href="<?= e($selfUrl($o['id'])) ?>">Cập nhật</a><?php else: ?><span class="text-muted small">Không có đơn chờ</span><?php endif; ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$overview): ?><tr><td colspan="5" class="text-muted">Không có môn thi trong phạm vi của hội đồng.</td></tr><?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<?php if ($subjectRow): ?>
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Môn <?= e((string)$subjectRow['name']) ?> — <?= count($ready) ?> đơn chờ cập nhật kết quả</div>
+  <div class="card-body">
+    <?php if ($unassigned): ?><div class="alert alert-secondary py-2 small"><?= count($unassigned) ?> đơn chưa có người chấm phúc khảo hợp lệ theo phân công (chưa phân công, hoặc người được phân công là người chấm bài ban đầu) nên chưa có trong file mẫu.</div><?php endif; ?>
+    <?php if ($ready): ?>
+    <div class="table-responsive mb-3" style="max-height:260px">
+      <table class="table table-sm mb-0"><thead><tr><th>Số phách</th><th>SBD</th><th class="text-center">Điểm cũ</th><th>Người chấm phúc khảo</th></tr></thead><tbody>
+      <?php foreach ($ready as $a): ?><tr><td class="font-monospace"><?= e((string)$a['anonymous_code']) ?></td><td class="font-monospace"><?= e((string)$a['candidate_code']) ?></td><td class="text-center"><?= e(uc03_fmt_score((float)$a['original_score'])) ?></td><td><?= e((string)$a['grader_name']) ?></td></tr><?php endforeach; ?>
+      </tbody></table>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="small text-muted mb-1">Bước 1: tải file mẫu (đã có số phách, SBD, điểm cũ, người chấm).</div>
+        <form method="post"><?= $hidden() ?><input type="hidden" name="action" value="template"><button class="btn btn-outline-success w-100">Tải file mẫu</button></form>
+      </div>
+      <div class="col-md-8">
+        <div class="small text-muted mb-1">Bước 2: điền cột "Điểm mới" và "Lý do/biên bản thay đổi", rồi tải file lên.</div>
+        <form method="post" enctype="multipart/form-data" class="d-flex gap-2"><?= $hidden() ?><input type="hidden" name="action" value="upload">
+          <input type="file" name="result_file" accept=".xlsx,.xls,.csv" class="form-control" required>
+          <button class="btn btn-primary text-nowrap">Tải lên và kiểm tra</button>
+        </form>
+      </div>
+    </div>
+    <?php else: ?>
+      <p class="text-muted mb-0">Môn thi không còn đơn nào chờ cập nhật kết quả.</p>
+    <?php endif; ?>
+  </div>
+</div>
+
+<?php if ($state): $nv = count($state['valid']); $ne = count($state['errors']); ?>
+<div class="card mb-3 border-info">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="fw-semibold">Kết quả kiểm tra file <?= e((string)$state['file']) ?></span>
+    <span><span class="badge bg-success">Hợp lệ: <?= $nv ?></span> <span class="badge bg-danger">Lỗi: <?= $ne ?></span></span>
+  </div>
+  <div class="card-body">
+    <?php if ($nv): ?>
+      <h6 class="fw-semibold">Dòng hợp lệ (sẽ được lưu)</h6>
+      <div class="table-responsive mb-3"><table class="table table-sm align-middle">
+        <thead><tr><th>Dòng</th><th>Số phách</th><th>SBD</th><th class="text-center">Điểm cũ</th><th class="text-center">Điểm mới</th><th>Kết quả</th><th>Người chấm</th><th>Lý do/biên bản</th></tr></thead><tbody>
+        <?php foreach ($state['valid'] as $v): $chg = abs($v['new_score'] - $v['old_score']) > 0.00001; ?>
+          <tr><td><?= (int)$v['line'] ?></td><td class="font-monospace"><?= e($v['code']) ?></td><td class="font-monospace"><?= e((string)$v['sbd']) ?></td><td class="text-center"><?= e(uc03_fmt_score($v['old_score'])) ?></td><td class="text-center fw-semibold"><?= e(uc03_fmt_score($v['new_score'])) ?></td>
+          <td><?= $chg ? '<span class="badge bg-warning text-dark">Thay đổi điểm</span>' : '<span class="badge bg-light text-dark">Giữ nguyên</span>' ?></td><td><?= e($v['grader_name']) ?></td><td><?= e($v['reason']) ?></td></tr>
+        <?php endforeach; ?>
+      </tbody></table></div>
+    <?php endif; ?>
+    <?php if ($ne): ?>
+      <h6 class="fw-semibold text-danger">Dòng lỗi (không được lưu)</h6>
+      <div class="table-responsive mb-3"><table class="table table-sm align-middle">
+        <thead><tr><th>Dòng</th><th>Số phách</th><th>Điểm mới</th><th>Lỗi</th></tr></thead><tbody>
+        <?php foreach ($state['errors'] as $er): ?>
+          <tr><td><?= (int)$er['line'] ?></td><td class="font-monospace"><?= e((string)$er['cells'][0]) ?></td><td><?= e((string)$er['cells'][4]) ?></td><td><ul class="mb-0 ps-3"><?php foreach ($er['errors'] as $m): ?><li><?= e($m) ?></li><?php endforeach; ?></ul></td></tr>
+        <?php endforeach; ?>
+      </tbody></table></div>
+    <?php endif; ?>
+    <?php if (!$nv): ?><div class="alert alert-warning">Toàn bộ <?= $ne ?> dòng trong file đều bị lỗi — không có dữ liệu hợp lệ để lưu. Tải file các dòng lỗi, sửa rồi tải lên lại.</div><?php endif; ?>
+    <div class="d-flex flex-wrap gap-2 justify-content-end">
+      <?php if ($ne): ?><form method="post"><?= $hidden() ?><input type="hidden" name="action" value="errors"><button class="btn btn-outline-danger">Tải file các dòng lỗi</button></form><?php endif; ?>
+      <form method="post" onsubmit="return confirm('Hủy thao tác cập nhật kết quả phúc khảo? Không có kết quả nào được lưu.')"><?= $hidden() ?><input type="hidden" name="action" value="cancel"><button class="btn btn-outline-secondary">Hủy</button></form>
+      <?php if ($nv): ?><form method="post" onsubmit="return confirm('Lưu kết quả phúc khảo của <?= $nv ?> đơn hợp lệ? Đơn có điểm thay đổi sẽ được cập nhật điểm chính thức và thí sinh nhận thông báo.')"><?= $hidden() ?><input type="hidden" name="action" value="save"><button class="btn btn-primary">Xác nhận lưu <?= $nv ?> dòng hợp lệ</button></form><?php endif; ?>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
+<?php endif; ?>
+<?php
+    workflow_layout_end();
+    return;
+}
+// ===================== Hết UC03; phần dưới phục vụ danh sách/phân công đơn =====================
 $periodId = (int)($_GET['period_id'] ?? $_POST['period_id'] ?? 0);
 $subjectId = (int)($_GET['subject_id'] ?? $_POST['subject_id'] ?? 0);
 require_once __DIR__.'/../ky-thi/services/grading_filters.php';

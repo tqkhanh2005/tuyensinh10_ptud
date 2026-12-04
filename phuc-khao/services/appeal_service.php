@@ -182,7 +182,7 @@ function appeal_status_label(string $status): string
     return match ($status) {
         'pending' => 'Đã gửi',
         'grading' => 'Đang chấm',
-        'completed' => 'Đã có kết quả',
+        'completed' => 'Đã hoàn tất',
         'cancelled' => 'Đã hủy',
         default => $status,
     };
