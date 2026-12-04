@@ -479,26 +479,261 @@ function invigilator_assign(PDO $pdo,int $roomId,int $subjectId,int $staff1,int 
         $up->execute(['r'=>$roomId,'s'=>$subjectId,'u'=>$staff1,'pos'=>'invigilator_1']);
         $up->execute(['r'=>$roomId,'s'=>$subjectId,'u'=>$staff2,'pos'=>'invigilator_2']);
 
-        if($pdo->query('SELECT 1')->fetchColumn()) {
-            $check=$pdo->prepare(
-                'SELECT COUNT(*) FROM exam_rooms r
-                 JOIN exam_sites site ON site.id=r.exam_site_id
-                 WHERE site.id=:site
-                   AND EXISTS (SELECT 1 FROM room_assignments ra WHERE ra.exam_room_id=r.id AND ra.admission_period_id=site.admission_period_id)
-                   AND NOT EXISTS (
-                       SELECT 1 FROM exam_invigilator_assignments a
-                       WHERE a.exam_room_id=r.id AND a.exam_subject_id=:subject AND a.status="assigned"
-                   )'
-            );
-            $check->execute(['site'=>(int)$t['exam_site_id'],'subject'=>$subjectId]);
-            if((int)$check->fetchColumn()===0){
-                $u=$pdo->prepare('UPDATE exam_sites SET status="assigned" WHERE id=:site');
-                $u->execute(['site'=>(int)$t['exam_site_id']]);
-            }
-        }
+        invigilator_refresh_site_status($pdo,(int)$t['exam_site_id'],(int)$t['admission_period_id']);
+        invigilator_notify($pdo,[[$roomId,$subjectId,$staff1,'invigilator_1'],[$roomId,$subjectId,$staff2,'invigilator_2']],'Phân công coi thi');
         $pdo->commit();
     } catch(Throwable $e) {
         if($pdo->inTransaction()) $pdo->rollBack(); throw $e;
+    }
+}
+
+/* ===================== UC04 Phân công cán bộ coi thi: hàm hỗ trợ ===================== */
+
+/** Nhãn vị trí giám thị. */
+function invigilator_position_label(string $position): string {
+    return $position === 'invigilator_2' ? 'Giám thị 2' : 'Giám thị 1';
+}
+
+/**
+ * Lý do không được phân công mới (null = được phép). Phân công chỉ làm TRƯỚC khi phát hành phiếu dự thi / lập bài thi
+ * (tiền điều kiện UC04). Không khóa dữ liệu, chỉ để trang hiển thị trạng thái.
+ */
+/**
+ * UC04: chế độ phân công của một môn tại thời điểm hiện tại.
+ *  - normal: chưa phát hành phiếu / chưa lập bài thi -> phân công bình thường.
+ *  - supplement: đã phát hành phiếu (hoặc đã lập bài thi) -> chỉ được BỔ SUNG vị trí còn trống;
+ *    vị trí đã có người chỉ đổi qua luồng Thay thế (10.1).
+ *  - blocked: kỳ đã đóng hoặc môn thi đã kết thúc.
+ * @return array{mode:string,reason:?string}
+ */
+function invigilator_assign_mode(PDO $pdo,int $periodId,?array $subject=null): array {
+    $own=!$pdo->inTransaction();
+    if($own)$pdo->beginTransaction();
+    try { exam_organization_editable($pdo,$periodId); $lock=null; }
+    catch(Throwable $e){ $lock=$e->getMessage(); }
+    if($own)$pdo->rollBack();
+    if($lock===null)return ['mode'=>'normal','reason'=>null];
+    try {
+        invigilator_replace_allowed($pdo,['admission_period_id'=>$periodId,'exam_date'=>$subject['exam_date'] ?? null,'end_time'=>$subject['end_time'] ?? null]);
+    } catch(Throwable $e){ return ['mode'=>'blocked','reason'=>$e->getMessage()]; }
+    return ['mode'=>'supplement','reason'=>$lock];
+}
+
+/**
+ * UC04 luồng 10.1: thay thế cán bộ được phép cả SAU khi phát hành phiếu dự thi (cán bộ ốm, tai nạn sát ngày thi).
+ * Chỉ chặn khi kỳ đã đóng hoặc môn thi đã kết thúc (bỏ qua giới hạn thời gian khi bật chế độ thử nghiệm).
+ */
+function invigilator_replace_allowed(PDO $pdo,array $a): void {
+    $q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=?');$q->execute([(int)$a['admission_period_id']]);
+    if($q->fetchColumn()==='closed')throw new RuntimeException('Kỳ tuyển sinh đã đóng, không thể thay thế cán bộ coi thi.');
+    $bypass=defined('ADMISSION_BYPASS_TIME_LIMITS') && ADMISSION_BYPASS_TIME_LIMITS;
+    if(!$bypass && !empty($a['exam_date']) && !empty($a['end_time'])){
+        $end=strtotime($a['exam_date'].' '.$a['end_time']);
+        if($end!==false && $end<time())throw new RuntimeException('Môn thi đã kết thúc, không thể thay thế cán bộ coi thi.');
+    }
+}
+
+/**
+ * Hậu điều kiện UC04: điểm thi chỉ "Đã phân công" khi MỌI môn thi x MỌI phòng có thí sinh đều đủ Giám thị 1 và 2.
+ * Nếu chưa đủ mà trạng thái đang là "assigned" thì trả về "ready".
+ */
+function invigilator_refresh_site_status(PDO $pdo,int $siteId,int $periodId): bool {
+    $q=$pdo->prepare(
+        'SELECT COUNT(*) FROM exam_rooms r
+         JOIN exam_sites site ON site.id=r.exam_site_id
+         JOIN exam_subjects es ON es.admission_period_id=site.admission_period_id
+         WHERE site.id=:site AND site.admission_period_id=:p
+           AND EXISTS (SELECT 1 FROM room_assignments ra WHERE ra.exam_room_id=r.id AND ra.admission_period_id=site.admission_period_id)
+           AND (SELECT COUNT(DISTINCT a.position) FROM exam_invigilator_assignments a
+                WHERE a.exam_room_id=r.id AND a.exam_subject_id=es.id AND a.status="assigned") < 2'
+    );
+    $q->execute(['site'=>$siteId,'p'=>$periodId]);
+    $complete=(int)$q->fetchColumn()===0;
+    $subjects=$pdo->prepare('SELECT COUNT(*) FROM exam_subjects WHERE admission_period_id=?');$subjects->execute([$periodId]);
+    if((int)$subjects->fetchColumn()===0)$complete=false;
+    if($complete)$pdo->prepare('UPDATE exam_sites SET status="assigned" WHERE id=?')->execute([$siteId]);
+    else $pdo->prepare('UPDATE exam_sites SET status="ready" WHERE id=? AND status="assigned"')->execute([$siteId]);
+    return $complete;
+}
+
+/**
+ * UC04 bước 10 / 10.1.3: gửi thông báo phân công đến cán bộ coi thi (ghi vào bảng thông báo của tài khoản cán bộ).
+ * $items: danh sách [roomId, subjectId, staffId, position]. Trả về số cán bộ CHƯA có tài khoản (không nhận được thông báo trong hệ thống).
+ */
+function invigilator_notify(PDO $pdo,array $items,string $title): int {
+    if(!$items)return 0;
+    $info=$pdo->prepare(
+        'SELECT st.user_id,st.full_name,r.name AS room_name,site.name AS site_name,es.name AS subject_name,es.exam_date,es.start_time,es.end_time
+         FROM staff st, exam_rooms r JOIN exam_sites site ON site.id=r.exam_site_id, exam_subjects es
+         WHERE st.id=:staff AND r.id=:room AND es.id=:subject'
+    );
+    $insert=$pdo->prepare('INSERT INTO notifications(user_id,title,message) VALUES(:u,:t,:m)');
+    $withoutAccount=0;
+    foreach($items as [$roomId,$subjectId,$staffId,$position]){
+        $info->execute(['staff'=>$staffId,'room'=>$roomId,'subject'=>$subjectId]);$r=$info->fetch();
+        if(!$r)continue;
+        if(empty($r['user_id'])){$withoutAccount++;continue;}
+        $when=$r['exam_date'] ? date('d/m/Y',strtotime((string)$r['exam_date'])) : '';
+        if($r['start_time'])$when.=' '.substr((string)$r['start_time'],0,5).($r['end_time']?' - '.substr((string)$r['end_time'],0,5):'');
+        $insert->execute(['u'=>(int)$r['user_id'],'t'=>$title,'m'=>sprintf('%s được phân công làm %s, %s tại %s, môn %s%s.',
+            $r['full_name'],invigilator_position_label((string)$position),$r['room_name'],$r['site_name'],$r['subject_name'],$when!==''?' ('.trim($when).')':'')]);
+    }
+    return $withoutAccount;
+}
+
+/**
+ * Tình trạng phân công theo môn tại một điểm thi (UC04 bước 2, 8.1).
+ * Trả về [subjectId => ['rooms'=>[roomId=>['invigilator_1'=>row|null,'invigilator_2'=>row|null]], 'missing'=>[...], 'complete'=>bool]].
+ */
+function invigilator_site_overview(PDO $pdo,int $siteId,int $periodId): array {
+    $rooms=$pdo->prepare('SELECT r.id,r.name,r.room_code,(SELECT COUNT(*) FROM room_assignments ra WHERE ra.exam_room_id=r.id AND ra.admission_period_id=:p) AS candidates
+                          FROM exam_rooms r WHERE r.exam_site_id=:site ORDER BY r.room_code,r.id');
+    $rooms->execute(['p'=>$periodId,'site'=>$siteId]);$rooms=$rooms->fetchAll();
+    $subjects=$pdo->prepare('SELECT id,name,exam_date,start_time,end_time FROM exam_subjects WHERE admission_period_id=? ORDER BY exam_date,start_time,id');
+    $subjects->execute([$periodId]);$subjects=$subjects->fetchAll();
+    $a=$pdo->prepare('SELECT a.id,a.exam_room_id,a.exam_subject_id,a.staff_id,a.position,st.full_name
+                      FROM exam_invigilator_assignments a JOIN exam_rooms r ON r.id=a.exam_room_id JOIN staff st ON st.id=a.staff_id
+                      WHERE r.exam_site_id=? AND a.status="assigned"');
+    $a->execute([$siteId]);
+    $map=[];foreach($a as $row)$map[(int)$row['exam_subject_id']][(int)$row['exam_room_id']][$row['position']]=$row;
+    $out=[];
+    foreach($subjects as $sub){
+        $sid=(int)$sub['id'];$entry=['subject'=>$sub,'rooms'=>[],'missing'=>[],'needed'=>0,'done'=>0,'idle'=>[]];
+        foreach($rooms as $room){
+            if((int)$room['candidates']===0){
+                // Phân công còn sót ở phòng không có thí sinh: giữ chỗ cán bộ vô ích, cho phép gỡ.
+                foreach(['invigilator_1','invigilator_2'] as $pos)if(isset($map[$sid][(int)$room['id']][$pos]))$entry['idle'][]=$map[$sid][(int)$room['id']][$pos]+['room_name'=>$room['name']];
+                continue;
+            }
+            $rid=(int)$room['id'];$cell=['room'=>$room];
+            foreach(['invigilator_1','invigilator_2'] as $pos){
+                $cell[$pos]=$map[$sid][$rid][$pos] ?? null;
+                if(!$cell[$pos])$entry['missing'][]=$room['name'].' – thiếu '.invigilator_position_label($pos);
+            }
+            $entry['rooms'][$rid]=$cell;$entry['needed']++;
+            if($cell['invigilator_1'] && $cell['invigilator_2'])$entry['done']++;
+        }
+        $entry['complete']=$entry['needed']>0 && $entry['done']===$entry['needed'];
+        $out[$sid]=$entry;
+    }
+    return $out;
+}
+
+/**
+ * Cán bộ đang bận trong ca của môn thi (mọi điểm thi): [staffId => "Phòng ... (Điểm thi ...)"].
+ * Dùng để làm mờ lựa chọn trên giao diện; kiểm tra chính thức vẫn ở invigilator_assign_subject.
+ */
+function invigilator_busy_staff(PDO $pdo,array $subject): array {
+    if(empty($subject['exam_date']) || empty($subject['start_time']) || empty($subject['end_time']))return [];
+    $q=$pdo->prepare('SELECT a.staff_id,r.name AS room_name,site.name AS site_name FROM exam_invigilator_assignments a
+                      JOIN exam_subjects e ON e.id=a.exam_subject_id JOIN exam_rooms r ON r.id=a.exam_room_id JOIN exam_sites site ON site.id=r.exam_site_id
+                      WHERE a.status="assigned" AND e.exam_date=:d AND e.start_time < :end_time AND e.end_time > :start_time');
+    $q->execute(['d'=>$subject['exam_date'],'end_time'=>$subject['end_time'],'start_time'=>$subject['start_time']]);
+    $out=[];foreach($q as $r)$out[(int)$r['staff_id']]=$r['room_name'].' ('.$r['site_name'].')';
+    return $out;
+}
+
+/**
+ * Gỡ phân công ở phòng KHÔNG có thí sinh (dữ liệu sót khi sắp xếp lại phòng), để giải phóng cán bộ.
+ * Không áp dụng cho phòng có thí sinh: ở đó chỉ được Thay thế (10.1).
+ */
+function invigilator_release_idle(PDO $pdo,int $siteId,int $periodId,int $assignmentId): string {
+    $pdo->beginTransaction();
+    try{
+        $q=$pdo->prepare('SELECT a.id,a.exam_room_id,a.exam_subject_id,a.staff_id,a.position,r.name AS room_name,es.name AS subject_name,es.exam_date,es.end_time,st.full_name,st.user_id
+                          FROM exam_invigilator_assignments a JOIN exam_rooms r ON r.id=a.exam_room_id JOIN exam_subjects es ON es.id=a.exam_subject_id JOIN staff st ON st.id=a.staff_id
+                          WHERE a.id=:id AND r.exam_site_id=:site AND es.admission_period_id=:p AND a.status="assigned" FOR UPDATE');
+        $q->execute(['id'=>$assignmentId,'site'=>$siteId,'p'=>$periodId]);$a=$q->fetch();
+        if(!$a)throw new InvalidArgumentException('Phân công không tồn tại hoặc không thuộc điểm thi đang phụ trách.');
+        $c=$pdo->prepare('SELECT COUNT(*) FROM room_assignments WHERE exam_room_id=? AND admission_period_id=?');$c->execute([(int)$a['exam_room_id'],$periodId]);
+        if((int)$c->fetchColumn()>0)throw new InvalidArgumentException('Phòng thi có thí sinh: không được gỡ, chỉ được Thay thế cán bộ.');
+        invigilator_replace_allowed($pdo,['admission_period_id'=>$periodId,'exam_date'=>$a['exam_date'],'end_time'=>$a['end_time']]);
+        $pdo->prepare('UPDATE exam_invigilator_assignments SET status="cancelled" WHERE id=?')->execute([$assignmentId]);
+        if(!empty($a['user_id']))$pdo->prepare('INSERT INTO notifications(user_id,title,message) VALUES(?,?,?)')->execute([(int)$a['user_id'],'Hủy phân công coi thi',
+            sprintf('%s không còn coi %s môn %s (phòng không có thí sinh).',$a['full_name'],$a['room_name'],$a['subject_name'])]);
+        invigilator_refresh_site_status($pdo,$siteId,$periodId);
+        $pdo->commit();
+        return $a['full_name'].' – '.$a['room_name'];
+    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+}
+
+/**
+ * UC04 bước 5–10 theo MÔN THI: phân công nhiều phòng cùng lúc tại điểm thi.
+ * $rows = [roomId => ['invigilator_1'=>staffId|0,'invigilator_2'=>staffId|0]] cho các phòng CHƯA phân công.
+ * Kiểm tra toàn bộ trước khi lưu (lỗi gộp theo phòng, không lưu gì nếu có lỗi):
+ *   5.2 trùng người trong cùng phòng; 5.1 một người ở 2 phòng cùng ca (trong lần lưu này hoặc với phân công đã có);
+ *   phòng chỉ chọn 1 trong 2 vị trí. Phòng để trống cả 2 vị trí được bỏ qua và báo trong danh sách còn thiếu (8.1).
+ * Trả về ['saved'=>số phòng, 'no_account'=>số cán bộ chưa có tài khoản, 'complete'=>điểm thi đã đủ].
+ */
+function invigilator_assign_subject(PDO $pdo,int $siteId,int $periodId,int $subjectId,array $rows): array {
+    $sub=$pdo->prepare('SELECT id,name,exam_date,start_time,end_time FROM exam_subjects WHERE id=? AND admission_period_id=?');
+    $sub->execute([$subjectId,$periodId]);$subject=$sub->fetch();
+    if(!$subject)throw new InvalidArgumentException('Môn thi không thuộc kỳ tuyển sinh của điểm thi.');
+    $roomQ=$pdo->prepare('SELECT id,name FROM exam_rooms WHERE exam_site_id=?');$roomQ->execute([$siteId]);
+    $roomNames=[];foreach($roomQ as $r)$roomNames[(int)$r['id']]=(string)$r['name'];
+
+    $errors=[];$picked=[];
+    foreach($rows as $roomId=>$pair){
+        $roomId=(int)$roomId;
+        if(!isset($roomNames[$roomId]))throw new InvalidArgumentException('Phòng thi không thuộc điểm thi đang phụ trách.');
+        $sel=[];
+        foreach(['invigilator_1','invigilator_2'] as $pos){$v=(int)($pair[$pos] ?? 0);if($v>0)$sel[$pos]=$v;}
+        if($sel)$picked[$roomId]=$sel;
+    }
+    if(!$picked)throw new InvalidArgumentException('Chưa chọn cán bộ coi thi cho phòng nào.');
+
+    $pdo->beginTransaction();
+    try{
+        $mode=invigilator_assign_mode($pdo,$periodId,$subject);
+        if($mode['mode']==='blocked')throw new RuntimeException((string)$mode['reason']);
+        if(period_configuration($pdo,$periodId) && (!$subject['exam_date'] || !$subject['start_time'] || !$subject['end_time']))throw new InvalidArgumentException('Cần hoàn tất lịch thi trước khi phân công.');
+        $staffName=$pdo->prepare('SELECT full_name FROM staff WHERE id=?');
+        $nameOf=static function(int $id) use ($staffName):string{$staffName->execute([$id]);return (string)($staffName->fetchColumn() ?: ('#'.$id));};
+        $posLabel=['invigilator_1'=>'Giám thị 1','invigilator_2'=>'Giám thị 2'];
+        $existingQ=$pdo->prepare('SELECT position,staff_id FROM exam_invigilator_assignments WHERE exam_room_id=? AND exam_subject_id=? AND status="assigned" FOR UPDATE');
+        $conflict=$pdo->prepare(
+            'SELECT r.name AS room_name,site.name AS site_name,e.name AS subject_name FROM exam_invigilator_assignments a
+             JOIN exam_subjects e ON e.id=a.exam_subject_id JOIN exam_rooms r ON r.id=a.exam_room_id JOIN exam_sites site ON site.id=r.exam_site_id
+             WHERE a.staff_id=:staff AND a.status="assigned" AND e.exam_date=:d AND e.start_time < :end_time AND e.end_time > :start_time LIMIT 1');
+        $plan=[];$usedInBatch=[];
+        foreach($picked as $roomId=>$sel){
+            $name=$roomNames[$roomId];
+            $existingQ->execute([$roomId,$subjectId]);
+            $have=[];foreach($existingQ->fetchAll() as $x)$have[(string)$x['position']]=(int)$x['staff_id'];
+            $bad=false;
+            foreach($sel as $pos=>$sid)if(isset($have[$pos])){$errors[]=$name.': '.$posLabel[$pos].' đã có cán bộ, dùng chức năng Thay thế để đổi.';$bad=true;}
+            if($bad)continue;
+            $final=$have+$sel;
+            // Hậu điều kiện: sau khi lưu, phòng phải đủ cả 2 vị trí.
+            foreach($posLabel as $pos=>$label)if(!isset($final[$pos])){$errors[]=$name.': cần chọn đủ cả Giám thị 1 và Giám thị 2 (còn thiếu '.$label.').';$bad=true;}
+            if($bad)continue;
+            if($final['invigilator_1']===$final['invigilator_2']){$errors[]=$name.': không thể chọn cùng một cán bộ cho cả Giám thị 1 và Giám thị 2.';continue;}
+            try{invigilator_assert_members($pdo,$roomId,array_values($sel));}catch(Throwable $e){$errors[]=$name.': '.$e->getMessage();continue;}
+            $plan[$roomId]=$sel;
+            foreach($sel as $sid)$usedInBatch[$sid][]=$name;
+        }
+        // 5.1 trong cùng lần lưu: một người được chọn ở nhiều phòng của cùng môn (cùng ca).
+        foreach($usedInBatch as $sid=>$rooms)if(count($rooms)>1)$errors[]=$nameOf((int)$sid).': bị chọn ở nhiều phòng cùng ca ('.implode(', ',$rooms).').';
+        // 5.1 so với phân công đã có.
+        foreach(array_keys($usedInBatch) as $sid){
+            $conflict->execute(['staff'=>$sid,'d'=>$subject['exam_date'],'end_time'=>$subject['end_time'],'start_time'=>$subject['start_time']]);
+            if($c=$conflict->fetch())$errors[]=$nameOf((int)$sid).': xung đột lịch, đang coi '.$c['room_name'].' ('.$c['site_name'].') môn '.$c['subject_name'].' cùng ca.';
+        }
+        if($errors)throw new InvalidArgumentException(implode("\n",array_values(array_unique($errors))));
+
+        $ins=$pdo->prepare('INSERT INTO exam_invigilator_assignments(exam_room_id,exam_subject_id,staff_id,position) VALUES(:r,:s,:u,:pos)
+                            ON DUPLICATE KEY UPDATE staff_id=VALUES(staff_id),status="assigned",assigned_at=CURRENT_TIMESTAMP');
+        $notify=[];
+        foreach($plan as $roomId=>$sel)foreach($sel as $pos=>$sid){
+            $ins->execute(['r'=>$roomId,'s'=>$subjectId,'u'=>$sid,'pos'=>$pos]);
+            $notify[]=[$roomId,$subjectId,$sid,$pos];
+        }
+        $complete=invigilator_refresh_site_status($pdo,$siteId,$periodId);
+        $noAccount=invigilator_notify($pdo,$notify,$mode['mode']==='supplement'?'Phân công coi thi (bổ sung)':'Phân công coi thi');
+        $pdo->commit();
+        return ['saved'=>count($plan),'no_account'=>$noAccount,'complete'=>$complete,'mode'=>$mode['mode']];
+    }catch(Throwable $e){
+        if($pdo->inTransaction())$pdo->rollBack();throw $e;
     }
 }
 
@@ -515,7 +750,7 @@ function invigilator_replace(PDO $pdo,int $assignmentId,int $replacementStaffId)
         );
         $q->execute(['id'=>$assignmentId]); $a=$q->fetch();
         if(!$a) throw new InvalidArgumentException('Phân công không tồn tại.');
-        exam_organization_editable($pdo,(int)$a['admission_period_id']);
+        invigilator_replace_allowed($pdo,$a);
         if($a['status']!=='assigned') throw new InvalidArgumentException('Phân công hiện tại không còn ở trạng thái được thay thế.');
         if((int)$a['staff_id']===$replacementStaffId) throw new InvalidArgumentException('Cán bộ thay thế phải khác cán bộ hiện tại.');
         invigilator_assert_members($pdo,(int)$a['exam_room_id'],[$replacementStaffId]);
@@ -538,6 +773,7 @@ function invigilator_replace(PDO $pdo,int $assignmentId,int $replacementStaffId)
         $history->execute(['a'=>$assignmentId,'r'=>$a['exam_room_id'],'s'=>$a['exam_subject_id'],'staff'=>$a['staff_id'],'pos'=>$a['position']]);
         $u=$pdo->prepare('UPDATE exam_invigilator_assignments SET staff_id=:staff,status="assigned",assigned_at=CURRENT_TIMESTAMP WHERE id=:id');
         $u->execute(['staff'=>$replacementStaffId,'id'=>$assignmentId]);
+        invigilator_notify($pdo,[[(int)$a['exam_room_id'],(int)$a['exam_subject_id'],$replacementStaffId,(string)$a['position']]],'Phân công coi thi (thay thế)');
         $pdo->commit();
     } catch(Throwable $e) {
         if($pdo->inTransaction()) $pdo->rollBack(); throw $e;
