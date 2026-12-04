@@ -66,7 +66,11 @@ $pdo = db();
  * 1. NGỮ CẢNH ĐÃ CHỌN: Kỳ -> Địa điểm -> Phòng -> Môn
  * ==================================================================== */
 $periods = $pdo->query('SELECT id,name FROM admission_periods ORDER BY id DESC')->fetchAll();
-$periodId = (int)($_POST['period_id'] ?? $_GET['period_id'] ?? 0);
+// Đọc ngữ cảnh từ đúng nguồn của request: GET khi xem trang, POST khi gửi form.
+// require_route_role() tự điền subject_id mặc định (môn đầu tiên của hội đồng) vào cả $_GET lẫn $_POST,
+// nên nếu ưu tiên $_POST trong request GET sẽ luôn ra môn đầu tiên (lỗi: chọn Toán nhưng hiện Ngữ văn).
+$req = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') ? $_POST : $_GET;
+$periodId = (int)($req['period_id'] ?? 0);
 if (!in_array($periodId, array_map('intval', array_column($periods, 'id')), true)) {
     $periodId = (int)($periods[0]['id'] ?? 0);
 }
@@ -74,8 +78,8 @@ if (!in_array($periodId, array_map('intval', array_column($periods, 'id')), true
 $sites = exam_sites($pdo, $periodId);
 $siteMap = [];
 foreach ($sites as $s) $siteMap[(int)$s['id']] = $s;
-$siteId = (int)($_POST['site_id'] ?? $_GET['site_id'] ?? 0);
-$requestedRoomId = (int)($_POST['room_id'] ?? $_GET['room_id'] ?? 0);
+$siteId = (int)($req['site_id'] ?? 0);
+$requestedRoomId = (int)($req['room_id'] ?? 0);
 if(!$siteId && $requestedRoomId){
     $q=$pdo->prepare('SELECT r.exam_site_id FROM exam_rooms r JOIN exam_sites s ON s.id=r.exam_site_id WHERE r.id=? AND s.admission_period_id=?');
     $q->execute([$requestedRoomId,$periodId]);$siteId=(int)$q->fetchColumn();
@@ -94,7 +98,7 @@ $sq->execute([$periodId]);
 $subjects = $sq->fetchAll();
 $subjectMap = [];
 foreach ($subjects as $s) $subjectMap[(int)$s['id']] = $s;
-$subjectId = (int)($_POST['subject_id'] ?? $_GET['subject_id'] ?? 0);
+$subjectId = (int)($req['subject_id'] ?? 0);
 if (!isset($subjectMap[$subjectId])) $subjectId = 0;
 
 /** Tạo URL của trang với ngữ cảnh hiện tại; $o ghi đè/bỏ bớt tham số (đặt 0 để bỏ). */
