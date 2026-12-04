@@ -113,9 +113,12 @@ $ph_url = function (array $o = []) use (&$periodId, &$siteId, &$roomId, &$subjec
  * ==================================================================== */
 if (($_GET['export'] ?? '') === '1' && $siteId && $roomId && $subjectId) {
     $out = [];
+    // Hiển thị trạng thái bằng tiếng Việt thay vì mã kỹ thuật (present / present_penalty / absent)
+    $statusLabel = ['present' => 'Có mặt', 'present_penalty' => 'Có mặt - trừ điểm', 'absent' => 'Vắng mặt'];
     foreach (paper_rows($pdo, $periodId, $subjectId, $roomId) as $r) {
         if (!empty($r['anonymous_code'])) {
-            $out[] = [$r['candidate_code'], $r['anonymous_code'], $r['attendance_status'], $r['penalty_percent']];
+            $status = (string)$r['attendance_status'];
+            $out[] = [$r['candidate_code'], $r['anonymous_code'], $statusLabel[$status] ?? $status, $r['penalty_percent']];
         }
     }
     ph_xlsx_text_download('danh_sach_phach.xlsx', ['SBD', 'Số phách', 'Trạng thái', 'Mức trừ (%)'], $out);
