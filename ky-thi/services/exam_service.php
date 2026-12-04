@@ -732,6 +732,18 @@ function validate_score_value(float $score, ?float $max): bool {
     return is_finite($score) && $score >= 0 && ($max === null || $score <= $max);
 }
 
+/** Chuẩn hóa ô điểm: bỏ khoảng trắng, chấp nhận dấu phẩy thập phân kiểu Việt Nam (7,5 -> 7.5). */
+function score_cell_normalize($v): string {
+    $v = trim((string)$v);
+    if (preg_match('/^-?\d+,\d+$/', $v)) $v = str_replace(',', '.', $v);
+    return $v;
+}
+
+/**
+ * Kiểm tra từng dòng điểm theo số phách (UC02 bước 8).
+ * Mỗi dòng GỘP tất cả lỗi tìm được (ngăn cách bằng "; ") thay vì dừng ở lỗi đầu tiên.
+ * Số phách dạng số bị Excel cắt số 0 đầu (077804 -> 77804) vẫn được nhận nếu khớp duy nhất.
+ */
 function validate_score_rows(PDO $pdo, int $periodId, int $subjectId, array $input): array {
     $subject = exam_subject_context($pdo, $periodId, $subjectId);
     $q = $pdo->prepare(
@@ -744,45 +756,61 @@ function validate_score_rows(PDO $pdo, int $periodId, int $subjectId, array $inp
          WHERE p.admission_period_id=:p AND p.exam_subject_id=:s AND p.anonymous_code IS NOT NULL'
     );
     $q->execute(['p' => $periodId, 's' => $subjectId]);
-    $papers = [];
-    foreach ($q as $row) $papers[$row['anonymous_code']] = $row;
+    $papers = []; $byDigits = [];
+    foreach ($q as $row) {
+        $papers[$row['anonymous_code']] = $row;
+        if (ctype_digit((string)$row['anonymous_code'])) $byDigits[ltrim((string)$row['anonymous_code'], '0')][] = (string)$row['anonymous_code'];
+    }
+    $maxDefault = (float)$subject['max_score'];
+    $stepped = (bool)period_configuration($pdo, $periodId);
 
     $valid = []; $errors = []; $seen = [];
     foreach ($input as $code => $value) {
         if(is_array($value) && !array_filter($value,static fn($v)=>$v!=='' && $v!==null))continue;
         $code = trim((string)$code);
         if ($code === '') continue;
-        if (isset($seen[$code])) { $errors[] = ['code' => $code, 'error' => 'Số phách bị trùng trong dữ liệu nhập.']; continue; }
+        $inputCode = $code;
+        // Khôi phục số 0 đầu bị Excel cắt mất, chỉ khi khớp duy nhất một số phách của môn.
+        if (!isset($papers[$code]) && ctype_digit($code) && count($byDigits[ltrim($code, '0')] ?? []) === 1) $code = $byDigits[ltrim($code, '0')][0];
+        if (isset($seen[$code])) { $errors[] = ['code' => $code, 'input_code' => $inputCode, 'error' => 'Số phách bị trùng trong dữ liệu nhập.']; continue; }
         $seen[$code] = true;
-        if (!isset($papers[$code])) { $errors[] = ['code' => $code, 'error' => 'Số phách không tồn tại hoặc không thuộc môn thi.']; continue; }
-        $paper = $papers[$code];
-        if ($paper['attendance_status'] === 'absent') { $errors[] = ['code' => $code, 'error' => 'Bài thi vắng mặt không được nhập điểm.']; continue; }
-        if ($paper['paper_status'] !== 'coded') { $errors[] = ['code' => $code, 'error' => 'Bài thi chưa ở trạng thái đã đánh phách hoặc đã được nhập điểm.']; continue; }
+
+        $rowErrors = [];
+        $paper = $papers[$code] ?? null;
+        if (!$paper) $rowErrors[] = 'Số phách không tồn tại hoặc không thuộc môn thi.';
+        elseif ($paper['attendance_status'] === 'absent') $rowErrors[] = 'Bài thi vắng mặt không được nhập điểm.';
+        elseif ($paper['paper_status'] !== 'coded') $rowErrors[] = 'Bài thi đã được nhập điểm trước đó.';
+        $max = $paper ? (float)$paper['max_score'] : $maxDefault;
+
         $data = is_array($value) ? $value : ['total_score' => $value];
-        $has1 = array_key_exists('score_1', $data) && $data['score_1'] !== '';
-        $has2 = array_key_exists('score_2', $data) && $data['score_2'] !== '';
-        $hasTotal = array_key_exists('total_score', $data) && $data['total_score'] !== '';
+        foreach (['score_1', 'score_2', 'total_score'] as $k) if (array_key_exists($k, $data)) $data[$k] = score_cell_normalize($data[$k]);
+        $has1 = ($data['score_1'] ?? '') !== '';
+        $has2 = ($data['score_2'] ?? '') !== '';
+        $hasTotal = ($data['total_score'] ?? '') !== '';
         $s1 = $has1 && is_numeric($data['score_1']) ? (float)$data['score_1'] : null;
         $s2 = $has2 && is_numeric($data['score_2']) ? (float)$data['score_2'] : null;
         $total = $hasTotal && is_numeric($data['total_score']) ? (float)$data['total_score'] : null;
-        if (($has1 && $s1 === null) || ($has2 && $s2 === null) || ($hasTotal && $total === null)) { $errors[] = ['code' => $code, 'error' => 'Điểm phải là số.']; continue; }
-        if ($total !== null && $s2 === null && ($s1 === null || abs($s1-$total)<0.00001)) {
-            // Tổng điểm là dữ liệu nhập chính; giữ score_1 tương thích dữ liệu cũ.
-            $s1 = $total;
-        } elseif ((int)$subject['component_count'] === 1) {
-            if ($total === null && $s1 !== null) $total = $s1;
-            if ($s1 === null && $total !== null) $s1 = $total;
-            if ($total === null) { $errors[] = ['code' => $code, 'error' => 'Thiếu điểm.']; continue; }
+
+        if (($has1 && $s1 === null) || ($has2 && $s2 === null) || ($hasTotal && $total === null)) {
+            $rowErrors[] = 'Điểm phải là số.';
         } else {
-            if ($s1 === null || $s2 === null || $total === null) { $errors[] = ['code' => $code, 'error' => 'Môn có nhiều phần phải có đủ điểm thành phần và tổng điểm.']; continue; }
-            if (abs(($s1 + $s2) - $total) > 0.0001) { $errors[] = ['code' => $code, 'error' => 'Tổng điểm không khớp tổng các điểm thành phần.']; continue; }
+            if ($total !== null && $s2 === null && ($s1 === null || abs($s1-$total)<0.00001)) {
+                $s1 = $total; // Tổng điểm là dữ liệu nhập chính; giữ score_1 tương thích dữ liệu cũ.
+            } elseif ((int)$subject['component_count'] === 1) {
+                if ($total === null && $s1 !== null) $total = $s1;
+                if ($s1 === null && $total !== null) $s1 = $total;
+                if ($total === null) $rowErrors[] = 'Chưa nhập điểm.';
+            } else {
+                if ($s1 === null || $s2 === null || $total === null) $rowErrors[] = 'Môn có nhiều phần phải có đủ điểm thành phần và tổng điểm.';
+                elseif (abs(($s1 + $s2) - $total) > 0.0001) $rowErrors[] = 'Tổng điểm không khớp tổng các điểm thành phần.';
+            }
+            if ((int)$subject['component_count'] > 1 && (($s1 !== null && !validate_score_value($s1, $max)) || ($s2 !== null && !validate_score_value($s2, $max)))) $rowErrors[] = 'Điểm thành phần nằm ngoài thang điểm cho phép.';
+            if ($total !== null && !validate_score_value((float)$total, $max)) $rowErrors[] = 'Tổng điểm nằm ngoài thang điểm cho phép (0 - ' . rtrim(rtrim(number_format($max, 2, ',', ''), '0'), ',') . ').';
+            elseif ($total !== null && $stepped && !grading_score_valid($pdo,$periodId,(float)$total)) $rowErrors[] = 'Tổng điểm phải theo bước 0,25 (ví dụ: 7; 7,25; 7,5; 7,75).';
+            if ((int)$subject['component_count']===1 && $total !== null && ($s2!==null || abs((float)$s1-(float)$total)>0.00001)) $rowErrors[] = 'Chỉ nhập tổng điểm của bài thi, không nhập điểm thành phần.';
         }
-        if ($s1 !== null && !validate_score_value($s1, (float)$paper['max_score'])) { $errors[] = ['code' => $code, 'error' => 'Điểm thành phần nằm ngoài thang điểm cho phép.']; continue; }
-        if ($s2 !== null && !validate_score_value($s2, (float)$paper['max_score'])) { $errors[] = ['code' => $code, 'error' => 'Điểm thành phần nằm ngoài thang điểm cho phép.']; continue; }
-        if (!validate_score_value((float)$total, (float)$paper['max_score'])) { $errors[] = ['code' => $code, 'error' => 'Tổng điểm nằm ngoài thang điểm cho phép.']; continue; }
-        if(period_configuration($pdo,$periodId) && !grading_score_valid($pdo,$periodId,(float)$total)){$errors[]=['code'=>$code,'error'=>'Tổng điểm phải theo bước 0,25 (ví dụ: 7; 7,25; 7,5; 7,75).'];continue;}
-        if((int)$subject['component_count']===1 && ($s2!==null || abs((float)$s1-(float)$total)>0.00001)){$errors[]=['code'=>$code,'error'=>'Chỉ nhập tổng điểm của bài thi, không nhập điểm thành phần.'];continue;}
-        $valid[] = ['paper_id' => (int)$paper['id'], 'code' => $code, 'score_1' => $s1, 'score_2' => $s2, 'total_score' => $total];
+        if ($rowErrors) { $errors[] = ['code' => $code, 'input_code' => $inputCode, 'error' => implode('; ', array_values(array_unique($rowErrors)))]; continue; }
+        $valid[] = ['paper_id' => (int)$paper['id'], 'code' => $code, 'input_code' => $inputCode, 'score_1' => $s1, 'score_2' => $s2, 'total_score' => $total];
     }
     return ['valid' => $valid, 'errors' => $errors];
 }
@@ -846,16 +874,26 @@ function save_scores(PDO $pdo, int $userId, int $periodId, int $subjectId, array
 
 function create_score_import_batch(PDO $pdo, int $userId, int $periodId, int $subjectId, string $fileName, array $parsedRows): int {
     if (!$parsedRows) throw new InvalidArgumentException('File không có dữ liệu.');
-    $headers = array_map('excel_normalize_header', $parsedRows[0]);
-    $allowedHeaders = ['anonymous_code', 'score_1', 'score_2', 'total_score'];
+    // Chấp nhận tiêu đề tiếng Việt của file mẫu/file lỗi; cột "Dòng", "Lỗi" của file lỗi được bỏ qua khi tải lại (UC02 luồng 9.1).
+    $aliases = ['số phách' => 'anonymous_code', 'so phach' => 'anonymous_code', 'tổng điểm' => 'total_score', 'tong diem' => 'total_score',
+                'điểm' => 'total_score', 'điểm thành phần 1' => 'score_1', 'điểm thành phần 2' => 'score_2',
+                'dòng' => '_ignore_row', 'row' => '_ignore_row', 'lỗi' => '_ignore_error', 'error' => '_ignore_error'];
+    $headers = array_map(static function ($h) use ($aliases): string {
+        $k = mb_strtolower(excel_normalize_header((string)$h), 'UTF-8');
+        return $aliases[$k] ?? $k;
+    }, $parsedRows[0]);
+    while ($headers && end($headers) === '') array_pop($headers);
+    $allowedHeaders = ['anonymous_code', 'score_1', 'score_2', 'total_score', '_ignore_row', '_ignore_error'];
     if (count($headers) !== count(array_unique($headers))) throw new InvalidArgumentException('File có tên cột bị trùng.');
-    foreach ($headers as $h) if (!in_array($h, $allowedHeaders, true)) throw new InvalidArgumentException('File có cột không đúng mẫu: ' . $h);
-    if (!in_array('anonymous_code', $headers, true)) throw new InvalidArgumentException('File thiếu cột anonymous_code.');
-    if (!in_array('total_score', $headers, true) && !in_array('score_1', $headers, true)) throw new InvalidArgumentException('File phải có total_score hoặc score_1.');
+    foreach ($headers as $h) if (!in_array($h, $allowedHeaders, true)) throw new InvalidArgumentException('File có cột không đúng mẫu: "' . $h . '". Hãy dùng file mẫu.');
+    if (!in_array('anonymous_code', $headers, true)) throw new InvalidArgumentException('File thiếu cột Số phách (anonymous_code). Hãy dùng file mẫu.');
+    if (!in_array('total_score', $headers, true) && !in_array('score_1', $headers, true)) throw new InvalidArgumentException('File thiếu cột Tổng điểm (total_score). Hãy dùng file mẫu.');
     $idx = array_flip($headers);
     $rowMeta = [];
     foreach (array_slice($parsedRows, 1) as $n => $row) {
         $line = $n + 2;
+        while (count($row) > count($headers) && trim((string)end($row)) === '') array_pop($row);
+        if (!array_filter($row, static fn($v) => trim((string)$v) !== '')) continue; // bỏ qua dòng trống hoàn toàn (thường ở cuối file)
         if (count($row) > count($headers)) throw new InvalidArgumentException('Dòng ' . $line . ' có số cột nhiều hơn file mẫu.');
         $value = [];
         if (isset($idx['score_1'])) $value['score_1'] = $row[$idx['score_1']] ?? '';
@@ -864,7 +902,7 @@ function create_score_import_batch(PDO $pdo, int $userId, int $periodId, int $su
         $rowMeta[] = ['line' => $line, 'code' => trim((string)($row[$idx['anonymous_code']] ?? '')), 'value' => $value];
     }
     $input=[];foreach($rowMeta as $m)if($m['code']!=='' && !array_key_exists($m['code'],$input))$input[$m['code']]=$m['value'];
-    $all=validate_score_rows($pdo,$periodId,$subjectId,$input);$validByCode=[];$errorByCode=[];foreach($all['valid'] as $r)$validByCode[$r['code']]=$r;foreach($all['errors'] as $r)$errorByCode[$r['code']]=$r['error'];
+    $all=validate_score_rows($pdo,$periodId,$subjectId,$input);$validByCode=[];$errorByCode=[];$resolved=[];foreach($all['valid'] as $r){$validByCode[$r['input_code'] ?? $r['code']]=$r;$resolved[$r['input_code'] ?? $r['code']]=$r['code'];}foreach($all['errors'] as $r){$errorByCode[$r['input_code'] ?? $r['code']]=$r['error'];$resolved[$r['input_code'] ?? $r['code']]=$r['code'];}
     $validRows = []; $errors = []; $seenCodes = [];
     foreach ($rowMeta as $meta) {
         $code = $meta['code'];
@@ -872,7 +910,7 @@ function create_score_import_batch(PDO $pdo, int $userId, int $periodId, int $su
         if (isset($seenCodes[$code])) { $errors[$meta['line']] = 'Số phách bị trùng trong cùng file.'; continue; }
         $seenCodes[$code] = true;
         if(isset($validByCode[$code]))$validRows[$meta['line']]=$validByCode[$code];
-        else $errors[$meta['line']]=$errorByCode[$code] ?? 'Dòng không hợp lệ.';
+        else $errors[$meta['line']]=$errorByCode[$code] ?? 'Chưa nhập điểm.';
     }
 
     $pdo->beginTransaction();
@@ -884,7 +922,7 @@ function create_score_import_batch(PDO $pdo, int $userId, int $periodId, int $su
         $ins = $pdo->prepare('INSERT INTO exam_score_import_rows(batch_id,row_number,anonymous_code,score_1,score_2,total_score,error_message,is_valid) VALUES(:b,:n,:c,:s1,:s2,:t,:e,:v)');
         foreach ($rowMeta as $meta) {
             $line = $meta['line']; $v = $validRows[$line] ?? null; $err = $errors[$line] ?? null;
-            $ins->execute(['b' => $batchId, 'n' => $line, 'c' => $meta['code'] ?: null, 's1' => $v['score_1'] ?? null, 's2' => $v['score_2'] ?? null, 't' => $v['total_score'] ?? null, 'e' => $err, 'v' => $v ? 1 : 0]);
+            $ins->execute(['b' => $batchId, 'n' => $line, 'c' => ($resolved[$meta['code']] ?? $meta['code']) ?: null, 's1' => $v['score_1'] ?? null, 's2' => $v['score_2'] ?? null, 't' => $v['total_score'] ?? null, 'e' => $err, 'v' => $v ? 1 : 0]);
         }
         $u = $pdo->prepare('UPDATE exam_score_import_batches SET valid_rows=:v,invalid_rows=:e WHERE id=:id');
         $u->execute(['v' => count($validRows), 'e' => count($errors), 'id' => $batchId]);

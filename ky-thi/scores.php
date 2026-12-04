@@ -15,6 +15,7 @@ require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/services/exam_service.php';
 require_once __DIR__ . '/../includes/core/excel_service.php';
+require_once __DIR__ . '/services/xlsx_text.php';
 require_permission('score.enter');
 $pdo = db();
 $scoreMode='combined';
@@ -31,19 +32,22 @@ $batchId = (int)($_GET['batch_id'] ?? $_POST['batch_id'] ?? 0);
 if (isset($_GET['download']) && $_GET['download'] === 'template') {
     if(!$subjectId){http_response_code(409);exit('Chưa có môn thi.');}
     $subject = exam_subject_context($pdo, $periodId, $subjectId);
-    $q = $pdo->prepare('SELECT p.anonymous_code FROM exam_papers p WHERE p.admission_period_id=:p AND p.exam_subject_id=:s AND p.anonymous_code IS NOT NULL AND p.attendance_status IN ("present","present_penalty") ORDER BY p.anonymous_code');
+    // UC02 bước 4: file mẫu chỉ gồm số phách CÒN CẦN nhập điểm (đã đánh phách, chưa có điểm, không vắng).
+    $q = $pdo->prepare('SELECT p.anonymous_code FROM exam_papers p WHERE p.admission_period_id=:p AND p.exam_subject_id=:s AND p.anonymous_code IS NOT NULL AND p.paper_status="coded" AND p.attendance_status IN ("present","present_penalty") ORDER BY p.anonymous_code');
     $q->execute(['p' => $periodId, 's' => $subjectId]);
     $rows = [];
     foreach ($q as $r) $rows[] = [(string)$r['anonymous_code'], ''];
-    excel_xlsx_download('mau_nhap_diem.xls.xlsx', ['anonymous_code', 'total_score'], $rows);
+    // Ghi dạng văn bản để không mất số 0 đầu của số phách (không phụ thuộc ZipArchive).
+    xlsx_text_download('mau_nhap_diem_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$subject['subject_code']) . '.xlsx', ['Số phách', 'Tổng điểm'], $rows);
 }
 
 if (isset($_GET['download']) && $_GET['download'] === 'errors' && $batchId > 0) {
+    // UC02 luồng 9.1: file lỗi có sẵn cột Tổng điểm để sửa và TẢI LẠI trực tiếp (cột Dòng, Lỗi được bỏ qua khi tải lại).
     $q = $pdo->prepare('SELECT row_number,anonymous_code,error_message FROM exam_score_import_rows r JOIN exam_score_import_batches b ON b.id=r.batch_id WHERE r.batch_id=:b AND b.user_id=:u AND r.is_valid=0 ORDER BY row_number');
     $q->execute(['b' => $batchId, 'u' => (int)auth_user()['id']]);
     $rows = [];
-    foreach ($q as $r) $rows[] = [$r['row_number'], $r['anonymous_code'], $r['error_message']];
-    excel_xlsx_download('loi_nhap_diem.xls.xlsx', ['row', 'anonymous_code', 'error'], $rows);
+    foreach ($q as $r) $rows[] = [(string)$r['row_number'], (string)$r['anonymous_code'], '', (string)$r['error_message']];
+    xlsx_text_download('loi_nhap_diem.xlsx', ['Dòng', 'Số phách', 'Tổng điểm', 'Lỗi'], $rows);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -73,8 +77,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $q->execute(['id' => $batchId, 'u' => (int)auth_user()['id']]); $preview = $q->fetch();
             $message = 'Đã kiểm tra file; chưa lưu điểm.';
         } elseif ($action === 'import_save') {
+            $cq = $pdo->prepare('SELECT valid_rows FROM exam_score_import_batches WHERE id=:id AND user_id=:u');
+            $cq->execute(['id' => $batchId, 'u' => (int)auth_user()['id']]);
+            $savedCount = (int)$cq->fetchColumn();
             save_score_import_batch($pdo, $batchId, (int)auth_user()['id']);
-            $message = 'Đã lưu các dòng hợp lệ từ file.';
+            $message = 'Đã lưu điểm ' . $savedCount . ' bài thi hợp lệ từ file.';
             $batchId = 0;
         }
     } catch (Throwable $e) {
@@ -160,6 +167,9 @@ echo '<p><a href="'.e(url('/ky-thi/grading.php?period_id='.$periodId)).'">Chấm
       </div>
     </div>
     <div class="card-body p-4">
+      <?php if ((int)$preview['valid_rows'] === 0): ?>
+        <div class="alert alert-warning mb-3">Không có dòng hợp lệ để lưu. Tải danh sách các dòng lỗi, sửa điểm trong file rồi tải lên lại.</div>
+      <?php endif; ?>
       <?php if ((int)$preview['invalid_rows'] > 0): ?>
         <div class="mb-3">
           <a class="btn btn-sm btn-outline-danger" href="?period_id=<?= $periodId ?>&subject_id=<?= $subjectId ?>&batch_id=<?= $batchId ?>&download=errors">
@@ -177,7 +187,7 @@ echo '<p><a href="'.e(url('/ky-thi/grading.php?period_id='.$periodId)).'">Chấm
           <button class="btn btn-primary fw-semibold" type="submit">
             Xác nhận lưu các dòng hợp lệ
           </button>
-          <button type="button" class="btn btn-outline-secondary" onclick="history.back()">Hủy bỏ</button>
+          <a class="btn btn-outline-secondary" href="?period_id=<?= $periodId ?>&subject_id=<?= $subjectId ?>" onclick="return confirm('Hủy thao tác nhập điểm? Điểm trong lần kiểm tra này sẽ không được lưu.')">Hủy bỏ</a>
         </form>
       <?php endif; ?>
     </div>
@@ -275,7 +285,7 @@ echo '<p><a href="'.e(url('/ky-thi/grading.php?period_id='.$periodId)).'">Chấm
           <button class="btn btn-primary fw-semibold" type="submit">
             Xác nhận lưu dòng hợp lệ
           </button>
-          <button type="button" class="btn btn-outline-secondary" onclick="history.back()">Hủy bỏ</button>
+          <a class="btn btn-outline-secondary" href="?period_id=<?= $periodId ?>&subject_id=<?= $subjectId ?>" onclick="return confirm('Hủy thao tác nhập điểm? Điểm trong lần kiểm tra này sẽ không được lưu.')">Hủy bỏ</a>
         </form>
       <?php endif; ?>
     </div>
