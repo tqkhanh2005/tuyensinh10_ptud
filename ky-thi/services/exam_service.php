@@ -819,6 +819,20 @@ function match_scores_if_complete(PDO $pdo, int $periodId, int $subjectId): bool
     $pdo->beginTransaction();
     try {
         $subject = exam_subject_context($pdo, $periodId, $subjectId);
+        // UC02 bước 12: chỉ ghép phách khi TOÀN BỘ bài thi của môn đã có điểm, nghĩa là:
+        // (1) mọi thí sinh được xếp phòng trong kỳ đều đã có bài thi môn này (mọi phòng đã lập danh sách),
+        // (2) mọi bài thi đã được điểm danh (không còn bài chưa có trạng thái dự thi),
+        // (3) mọi bài có mặt/bị trừ điểm đã có điểm (kiểm tra bên dưới).
+        // Tránh ghép sớm khi mới xong một vài phòng, làm lộ danh tính trong lúc các phòng khác còn chấm.
+        $missing = $pdo->prepare('SELECT COUNT(*) FROM room_assignments ra
+                                  LEFT JOIN exam_papers ep ON ep.admission_period_id=ra.admission_period_id
+                                       AND ep.candidate_id=ra.candidate_id AND ep.exam_subject_id=:s
+                                  WHERE ra.admission_period_id=:p AND ep.id IS NULL');
+        $missing->execute(['p' => $periodId, 's' => $subjectId]);
+        if ((int)$missing->fetchColumn() > 0) { $pdo->commit(); return false; }
+        $pending = $pdo->prepare('SELECT COUNT(*) FROM exam_papers WHERE admission_period_id=:p AND exam_subject_id=:s AND attendance_status IS NULL');
+        $pending->execute(['p' => $periodId, 's' => $subjectId]);
+        if ((int)$pending->fetchColumn() > 0) { $pdo->commit(); return false; }
         $q = $pdo->prepare('SELECT p.id,p.candidate_id FROM exam_papers p
                             WHERE p.admission_period_id=:p AND p.exam_subject_id=:s AND p.attendance_status IN ("present","present_penalty") FOR UPDATE');
         $q->execute(['p' => $periodId, 's' => $subjectId]);
