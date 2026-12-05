@@ -18,9 +18,11 @@ function exam_organization_state(PDO $pdo,int $period): ?array {
 }
 /** Call inside the writer's transaction: serialize against card release on the period row. */
 function exam_organization_editable(PDO $pdo,int $period): void {
-    if(!period_configuration($pdo,$period))return;
     $q=$pdo->prepare('SELECT status FROM admission_periods WHERE id=? FOR UPDATE');$q->execute([$period]);
-    if($q->fetchColumn()==='closed')throw new RuntimeException('Kỳ tuyển sinh đã đóng.');
+    $status=$q->fetchColumn();
+    if($status===false)throw new InvalidArgumentException('Kỳ tuyển sinh không tồn tại.');
+    if($status==='closed')throw new RuntimeException('Kỳ tuyển sinh đã đóng.');
+    if(!period_configuration($pdo,$period))return;
     if(!empty(exam_organization_state($pdo,$period)['released_at']))throw new RuntimeException('Đã phát hành phiếu dự thi; cấu hình tổ chức thi được khóa.');
     $q=$pdo->prepare('SELECT 1 FROM exam_papers WHERE admission_period_id=? LIMIT 1');$q->execute([$period]);
     if($q->fetchColumn())throw new RuntimeException('Đã lập bài thi; không thể thay đổi tổ chức thi.');
@@ -54,21 +56,24 @@ function exam_schedule_save(PDO $pdo,int $period,array $input,int $actor): int {
         $pdo->commit();return $id;
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
-function exam_number_generate(PDO $pdo,int $period,string $prefix): int {
-    if(!preg_match('/^[A-Z0-9]{1,10}$/',$prefix))throw new InvalidArgumentException('Tiền tố SBD gồm 1–10 chữ in hoa hoặc chữ số.');
-    $pdo->beginTransaction();
+function exam_number_generate(PDO $pdo,int $period,string $prefix='',int $siteId=0): int {
+    $automatic=$prefix==='';
+    $ownTransaction=!$pdo->inTransaction();
+    if($ownTransaction)$pdo->beginTransaction();
     try {
         exam_organization_editable($pdo,$period);
         $state=exam_organization_state($pdo,$period);
+        if($automatic)$prefix=(string)(($state['number_prefix'] ?? '') ?: 'HCM'.strtoupper(base_convert((string)$period,10,36)));
+        if(!preg_match('/^[A-Z0-9]{1,10}$/',$prefix))throw new InvalidArgumentException('Tiền tố SBD gồm 1–10 chữ in hoa hoặc chữ số.');
         if(!empty($state['number_prefix']) && $state['number_prefix']!==$prefix)throw new RuntimeException('Kỳ đã cấp SBD với tiền tố khác. Không đánh lại số đã cấp.');
-        $q=$pdo->prepare('SELECT c.id FROM candidates c JOIN room_assignments ra ON ra.candidate_id=c.id AND ra.admission_period_id=? JOIN exam_rooms r ON r.id=ra.exam_room_id JOIN exam_sites s ON s.id=ra.exam_site_id WHERE c.status="active" AND c.eligible=1 AND EXISTS(SELECT 1 FROM aspirations a WHERE a.candidate_id=c.id AND a.admission_period_id=ra.admission_period_id) ORDER BY s.site_code,r.room_code,c.full_name,c.id');$q->execute([$period]);$ids=array_map('intval',$q->fetchAll(PDO::FETCH_COLUMN));
-        if(!$ids)throw new RuntimeException('Chưa có thí sinh hợp lệ được xếp phòng.');
+        $q=$pdo->prepare('SELECT c.id FROM candidates c JOIN room_assignments ra ON ra.candidate_id=c.id AND ra.admission_period_id=? JOIN exam_rooms r ON r.id=ra.exam_room_id JOIN exam_sites s ON s.id=ra.exam_site_id WHERE c.status="active" AND c.eligible=1 AND (?=0 OR s.id=?) AND EXISTS(SELECT 1 FROM aspirations a WHERE a.candidate_id=c.id AND a.admission_period_id=ra.admission_period_id) ORDER BY s.site_code,r.room_code,c.full_name,c.id');$q->execute([$period,$siteId,$siteId]);$ids=array_map('intval',$q->fetchAll(PDO::FETCH_COLUMN));
+        if(!$ids){if(!$automatic)throw new RuntimeException('Chưa có thí sinh hợp lệ được xếp phòng.');if($ownTransaction)$pdo->commit();return 0;}
         $q=$pdo->prepare('SELECT candidate_id,sequence_no FROM exam_candidate_numbers WHERE admission_period_id=?');$q->execute([$period]);$known=[];$sequence=0;foreach($q as $row){$known[(int)$row['candidate_id']]=true;$sequence=max($sequence,(int)$row['sequence_no']);}
         $insert=$pdo->prepare('INSERT INTO exam_candidate_numbers(admission_period_id,candidate_id,sequence_no,exam_number) VALUES(?,?,?,?)');$count=0;
         foreach($ids as $id){if(isset($known[$id]))continue;$sequence++;$insert->execute([$period,$id,$sequence,$prefix.str_pad((string)$sequence,6,'0',STR_PAD_LEFT)]);$count++;}
         $pdo->prepare('INSERT INTO exam_organization_states(admission_period_id,number_prefix) VALUES(?,?) ON DUPLICATE KEY UPDATE number_prefix=VALUES(number_prefix)')->execute([$period,$prefix]);
-        $pdo->commit();return $count;
-    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+        if($ownTransaction)$pdo->commit();return $count;
+    }catch(Throwable $e){if($ownTransaction && $pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 function exam_organization_readiness(PDO $pdo,int $period): array {
     $count=static function(string $sql,array $params)use($pdo):int{$q=$pdo->prepare($sql);$q->execute($params);return (int)$q->fetchColumn();};$p=[$period];$errors=[];

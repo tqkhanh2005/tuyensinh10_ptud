@@ -23,10 +23,12 @@ $periods=$pdo->query('SELECT id,name FROM admission_periods ORDER BY id DESC')->
 if(isset($_GET['template'])){
  $tplType=in_array($_GET['type']??'',COUNCIL_TYPES,true)?(string)$_GET['type']:'invigilation';
  $tplRoles=array_values(council_member_roles($tplType));
- excel_xlsx_download('mau_thanh_vien_hoi_dong.xlsx',council_import_headers(),[
+ $templateRows=[
   ['Nguyễn Văn A','Trường THCS Nguyễn Du','',$tplRoles[0] ?? '',''],
   ['Trần Thị B','Trường THCS Lê Quý Đôn','b@example.com',$tplRoles[1] ?? ($tplRoles[0] ?? ''),'Coi thi'],
- ]);
+ ];
+ if (($_GET['format'] ?? '') === 'csv') excel_csv_download('mau_thanh_vien_hoi_dong.csv',council_import_headers(),$templateRows);
+ excel_xlsx_download('mau_thanh_vien_hoi_dong.xlsx',council_import_headers(),$templateRows);
 }
 $staff=council_staff($pdo);$sites=council_sites($pdo,$periodId);$subjects=council_subjects($pdo,$periodId);
 if($_SERVER['REQUEST_METHOD']==='POST'){
@@ -78,13 +80,17 @@ admin_layout_start($councilTitle, 'councils', ['Hội đồng thi' => url('/hoi-
 <div class="col-md-6" id="site_wrap"><label class="form-label">Điểm thi phụ trách</label><select class="form-select" name="exam_site_id"><option value="">-- Chọn điểm thi --</option><?php foreach($sites as $s):?><option value="<?=$s['id']?>" <?=$data['exam_site_id']==$s['id']?'selected':''?>><?=e($s['site_code'].' - '.$s['name'])?></option><?php endforeach;?></select></div>
 <fieldset class="col-md-6" id="subject_wrap"><legend class="form-label fs-6">Môn thi phụ trách</legend>
 <?php if(!$subjects):?><div class="alert alert-warning">Kỳ đang chọn chưa có môn thi. Chọn kỳ tuyển sinh đã có môn thi trước khi tạo hội đồng.</div><?php else:?>
-<div class="d-flex flex-column gap-2"><?php foreach($subjects as $s):?><label class="form-check"><input class="form-check-input council-subject" type="<?=in_array($data['council_type'],['question','appeal'],true)?'radio':'checkbox'?>" name="exam_subject_ids[]" value="<?=(int)$s['id']?>" <?=in_array((int)$s['id'],$data['exam_subject_ids'],true)?'checked':''?>><span class="form-check-label"><?=e($s['subject_code'].' — '.$s['name'])?></span></label><?php endforeach;?></div>
+<label for="single_subject" class="visually-hidden">Môn thi phụ trách</label>
+<select class="form-select" id="single_subject" name="exam_subject_ids[]" <?=in_array($data['council_type'],['question','appeal'],true)?'required':'disabled hidden'?>>
+<option value="">-- Chọn môn thi --</option><?php foreach($subjects as $s):?><option value="<?=(int)$s['id']?>" <?=((int)($data['exam_subject_ids'][0] ?? 0)===(int)$s['id'])?'selected':''?>><?=e($s['subject_code'].' — '.$s['name'])?></option><?php endforeach;?></select>
+<div id="multiple_subjects" <?=in_array($data['council_type'],['question','appeal'],true)?'hidden':''?>><?php foreach($subjects as $s):?><label class="form-check"><input class="form-check-input council-subject" type="checkbox" name="exam_subject_ids[]" value="<?=(int)$s['id']?>" <?=in_array((int)$s['id'],$data['exam_subject_ids'],true)?'checked':''?> <?= $data['council_type']!=='grading'?'disabled':'' ?>><span class="form-check-label"><?=e($s['subject_code'].' — '.$s['name'])?></span></label><?php endforeach;?></div>
 <div class="form-text" id="subject_hint">Hội đồng chấm thi chọn một hoặc nhiều môn. Hội đồng ra đề/phúc khảo chọn đúng một môn.</div>
 <?php endif;?></fieldset>
 <hr class="my-4"><h2 class="h5 fw-bold">Thành viên</h2><p class="text-muted small">Chỉ cán bộ đang hoạt động mới được chọn. Hội đồng chấm thi phải có ít nhất một Cán bộ nhập phách và một Cán bộ nhập điểm, do hai cán bộ khác nhau đảm nhiệm.</p>
 <div class="border rounded-3 p-3 mb-3 bg-light">
-<div class="fw-semibold mb-1">Nhập nhanh thành viên từ Excel</div>
-<div class="small text-muted mb-2">File gồm các cột: Họ và tên, Đơn vị công tác, Email (không bắt buộc), Vai trò, Nhiệm vụ. Cán bộ được nhận diện theo Email, hoặc theo Họ tên + Đơn vị công tác. Hội đồng coi thi: để trống Vai trò thì tính là Cán bộ coi thi. <a href="?template=1&amp;type=<?=e($data['council_type'])?>">Tải file mẫu</a></div>
+<div class="fw-semibold mb-1">Nhập nhanh thành viên từ Excel (.xlsx) hoặc CSV (.csv)</div>
+<div class="small text-muted mb-2">File gồm các cột: Họ và tên, Đơn vị công tác, Email (không bắt buộc), Vai trò, Nhiệm vụ. Thay các dòng minh họa bằng cán bộ đang có trong hệ thống. Cán bộ được nhận diện theo Email, hoặc theo Họ tên + Đơn vị công tác. Hội đồng coi thi: để trống Vai trò thì tính là Cán bộ coi thi. Tối đa 2 MB.
+<a class="council-template" data-format="xlsx" href="?template=1&amp;format=xlsx&amp;type=<?=e($data['council_type'])?>">Tải mẫu .xlsx</a> · <a class="council-template" data-format="csv" href="?template=1&amp;format=csv&amp;type=<?=e($data['council_type'])?>">Tải mẫu .csv</a></div>
 <div class="d-flex flex-wrap gap-2"><input class="form-control w-auto flex-grow-1" type="file" name="members_excel" accept=".xlsx,.csv"><button class="btn btn-outline-primary" type="submit" name="action" value="import_members" formnovalidate>Nhập từ file</button></div>
 </div>
 <div id="members"></div><button type="button" class="btn btn-outline-primary mt-2" id="add_member">+ Thêm thành viên</button>
@@ -102,12 +108,17 @@ function roleOptions(value=''){
 function sync(){
 const single=['question','appeal'].includes(type.value);
 document.getElementById('create_council').disabled=type.value!=='invigilation' && !document.querySelector('.council-subject');
-let kept=false;
+const select=document.getElementById('single_subject');
+const multiple=document.getElementById('multiple_subjects');
+if(select){
+ if(single && select.disabled){const checked=document.querySelector('.council-subject:checked');if(checked)select.value=checked.value;}
+ select.disabled=!single;select.required=single;select.hidden=!single;
+}
+if(multiple)multiple.hidden=single;
 document.querySelectorAll('.council-subject').forEach(input=>{
- input.type=single?'radio':'checkbox';
- input.disabled=type.value==='invigilation';
- if(single && input.checked){if(kept)input.checked=false;kept=true;}
+ input.disabled=type.value!=='grading';
 });
+document.querySelectorAll('.council-template').forEach(link=>{link.href='?template=1&format='+link.dataset.format+'&type='+encodeURIComponent(type.value);});
 document.getElementById('site_wrap').style.display=type.value==='invigilation'?'block':'none';document.getElementById('subject_wrap').style.display=type.value==='invigilation'?'none':'block';document.querySelectorAll('[name="role_name[]"]').forEach(select=>{const value=select.value;select.innerHTML=roleOptions(value);});}
 document.getElementById('add_member').onclick=()=>addMember();if(initialMembers.length)initialMembers.forEach(addMember);else addMember();type.onchange=sync;sync();
 </script>

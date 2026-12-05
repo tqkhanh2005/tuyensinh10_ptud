@@ -38,7 +38,8 @@ function create_exam_site(PDO $pdo, array $d): int {
     if (!$period->fetchColumn()) {
         throw new InvalidArgumentException('Kỳ tuyển sinh không tồn tại.');
     }
-    $pdo->beginTransaction();
+    $ownTransaction = !$pdo->inTransaction();
+    if ($ownTransaction) $pdo->beginTransaction();
     try {
         exam_organization_editable($pdo,$periodId);
     $s = $pdo->prepare('INSERT INTO exam_sites(admission_period_id,school_id,site_code,name,address,capacity,status)
@@ -51,8 +52,8 @@ function create_exam_site(PDO $pdo, array $d): int {
         'address' => trim((string)($d['address'] ?? '')) ?: null,
         'cap' => $capacity
     ]);
-    $id=(int)$pdo->lastInsertId();$pdo->commit();return $id;
-    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+    $id=(int)$pdo->lastInsertId();if($ownTransaction)$pdo->commit();return $id;
+    }catch(Throwable $e){if($ownTransaction && $pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 
 function create_exam_room(PDO $pdo, array $d): int {
@@ -68,7 +69,8 @@ function create_exam_room(PDO $pdo, array $d): int {
     if (!$site) {
         throw new InvalidArgumentException('Điểm thi không tồn tại.');
     }
-    $pdo->beginTransaction();
+    $ownTransaction = !$pdo->inTransaction();
+    if ($ownTransaction) $pdo->beginTransaction();
     try {
         exam_organization_editable($pdo,(int)$site['admission_period_id']);
         $lock=$pdo->prepare('SELECT capacity FROM exam_sites WHERE id=? FOR UPDATE');$lock->execute([$siteId]);$cap=(int)$lock->fetchColumn();
@@ -82,8 +84,8 @@ function create_exam_room(PDO $pdo, array $d): int {
         'name' => trim((string)$d['name']),
         'cap' => $capacity
     ]);
-    $id=(int)$pdo->lastInsertId();$pdo->commit();return $id;
-    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+    $id=(int)$pdo->lastInsertId();if($ownTransaction)$pdo->commit();return $id;
+    }catch(Throwable $e){if($ownTransaction && $pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 
 /**
@@ -331,6 +333,7 @@ function save_room_assignments(PDO $pdo, int $periodId, int $siteId, array $assi
             $up->execute(['p' => $periodId, 'c' => $candidateId, 's' => $siteId, 'r' => $roomId]);
             $rooms[$roomId]['count']++;
         }
+        if(exam_organization_schema($pdo))exam_number_generate($pdo,$periodId,'',$siteId);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -348,6 +351,7 @@ function exam_organization_allocate_all(PDO $pdo,int $periodId): void {
         foreach(allocation_preview($pdo,$periodId) as $candidate=>$site)$insert->execute([$periodId,$candidate,$site]);
         $insert=$pdo->prepare('INSERT INTO room_assignments(admission_period_id,candidate_id,exam_site_id,exam_room_id) VALUES(?,?,?,?)');
         foreach(exam_sites($pdo,$periodId) as $site)foreach(room_preview($pdo,$periodId,(int)$site['id']) as $candidate=>$room)$insert->execute([$periodId,$candidate,$site['id'],$room]);
+        if(exam_organization_schema($pdo))exam_number_generate($pdo,$periodId);
         $pdo->commit();
     } catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }

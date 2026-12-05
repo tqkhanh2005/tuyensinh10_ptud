@@ -26,17 +26,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $assignments = (array)($_POST['room'] ?? []);
         if (($_POST['mode'] ?? '') === 'auto') $assignments = room_preview($pdo, $periodId, $siteId);
         save_room_assignments($pdo, $periodId, $siteId, $assignments);
-        $message = 'Sắp xếp thí sinh vào phòng thi thành công.';
+        $message = 'Đã xếp phòng và tự động cấp SBD cho thí sinh hợp lệ. SBD đã cấp được giữ nguyên.';
     } catch (Throwable $e) {
         $error = $e->getMessage();
     }
 }
-$q = $pdo->prepare("SELECT c.id,c.candidate_code,c.full_name,ra.exam_room_id AS assigned_room_id
+$q = $pdo->prepare("SELECT c.id,c.candidate_code,c.full_name,n.exam_number,ra.exam_room_id AS assigned_room_id
                   FROM candidates c
                   JOIN exam_allocations a ON a.candidate_id=c.id
                     AND a.admission_period_id=:p AND a.exam_site_id=:s
                   LEFT JOIN room_assignments ra
                     ON ra.candidate_id=c.id AND ra.admission_period_id=:p2
+                  LEFT JOIN exam_candidate_numbers n ON n.candidate_id=c.id AND n.admission_period_id=a.admission_period_id
                   WHERE c.status='active' AND c.eligible=1
                   ORDER BY c.candidate_code,c.id");
 $q->execute(['p' => $periodId, 's' => $siteId, 'p2' => $periodId]);
@@ -54,7 +55,7 @@ $rooms = exam_rooms($pdo, $siteId);
                 <th>Phòng</th>
             </tr>
             <?php foreach ($candidates as $c): ?><tr>
-                    <td><?= e($c['candidate_code']) ?></td>
+                    <td><?= e($c['exam_number'] ?? 'Chưa cấp') ?></td>
                     <td><?= e($c['full_name']) ?></td>
                     <td>
                         <select name="room[<?= $c['id'] ?>]">

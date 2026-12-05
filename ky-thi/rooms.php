@@ -14,16 +14,24 @@ require_route_role(__FILE__);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/services/exam_service.php';
+require_once __DIR__ . '/services/exam_directory_import.php';
 require_permission('room.assign'); // Chủ tịch Hội đồng coi thi tạo phòng cho điểm thi của hội đồng mình
 $pdo = db();
 $siteId = (int)($_GET['site_id'] ?? $_POST['site_id'] ?? 0);
 $context=$pdo->prepare('SELECT admission_period_id FROM exam_sites WHERE id=?');$context->execute([$siteId]);$periodId=(int)$context->fetchColumn();
 $error = '';
+if (isset($_GET['template'])) exam_directory_template('rooms', (string)$_GET['template']);
 if ($siteId < 1) $error = 'Hội đồng chưa được gắn điểm thi. Nhờ Sở GD&ĐT cập nhật điểm thi phụ trách cho hội đồng.';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     try {
-        create_exam_room($pdo, $_POST);
+        if (($_POST['action'] ?? '') === 'import') {
+            $count = exam_directory_upload($pdo, 'rooms', $siteId, $_FILES['directory_file'] ?? []);
+        } else {
+            create_exam_room($pdo, array_merge($_POST, ['site_id'=>$siteId]));
+            $count = 1;
+        }
+        $_SESSION['exam_rooms_notice'] = 'Đã tạo '.$count.' phòng thi.';
         header('Location: ' . url('/ky-thi/rooms.php?site_id=' . $siteId));
         exit;
     } catch (Throwable $e) {
@@ -31,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $rooms = exam_rooms($pdo, $siteId);
+$notice = $_SESSION['exam_rooms_notice'] ?? ''; unset($_SESSION['exam_rooms_notice']);
 
 require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
@@ -57,6 +66,17 @@ admin_layout_start('Tạo phòng thi', 'councils', [
 <?php endif; ?>
 
 <!-- Form thêm phòng -->
+<?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
+<div class="card border-0 shadow-sm rounded-4 mb-4"><div class="card-body p-4">
+  <h2 class="h5">Tạo phòng thi từ Excel / CSV</h2>
+  <p>Nhập các cột Mã phòng, Tên phòng, Sức chứa. Phòng được tạo tại điểm thi đang chọn. Tối đa 1000 dòng, 2 MB; tổng sức chứa phòng không vượt sức chứa điểm thi. Nếu có dòng lỗi, toàn bộ tệp sẽ không được lưu.</p>
+  <p><a href="?site_id=<?= $siteId ?>&amp;template=xlsx">Tải mẫu Excel (.xlsx)</a> · <a href="?site_id=<?= $siteId ?>&amp;template=csv">Tải mẫu CSV</a></p>
+  <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2">
+    <?= csrf_field() ?><input type="hidden" name="site_id" value="<?= $siteId ?>"><input type="hidden" name="action" value="import">
+    <label for="rooms_file" class="visually-hidden">Tệp phòng thi</label><input id="rooms_file" class="form-control w-auto" type="file" name="directory_file" accept=".xlsx,.csv" required>
+    <button class="btn btn-primary" <?= $siteId < 1 ? 'disabled' : '' ?>>Nhập phòng thi</button>
+  </form>
+</div></div>
 <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
   <div class="card-header bg-white border-bottom py-3 px-4">
     <h6 class="mb-0 fw-bold text-dark">Thêm phòng thi mới</h6>

@@ -14,14 +14,22 @@ require_route_role(__FILE__);
 require_once __DIR__ . '/../includes/core/config.php';
 require_once __DIR__ . '/../includes/core/auth.php';
 require_once __DIR__ . '/services/exam_service.php';
+require_once __DIR__ . '/services/exam_directory_import.php';
 require_permission('exam.manage');
 $pdo = db();
 $periodId = (int)($_POST['period_id'] ?? $_GET['period_id'] ?? $pdo->query('SELECT MAX(id) FROM admission_periods')->fetchColumn());
 $error = '';
+if (isset($_GET['template'])) exam_directory_template('sites', (string)$_GET['template']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     try {
-        create_exam_site($pdo, $_POST);
+        if (($_POST['action'] ?? '') === 'import') {
+            $count = exam_directory_upload($pdo, 'sites', $periodId, $_FILES['directory_file'] ?? []);
+        } else {
+            create_exam_site($pdo, $_POST);
+            $count = 1;
+        }
+        $_SESSION['exam_sites_notice'] = 'Đã tạo '.$count.' điểm thi.';
         header('Location: ' . url('/ky-thi/sites.php?period_id=' . $periodId));
         exit;
     } catch (Throwable $e) {
@@ -29,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $sites = exam_sites($pdo, $periodId);
+$notice = $_SESSION['exam_sites_notice'] ?? ''; unset($_SESSION['exam_sites_notice']);
 
 require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
@@ -52,6 +61,17 @@ admin_layout_start('Quản lý điểm thi', 'councils', [
 <?php endif; ?>
 
 <!-- Form thêm điểm thi -->
+<?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
+<div class="card border-0 shadow-sm rounded-4 mb-4"><div class="card-body p-4">
+  <h2 class="h5">Tạo điểm thi từ Excel / CSV</h2>
+  <p>Nhập các cột Mã điểm thi, Tên điểm thi, Địa chỉ, Sức chứa. Tối đa 1000 dòng, 2 MB. Nếu có dòng lỗi, toàn bộ tệp sẽ không được lưu.</p>
+  <p><a href="?period_id=<?= $periodId ?>&amp;template=xlsx">Tải mẫu Excel (.xlsx)</a> · <a href="?period_id=<?= $periodId ?>&amp;template=csv">Tải mẫu CSV</a></p>
+  <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2">
+    <?= csrf_field() ?><input type="hidden" name="period_id" value="<?= $periodId ?>"><input type="hidden" name="action" value="import">
+    <label for="sites_file" class="visually-hidden">Tệp điểm thi</label><input id="sites_file" class="form-control w-auto" type="file" name="directory_file" accept=".xlsx,.csv" required>
+    <button class="btn btn-primary">Nhập điểm thi</button>
+  </form>
+</div></div>
 <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
   <div class="card-header bg-white border-bottom py-3 px-4">
     <h6 class="mb-0 fw-bold text-dark">Thêm điểm thi mới</h6>

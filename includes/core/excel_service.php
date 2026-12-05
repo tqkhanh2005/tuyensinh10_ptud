@@ -8,10 +8,11 @@
  */
 
 declare(strict_types=1);
+require_once __DIR__.'/spreadsheet_archive.php';
 
 /**
  * Minimal Excel interchange helpers for UC01/UC02.
- * Supports XLSX when ZipArchive is available, plus CSV/SpreadsheetML fallback.
+ * Supports XLSX through ZipArchive or PharData, plus CSV/SpreadsheetML.
  * The requirements do not prescribe a single official Excel file format.
  * [MISSING SPECIFICATION] official template MIME/format.
  */
@@ -53,18 +54,8 @@ function excel_xml_download(string $filename, array $headers, array $rows): void
 
 function excel_xlsx_bytes(array $headers, array $rows): string
 {
-    if (!class_exists('ZipArchive')) {
-        throw new RuntimeException('Máy chủ chưa bật ZipArchive để tạo XLSX.');
-    }
-
-    $tmp = tempnam(sys_get_temp_dir(), 'xlsx_');
-    if ($tmp === false) throw new RuntimeException('Không thể tạo file Excel tạm.');
-
+    $zip = new SpreadsheetArchive();
     try {
-        $zip = new ZipArchive();
-        if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new RuntimeException('Không thể tạo file Excel.');
-        }
 
         // Accept both string and numeric cell values. Keep numeric values numeric
         // in the XLSX cell so export does not change their data type. Strings stay
@@ -148,26 +139,14 @@ function excel_xlsx_bytes(array $headers, array $rows): string
         $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
         $zip->addFromString('xl/sharedStrings.xml', $sharedXml);
 
-        if ($zip->close() !== true) {
-            throw new RuntimeException('Không thể hoàn tất file Excel.');
-        }
-
-        $bytes = file_get_contents($tmp);
-        if ($bytes === false || $bytes === '') {
-            throw new RuntimeException('Không thể đọc file Excel đã tạo.');
-        }
-        return $bytes;
+        return $zip->bytes();
     } finally {
-        if (is_file($tmp)) unlink($tmp);
+        unset($zip);
     }
 }
 
 function excel_xlsx_download(string $filename, array $headers, array $rows): void
 {
-    if (!class_exists('ZipArchive')) {
-        excel_xml_download(preg_replace('/\.xlsx$/i', '.xls', $filename), $headers, $rows);
-    }
-
     $bytes = excel_xlsx_bytes($headers, $rows);
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="' . basename($filename) . '"');
@@ -185,8 +164,8 @@ function excel_csv_download(string $filename, array $headers, array $rows): void
     $out = fopen('php://output', 'wb');
     if ($out === false) throw new RuntimeException('Không thể tạo file CSV.');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, $headers);
-    foreach ($rows as $row) fputcsv($out, $row);
+    fputcsv($out, $headers, ',', '"', '');
+    foreach ($rows as $row) fputcsv($out, $row, ',', '"', '');
     fclose($out);
     exit;
 }
@@ -202,8 +181,18 @@ function excel_parse_csv(string $path): array
 {
     $fh = fopen($path, 'rb');
     if (!$fh) throw new RuntimeException('Không thể đọc file.');
+    $start = fread($fh, 3) === "\xEF\xBB\xBF" ? 3 : 0;
+    fseek($fh, $start);
+    $sample = fgets($fh);
+    fseek($fh, $start);
+    $delimiter = ',';
+    $columns = 0;
+    foreach ([',', ';', "\t"] as $candidate) {
+        $count = count(str_getcsv((string)$sample, $candidate, '"', ''));
+        if ($count > $columns) { $columns = $count; $delimiter = $candidate; }
+    }
     $rows = [];
-    while (($row = fgetcsv($fh)) !== false) {
+    while (($row = fgetcsv($fh, 0, $delimiter, '"', '')) !== false) {
         $row = array_map(static fn($v) => trim((string)$v), $row);
         if ($rows === [] && isset($row[0])) {
             // UTF-8 BOM is a transport/encoding marker, not part of the header value.
@@ -232,9 +221,7 @@ function excel_parse_spreadsheetml(string $content): array
 
 function excel_parse_xlsx(string $path): array
 {
-    if (!class_exists('ZipArchive')) throw new InvalidArgumentException('Máy chủ chưa bật ZipArchive để đọc XLSX.');
-    $zip = new ZipArchive();
-    if ($zip->open($path) !== true) throw new InvalidArgumentException('File XLSX không hợp lệ.');
+    $zip = new SpreadsheetArchive($path);
     $shared = [];
     $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
     if ($sharedXml !== false) {
