@@ -8,6 +8,7 @@
  */
 declare(strict_types=1);
 require_once __DIR__.'/../../includes/core/db.php';
+require_once __DIR__.'/../../ky-thi/services/score_penalty.php';
 require_once __DIR__.'/../../includes/core/auth.php';
 require_once __DIR__.'/../../ky-thi/services/exam_grading_service.php';
 require_once __DIR__.'/../../tuyen-sinh/services/admission_selection_service.php';
@@ -129,7 +130,12 @@ function public_exam_results(PDO $pdo,int $periodId,?int $candidateId=null):arra
           JOIN exam_subjects es ON es.id=ep.exam_subject_id LEFT JOIN appeal_requests ar ON ar.exam_paper_id=ep.id AND ar.status="completed" LEFT JOIN appeal_results apr ON apr.appeal_request_id=ar.id WHERE ep.admission_period_id=:p';
     $params=['p'=>$periodId];
     if($candidateId!==null){$sql.=' AND c.id=:c';$params['c']=$candidateId;}
-    $sql.=' ORDER BY c.full_name,es.id'; $q=$pdo->prepare($sql);$q->execute($params);return $q->fetchAll();
+    $sql.=' ORDER BY c.full_name,es.id'; $q=$pdo->prepare($sql);$q->execute($params);$rows=$q->fetchAll();
+    foreach ($rows as &$row) {
+        $row['total_score'] = exam_effective_score($row['total_score'] === null ? null : (float)$row['total_score'], $row['attendance_status'], $row['penalty_percent'] === null ? null : (int)$row['penalty_percent']);
+    }
+    unset($row);
+    return $rows;
 }
 function public_admission_results(PDO $pdo,int $periodId,?int $candidateId=null):array {
     if(!admission_results_published($pdo,$periodId)) throw new RuntimeException('Kết quả tuyển sinh chưa được công bố.');

@@ -32,7 +32,7 @@ function role_route_policy(): array
     $add(['teacher_thcs'], ['thi-sinh/index.php','thi-sinh/create.php','thi-sinh/edit.php','thi-sinh/delete.php','thi-sinh/import.php','thi-sinh/template.php','dieu-chinh/index.php','dieu-chinh/review.php','giao-vien/students.php']);
     $add(['teacher_thcs','teacher_thpt'], ['giao-vien/index.php']);
     $add(['teacher_thpt'], ['giao-vien/admitted.php','trung-tuyen/index.php']);
-    $add(['candidate'], ['thi-sinh/portal.php','nguyen-vong/index.php','ky-thi/card.php','ket-qua/exam.php','ket-qua/admission.php','ket-qua/quotas.php','tuyen-sinh/results.php','chi-tieu/public.php','dieu-chinh/create.php','phuc-khao/track.php','phuc-khao/register.php','nhap-hoc/confirm.php','nhap-hoc/receipt.php','ket-qua.php']);
+    $add(['candidate'], ['thi-sinh/portal.php','nguyen-vong/index.php','ky-thi/card.php','ket-qua/exam.php','ket-qua/admission.php','ket-qua/quotas.php','tuyen-sinh/results.php','chi-tieu/public.php','dieu-chinh/create.php','phuc-khao/track.php','phuc-khao/register.php','nhap-hoc/confirm.php','nhap-hoc/receipt.php']);
     $add(['council_chair','paper_officer','score_officer','appeal_officer'], ['hoi-dong/dashboard.php']);
     $add(['council_chair'], ['ky-thi/rooms.php','ky-thi/rooms_assign.php','ky-thi/room_allocation.php','ky-thi/room_directory.php','ky-thi/invigilators.php','ky-thi/organization_invigilators.php']);
     $add(['paper_officer'], ['ky-thi/papers.php','ky-thi/attendance.php']);
@@ -89,7 +89,7 @@ function auth_council_scope(): ?array
 function require_route_role(string $file): void
 {
     $route=ltrim(str_replace('\\','/',substr($file,strlen(dirname(__DIR__,2)))), '/');
-    if(in_array($route,['index.php','tai-khoan/login.php','api/captcha.php','router.php'],true))return;
+    if(in_array($route,['index.php','ket-qua.php','tai-khoan/login.php','api/captcha.php','router.php'],true))return;
     if($route==='tai-khoan/create_user.php' && PHP_SAPI==='cli')return;
     $roles=role_route_policy()[$route] ?? [];
     require_role($roles);

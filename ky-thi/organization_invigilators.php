@@ -22,6 +22,7 @@ $siteId = (int)$scope['exam_site_id'];
 $periodId = (int)$scope['admission_period_id'];
 $req = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') ? $_POST : $_GET;
 $subjectId = (int)($req['subject_id'] ?? 0);
+$selectedRoomId = (int)($req['room_id'] ?? 0);
 
 $siteQ = $pdo->prepare('SELECT name,address,status FROM exam_sites WHERE id=?');
 $siteQ->execute([$siteId]);
@@ -51,7 +52,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 $overview = invigilator_site_overview($pdo, $siteId, $periodId);
 if ($subjectId && !isset($overview[$subjectId])) $subjectId = 0;
+if (!$subjectId && $overview) $subjectId = (int)array_key_first($overview);
 $current = $subjectId ? $overview[$subjectId] : null;
+if (!$current || !isset($current['rooms'][$selectedRoomId])) $selectedRoomId = 0;
 $candidates = [];
 $firstRoom = $pdo->prepare('SELECT id FROM exam_rooms WHERE exam_site_id=? LIMIT 1');
 $firstRoom->execute([$siteId]);
@@ -136,16 +139,31 @@ workflow_layout_start('Phân công cán bộ coi thi', 'exam');
     <span class="small text-muted">Một cán bộ chỉ coi một phòng trong cùng ca thi</span>
   </div>
   <?php if (!$current['rooms']): ?>
-    <div class="card-body text-muted">Chưa có phòng thi nào có thí sinh tại điểm thi này.</div>
+    <div class="card-body text-muted">Chưa có phòng thi nào tại điểm thi này.</div>
   <?php else: ?>
+  <form method="get" class="card-body border-bottom">
+    <input type="hidden" name="subject_id" value="<?= (int)$subjectId ?>">
+    <label class="form-label" for="room-filter">Chọn phòng để phân công</label>
+    <div class="d-flex gap-2">
+      <select class="form-select" id="room-filter" name="room_id">
+        <option value="0">Tất cả phòng thi</option>
+        <?php foreach ($current['rooms'] as $rid => $cell): ?>
+          <option value="<?= (int)$rid ?>"<?= $selectedRoomId === (int)$rid ? ' selected' : '' ?>><?= e((string)$cell['room']['name']) ?> (<?= (int)$cell['room']['candidates'] ?> thí sinh)</option>
+        <?php endforeach; ?>
+      </select>
+      <button type="submit" class="btn btn-outline-primary text-nowrap">Xem phòng</button>
+    </div>
+    <div class="form-text">Có thể phân công trước cho phòng chưa có thí sinh. Chọn môn thi ở bảng trên để phân công theo từng ca.</div>
+  </form>
   <form method="post" id="inv-form">
+    <input type="hidden" name="room_id" value="<?= $selectedRoomId ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="subject_id" value="<?= (int)$subjectId ?>">
     <div class="table-responsive">
       <table class="table align-middle mb-0">
         <thead><tr><th>Phòng thi</th><th class="text-center">Thí sinh</th><th>Giám thị 1</th><th>Giám thị 2</th></tr></thead>
         <tbody>
-        <?php foreach ($current['rooms'] as $rid => $cell): $assigned = $cell['invigilator_1'] && $cell['invigilator_2']; ?>
+        <?php foreach ($current['rooms'] as $rid => $cell): if ($selectedRoomId && $selectedRoomId !== (int)$rid) continue; ?>
           <tr>
             <td><?= e((string)$cell['room']['name']) ?></td>
             <td class="text-center"><?= (int)$cell['room']['candidates'] ?></td>
@@ -188,8 +206,8 @@ workflow_layout_start('Phân công cán bộ coi thi', 'exam');
 </div>
 <?php if ($current['idle']): ?>
 <div class="card mt-3 border-warning">
-  <div class="card-header fw-semibold">Phân công còn sót ở phòng không có thí sinh (<?= count($current['idle']) ?>)</div>
-  <div class="card-body small text-muted pb-0">Các phòng này không có thí sinh nên không cần giám thị. Cán bộ đang bị giữ ở đây sẽ không thể phân công phòng khác cùng ca; hãy gỡ để giải phóng.</div>
+  <div class="card-header fw-semibold">Phân công ở phòng chưa có thí sinh (<?= count($current['idle']) ?>)</div>
+  <div class="card-body small text-muted pb-0">Các phòng này chưa có thí sinh. Có thể giữ phân công để chuẩn bị trước, hoặc gỡ nếu không sử dụng phòng để cán bộ có thể coi phòng khác cùng ca.</div>
   <table class="table table-sm align-middle mb-0">
     <thead><tr><th>Phòng thi</th><th>Vị trí</th><th>Cán bộ</th><th></th></tr></thead>
     <tbody>

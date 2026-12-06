@@ -9,6 +9,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/../../includes/core/auth.php';
 require_once __DIR__.'/../../includes/core/testing.php';
+require_once __DIR__.'/../../ky-thi/services/score_penalty.php';
 require_once __DIR__.'/../../ky-thi/services/exam_grading_service.php';
 
 function selection_json(array $value): string {return json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);}
@@ -90,7 +91,7 @@ function selection_plan(array $input,array $resolutions=[]): array {
             $penalty=(int)($p['penalty_percent'] ?? 0);
             if($p['attendance_status']==='present_penalty' && !in_array($penalty,[25,50,100],true)){$reasons[]='Có mức xử phạt không hợp lệ.';continue;}
             if($p['attendance_status']==='present' && $penalty!==0){$reasons[]='Mức xử phạt không khớp điểm danh.';continue;}
-            $effective=round($raw*(100-$penalty)/100,2);$sum+=$effective;$subject_scores[$name]=$effective;if($effective<=0)$reasons[]='Môn '.$name.' có điểm 0 sau xử lý điểm.';
+            $effective=exam_effective_score($raw,$p['attendance_status'],$penalty);$sum+=$effective;$subject_scores[$name]=$effective;if($effective<=0)$reasons[]='Môn '.$name.' có điểm 0 sau xử lý điểm.';
         }
         if(isset($reviews[$id])){$r=$reviews[$id];$policy=$input['policy'];if(!isset($policy['priority_groups'][$r['priority_group']],$policy['encouragement_awards'][$r['award_group']]) || trim($r['evidence'])==='')$reasons[]='Hồ sơ điểm cộng chưa hợp lệ.';
             else $bonus=min((float)$policy['bonus_cap'],(float)$policy['priority_groups'][$r['priority_group']]+(float)$policy['encouragement_awards'][$r['award_group']]);

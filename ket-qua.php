@@ -21,6 +21,9 @@ $bodyClass = 'bg-light';
 
 $searchResult = null;
 $searchError = null;
+$pdo = db();
+$publishedPeriods = $pdo->query('SELECT p.id,p.name,p.academic_year FROM admission_periods p WHERE EXISTS (SELECT 1 FROM publication_events pe WHERE pe.admission_period_id=p.id AND pe.publication_type IN ("exam_results","admission_results") AND pe.status="published") ORDER BY p.id DESC')->fetchAll();
+$periodId = (int)($_POST['period_id'] ?? $_GET['period_id'] ?? ($publishedPeriods[0]['id'] ?? 0));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
@@ -40,27 +43,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$validCaptcha) {
         $searchError = 'Mã xác nhận không chính xác hoặc đã hết hạn. Vui lòng nhập lại mã mới.';
-    } elseif (empty($cccd)) {
+    } elseif (!in_array($periodId, array_map('intval', array_column($publishedPeriods, 'id')), true)) {
+        $searchError = 'Kỳ tuyển sinh chưa công bố kết quả.';
+    } elseif (!preg_match('/^[a-zA-Z0-9]{1,50}$/D', $cccd)) {
         $searchError = 'Vui lòng nhập Số báo danh hoặc CCCD/Định danh cá nhân.';
     } else {
         try {
             $pdo = db();
             $candidateStmt = $pdo->prepare(
-                'SELECT id, candidate_code, national_id, full_name, date_of_birth, gender,
-                        exam_number, exam_site_name, exam_room_name, exam_schedule
-                 FROM candidates
-                 WHERE user_id = :owner AND (national_id = :identifier
-                    OR candidate_code = :code
-                    OR exam_number = :number)
-                 LIMIT 1'
+                'SELECT c.id,c.candidate_code,c.full_name,n.exam_number
+                 FROM candidates c
+                 LEFT JOIN exam_candidate_numbers n ON n.candidate_id=c.id AND n.admission_period_id=:period
+                 WHERE (c.national_id=:identifier OR c.candidate_code=:code OR n.exam_number=:number)
+                 AND (EXISTS (SELECT 1 FROM exam_papers ep WHERE ep.candidate_id=c.id AND ep.admission_period_id=:exam_period)
+                      OR EXISTS (SELECT 1 FROM admission_results ar WHERE ar.candidate_id=c.id AND ar.admission_period_id=:admission_period))
+                 LIMIT 2'
             );
-            $candidateStmt->execute(['owner'=>(int)auth_user()['user_id'],'identifier'=>$cccd,'code'=>$cccd,'number'=>$cccd]);
-            $candidate = $candidateStmt->fetch(PDO::FETCH_ASSOC);
+            $candidateStmt->execute(['period'=>$periodId,'exam_period'=>$periodId,'admission_period'=>$periodId,'identifier'=>$cccd,'code'=>$cccd,'number'=>$cccd]);
+            $matches = $candidateStmt->fetchAll(PDO::FETCH_ASSOC);
+            $candidate = count($matches) === 1 ? $matches[0] : null;
 
             if (!$candidate) {
                 $searchError = 'Không tìm thấy hồ sơ phù hợp với thông tin tra cứu.';
             } else {
-                $periodId = current_admission_period_id($pdo);
                 $examRows = exam_results_published($pdo, $periodId)
                     ? public_exam_results($pdo, $periodId, (int)$candidate['id'])
                     : [];
@@ -104,7 +109,8 @@ require __DIR__ . '/includes/layout/navbar.php';
           <i class="fas fa-graduation-cap fa-2x"></i>
         </div>
         <h1 class="h2 fw-bold text-dark mb-2">Tra cứu Kết quả Tuyển sinh Lớp 10</h1>
-        <p class="text-muted mb-0">Tra cứu điểm thi và kết quả xét tuyển lớp 10 tại TP.HCM.</p>
+        <p class="text-muted mb-0">Tra cứu điểm thi và kết quả xét tuyển đã công bố, không cần đăng nhập.</p>
+        <p class="small text-muted mt-2">Đăng ký phúc khảo và xác nhận nhập học chỉ thực hiện trong tài khoản thí sinh.</p>
       </div>
 
       <!-- Thông báo lỗi (nếu có) -->
@@ -120,7 +126,15 @@ require __DIR__ . '/includes/layout/navbar.php';
 
       <!-- Card Form tra cứu -->
       <div class="card border-0 shadow-sm rounded-4 bg-white p-4 p-md-5 mb-4">
-        <form method="post" action="<?= url('/ket-qua.php') ?><?=csrf_field()?>">
+        <form method="post" action="<?= e(url('/ket-qua.php')) ?>">
+          <?=csrf_field()?>
+          <div class="mb-4">
+            <label for="lookup-period" class="form-label fw-bold">Kỳ tuyển sinh</label>
+            <select id="lookup-period" name="period_id" class="form-select" required>
+              <?php foreach ($publishedPeriods as $p): ?><option value="<?= (int)$p['id'] ?>" <?= $periodId === (int)$p['id'] ? 'selected' : '' ?>><?= e($p['name'].' — '.$p['academic_year']) ?></option><?php endforeach; ?>
+              <?php if (!$publishedPeriods): ?><option value="">Chưa có kỳ tuyển sinh công bố kết quả</option><?php endif; ?>
+            </select>
+          </div>
           <!-- Nhập SBD hoặc CCCD -->
           <div class="mb-4">
             <label for="input-cccd" class="form-label fw-bold text-dark mb-2">
@@ -159,8 +173,8 @@ require __DIR__ . '/includes/layout/navbar.php';
                   type="text"
                   name="captchaText"
                   class="form-control form-control-lg fs-6 text-center text-uppercase fw-bold"
-                  placeholder="Nhập 6 ký tự"
-                  maxlength="6"
+                  placeholder="Nhập 5 ký tự"
+                  maxlength="5"
                   autocomplete="off"
                   required />
               </div>
@@ -218,13 +232,6 @@ require __DIR__ . '/includes/layout/navbar.php';
               <div class="col-6 col-md-3">
                 <div class="text-muted small">Số báo danh</div>
                 <div class="fw-bold fs-5 text-primary"><?= e($candidate['exam_number'] ?: 'Chưa cấp') ?></div>
-                <div class="text-muted small mt-1">Hội đồng thi:</div>
-                <div class="small fw-semibold text-truncate text-dark" title="<?= e($candidate['exam_site_name']) ?>"><?= e($candidate['exam_site_name'] ?: 'Chưa phân bổ') ?></div>
-              </div>
-              <div class="col-6 col-md-3">
-                <div class="text-muted small">Số CCCD / Định danh</div>
-                <div class="fw-bold fs-6 text-dark"><?= e($candidate['national_id']) ?></div>
-                <div class="text-muted small mt-1">Ngày sinh: <span class="fw-semibold text-dark"><?= e($candidate['date_of_birth'] ?: 'Chưa cập nhật') ?></span></div>
               </div>
             </div>
             
@@ -246,7 +253,7 @@ require __DIR__ . '/includes/layout/navbar.php';
                       <tr class="fw-bold fs-6">
                         <td class="text-dark py-3"><?= e($examRow['subject_code']) ?></td>
                         <td class="text-dark py-3"><?= e($examRow['subject_name']) ?></td>
-                        <td class="fs-5 text-primary bg-primary bg-opacity-10 py-3"><?=$examRow['attendance_status']==='absent'?'Vắng thi':number_format((float)$examRow['total_score'],2)?></td>
+                        <td class="fs-5 text-primary bg-primary bg-opacity-10 py-3"><?=$examRow['attendance_status']==='absent'?'Vắng thi':($examRow['total_score']===null?'Chưa có điểm':number_format((float)$examRow['total_score'],2))?></td>
                       </tr>
                     <?php endforeach; ?>
                   </tbody>
@@ -295,7 +302,7 @@ require __DIR__ . '/includes/layout/navbar.php';
                 <div class="badge bg-primary rounded-circle p-2 px-2.5">2</div>
                 <div>
                   <div class="fw-bold small text-dark">Nhập Mã xác nhận</div>
-                  <div class="text-muted small">Nhập 6 ký tự hiển thị trên hình ảnh bảo mật.</div>
+                  <div class="text-muted small">Nhập 5 ký tự hiển thị trên hình ảnh bảo mật.</div>
                 </div>
               </div>
             </div>

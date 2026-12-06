@@ -295,7 +295,7 @@ function council_create(PDO $pdo, array $data): int
             if($subjectIds) throw new InvalidArgumentException('Hội đồng coi thi không được gắn môn thi theo đặc tả hiện tại.');
         } else {
             if(!$subjectIds) throw new InvalidArgumentException('Hội đồng phải được gắn với môn thi phụ trách.');
-            if(in_array($type,['appeal','question'],true) && count($subjectIds)!==1) throw new InvalidArgumentException('Hội đồng này phải gắn với đúng một môn thi phụ trách theo đặc tả.');
+            if($type==='question' && count($subjectIds)!==1) throw new InvalidArgumentException('Hội đồng này phải gắn với đúng một môn thi phụ trách theo đặc tả.');
             if($siteId>0) throw new InvalidArgumentException('Chỉ hội đồng coi thi được gắn điểm thi.');
             $placeholders=implode(',',array_fill(0,count($subjectIds),'?'));
             $s=$pdo->prepare("SELECT id FROM exam_subjects WHERE admission_period_id=? AND id IN ($placeholders) FOR UPDATE");

@@ -95,8 +95,8 @@ function admission_candidate_rows(PDO $pdo, int $periodId): array
 {
     $sql = 'SELECT c.id candidate_id, c.candidate_code, c.full_name,
                    COALESCE(pp.priority_points,0) priority_points,
-                   COALESCE(SUM(COALESCE(apr.new_score,sc.total_score)),0) score_total,
-                   COALESCE(SUM(COALESCE(apr.new_score,sc.total_score)),0)+COALESCE(pp.priority_points,0) admission_score,
+                   COALESCE(SUM(ROUND(COALESCE(apr.new_score,sc.total_score)*(100-CASE WHEN ep.attendance_status="present_penalty" THEN COALESCE(ep.penalty_percent,0) ELSE 0 END)/100,2)),0) score_total,
+                   COALESCE(SUM(ROUND(COALESCE(apr.new_score,sc.total_score)*(100-CASE WHEN ep.attendance_status="present_penalty" THEN COALESCE(ep.penalty_percent,0) ELSE 0 END)/100,2)),0)+COALESCE(pp.priority_points,0) admission_score,
                    a.id aspiration_id, a.school_id, a.priority_order,
                    s.school_code, s.name school_name
             FROM candidates c
@@ -184,11 +184,6 @@ function enrollment_confirm(PDO $pdo, int $candidateId, int $periodId, ?int $act
         if (!$period)
             throw new RuntimeException('Không tìm thấy kỳ tuyển sinh.');
         if(period_configuration($pdo,$periodId) && $period['status']!=='published') throw new RuntimeException('Kỳ tuyển sinh đã đóng hoặc chưa công bố.');
-        if (empty($period['enrollment_start']) || empty($period['enrollment_end']))
-            throw new RuntimeException('[MISSING SPECIFICATION] Chưa cấu hình thời gian xác nhận nhập học.');
-        $now = new DateTimeImmutable('now');
-        if (!ADMISSION_BYPASS_TIME_LIMITS && ($now < new DateTimeImmutable($period['enrollment_start']) || $now > new DateTimeImmutable($period['enrollment_end'])))
-            throw new RuntimeException('Thời gian xác nhận nhập học đã hết hoặc chưa bắt đầu.');
         $existing = $pdo->prepare('SELECT id FROM enrollment_confirmations WHERE candidate_id=:c LIMIT 1 FOR UPDATE');
         $existing->execute(['c' => $candidateId]);
         if ($existing->fetch())

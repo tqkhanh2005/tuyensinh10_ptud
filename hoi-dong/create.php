@@ -81,10 +81,10 @@ admin_layout_start($councilTitle, 'councils', ['Hội đồng thi' => url('/hoi-
 <fieldset class="col-md-6" id="subject_wrap"><legend class="form-label fs-6">Môn thi phụ trách</legend>
 <?php if(!$subjects):?><div class="alert alert-warning">Kỳ đang chọn chưa có môn thi. Chọn kỳ tuyển sinh đã có môn thi trước khi tạo hội đồng.</div><?php else:?>
 <label for="single_subject" class="visually-hidden">Môn thi phụ trách</label>
-<select class="form-select" id="single_subject" name="exam_subject_ids[]" <?=in_array($data['council_type'],['question','appeal'],true)?'required':'disabled hidden'?>>
+<select class="form-select" id="single_subject" name="exam_subject_ids[]" <?=($data['council_type']==='question')?'required':'disabled hidden'?>>
 <option value="">-- Chọn môn thi --</option><?php foreach($subjects as $s):?><option value="<?=(int)$s['id']?>" <?=((int)($data['exam_subject_ids'][0] ?? 0)===(int)$s['id'])?'selected':''?>><?=e($s['subject_code'].' — '.$s['name'])?></option><?php endforeach;?></select>
-<div id="multiple_subjects" <?=in_array($data['council_type'],['question','appeal'],true)?'hidden':''?>><?php foreach($subjects as $s):?><label class="form-check"><input class="form-check-input council-subject" type="checkbox" name="exam_subject_ids[]" value="<?=(int)$s['id']?>" <?=in_array((int)$s['id'],$data['exam_subject_ids'],true)?'checked':''?> <?= $data['council_type']!=='grading'?'disabled':'' ?>><span class="form-check-label"><?=e($s['subject_code'].' — '.$s['name'])?></span></label><?php endforeach;?></div>
-<div class="form-text" id="subject_hint">Hội đồng chấm thi chọn một hoặc nhiều môn. Hội đồng ra đề/phúc khảo chọn đúng một môn.</div>
+<div id="multiple_subjects" <?=($data['council_type']==='question')?'hidden':''?>><?php foreach($subjects as $s):?><label class="form-check"><input class="form-check-input council-subject" type="checkbox" name="exam_subject_ids[]" value="<?=(int)$s['id']?>" <?=in_array((int)$s['id'],$data['exam_subject_ids'],true)?'checked':''?> <?= !in_array($data['council_type'],['grading','appeal'],true)?'disabled':'' ?>><span class="form-check-label"><?=e($s['subject_code'].' — '.$s['name'])?></span></label><?php endforeach;?></div>
+<div class="form-text" id="subject_hint">Hội đồng chấm thi và phúc khảo chọn một hoặc nhiều môn. Hội đồng ra đề chọn đúng một môn.</div>
 <?php endif;?></fieldset>
 <hr class="my-4"><h2 class="h5 fw-bold">Thành viên</h2><p class="text-muted small">Chỉ cán bộ đang hoạt động mới được chọn. Hội đồng chấm thi phải có ít nhất một Cán bộ nhập phách và một Cán bộ nhập điểm, do hai cán bộ khác nhau đảm nhiệm.</p>
 <div class="border rounded-3 p-3 mb-3 bg-light">
@@ -106,7 +106,7 @@ function roleOptions(value=''){
  return '<option value="">-- Chọn vai trò --</option>'+Object.entries(councilRoles[type.value]||{}).map(([code,label])=>`<option value="${html(code)}" ${code===value?'selected':''}>${html(label)}</option>`).join('');
 }function addMember(row={}){const d=document.createElement('div');d.className='row g-2 align-items-end mb-2 member-row';let opts='<option value="">-- Chọn cán bộ --</option>';staff.filter(s=>s.active===1).forEach(s=>opts+=`<option value="${s.id}" ${String(row.staff_id||'')===String(s.id)?'selected':''}>${html(s.name)}</option>`);d.innerHTML=`<div class="col-md-4"><label class="form-label">Cán bộ</label><select class="form-select" name="staff_id[]" required>${opts}</select></div><div class="col-md-3 role"><label class="form-label">Vai trò</label><select class="form-select" name="role_name[]" required>${roleOptions(row.role_name||'')}</select></div><div class="col-md-4"><label class="form-label">Nhiệm vụ</label><input class="form-control" name="task_name[]" value="${html(row.task_name||'')}"></div><div class="col-md-1"><button type="button" class="btn btn-outline-danger remove">Xóa</button></div>`;d.querySelector('.remove').onclick=()=>d.remove();box.appendChild(d);}
 function sync(){
-const single=['question','appeal'].includes(type.value);
+const single=type.value==='question';
 document.getElementById('create_council').disabled=type.value!=='invigilation' && !document.querySelector('.council-subject');
 const select=document.getElementById('single_subject');
 const multiple=document.getElementById('multiple_subjects');
@@ -116,7 +116,7 @@ if(select){
 }
 if(multiple)multiple.hidden=single;
 document.querySelectorAll('.council-subject').forEach(input=>{
- input.disabled=type.value!=='grading';
+ input.disabled=!['grading','appeal'].includes(type.value);
 });
 document.querySelectorAll('.council-template').forEach(link=>{link.href='?template=1&format='+link.dataset.format+'&type='+encodeURIComponent(type.value);});
 document.getElementById('site_wrap').style.display=type.value==='invigilation'?'block':'none';document.getElementById('subject_wrap').style.display=type.value==='invigilation'?'none':'block';document.querySelectorAll('[name="role_name[]"]').forEach(select=>{const value=select.value;select.innerHTML=roleOptions(value);});}

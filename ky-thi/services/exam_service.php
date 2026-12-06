@@ -538,7 +538,7 @@ function invigilator_replace_allowed(PDO $pdo,array $a): void {
 }
 
 /**
- * Hậu điều kiện UC04: điểm thi chỉ "Đã phân công" khi MỌI môn thi x MỌI phòng có thí sinh đều đủ Giám thị 1 và 2.
+ * Hậu điều kiện UC04: điểm thi chỉ "Đã phân công" khi MỌI môn thi x MỌI phòng đã tạo đều đủ Giám thị 1 và 2.
  * Nếu chưa đủ mà trạng thái đang là "assigned" thì trả về "ready".
  */
 function invigilator_refresh_site_status(PDO $pdo,int $siteId,int $periodId): bool {
@@ -547,7 +547,6 @@ function invigilator_refresh_site_status(PDO $pdo,int $siteId,int $periodId): bo
          JOIN exam_sites site ON site.id=r.exam_site_id
          JOIN exam_subjects es ON es.admission_period_id=site.admission_period_id
          WHERE site.id=:site AND site.admission_period_id=:p
-           AND EXISTS (SELECT 1 FROM room_assignments ra WHERE ra.exam_room_id=r.id AND ra.admission_period_id=site.admission_period_id)
            AND (SELECT COUNT(DISTINCT a.position) FROM exam_invigilator_assignments a
                 WHERE a.exam_room_id=r.id AND a.exam_subject_id=es.id AND a.status="assigned") < 2'
     );
@@ -555,6 +554,8 @@ function invigilator_refresh_site_status(PDO $pdo,int $siteId,int $periodId): bo
     $complete=(int)$q->fetchColumn()===0;
     $subjects=$pdo->prepare('SELECT COUNT(*) FROM exam_subjects WHERE admission_period_id=?');$subjects->execute([$periodId]);
     if((int)$subjects->fetchColumn()===0)$complete=false;
+    $rooms=$pdo->prepare('SELECT COUNT(*) FROM exam_rooms WHERE exam_site_id=?');$rooms->execute([$siteId]);
+    if((int)$rooms->fetchColumn()===0)$complete=false;
     if($complete)$pdo->prepare('UPDATE exam_sites SET status="assigned" WHERE id=?')->execute([$siteId]);
     else $pdo->prepare('UPDATE exam_sites SET status="ready" WHERE id=? AND status="assigned"')->execute([$siteId]);
     return $complete;
@@ -605,9 +606,8 @@ function invigilator_site_overview(PDO $pdo,int $siteId,int $periodId): array {
         $sid=(int)$sub['id'];$entry=['subject'=>$sub,'rooms'=>[],'missing'=>[],'needed'=>0,'done'=>0,'idle'=>[]];
         foreach($rooms as $room){
             if((int)$room['candidates']===0){
-                // Phân công còn sót ở phòng không có thí sinh: giữ chỗ cán bộ vô ích, cho phép gỡ.
+                // Cho phép phân công trước cho phòng chưa có thí sinh, hoặc gỡ khi không sử dụng.
                 foreach(['invigilator_1','invigilator_2'] as $pos)if(isset($map[$sid][(int)$room['id']][$pos]))$entry['idle'][]=$map[$sid][(int)$room['id']][$pos]+['room_name'=>$room['name']];
-                continue;
             }
             $rid=(int)$room['id'];$cell=['room'=>$room];
             foreach(['invigilator_1','invigilator_2'] as $pos){
@@ -870,15 +870,13 @@ function save_attendance(PDO $pdo, int $periodId, int $subjectId, int $roomId, a
                             WHERE id=:id AND admission_period_id=:p AND exam_subject_id=:s AND exam_room_id=:r');
         foreach ($attendance as $paperId => $data) {
             $status = (string)($data['status'] ?? '');
-            $penalty = isset($data['penalty']) && $data['penalty'] !== '' ? (int)$data['penalty'] : null;
+            $penalty = isset($data['penalty']) && $data['penalty'] !== '' ? filter_var($data['penalty'], FILTER_VALIDATE_INT) : null;
             if (!in_array($status, $allowed, true)) throw new InvalidArgumentException('Trạng thái điểm danh không hợp lệ.');
             if ($status === 'present_penalty' && !in_array($penalty, $penalties, true)) throw new InvalidArgumentException('Mức trừ điểm không hợp lệ.');
             if ($status !== 'present_penalty') $penalty = null;
-            if(period_configuration($pdo,$periodId)){
-                $old=$existing[(int)$paperId] ?? null;
-                if(!$old)throw new InvalidArgumentException('Bài thi đã thay đổi.');
-                if($roomCoded && ($old['attendance_status']!==$status || (int)($old['penalty_percent'] ?? 0)!==(int)($penalty ?? 0)))throw new RuntimeException('Phòng/môn đã đánh phách; điểm danh và xử phạt đã được chốt, không thể thay đổi.');
-            }
+            $old=$existing[(int)$paperId] ?? null;
+            if(!$old)throw new InvalidArgumentException('Bài thi đã thay đổi.');
+            if($roomCoded && ($old['attendance_status']!==$status || (int)($old['penalty_percent'] ?? 0)!==(int)($penalty ?? 0)))throw new RuntimeException('Phòng/môn đã đánh phách; điểm danh và xử phạt đã được chốt, không thể thay đổi.');
             $u->execute(['status' => $status, 'penalty' => $penalty, 'id' => (int)$paperId, 'p' => $periodId, 's' => $subjectId, 'r' => $roomId]);
             // rowCount() is not an ownership/existence check in MySQL: an UPDATE
             // that writes the same values may legitimately report 0 affected rows.
@@ -984,7 +982,7 @@ function score_cell_normalize($v): string {
  * Mỗi dòng GỘP tất cả lỗi tìm được (ngăn cách bằng "; ") thay vì dừng ở lỗi đầu tiên.
  * Số phách dạng số bị Excel cắt số 0 đầu (077804 -> 77804) vẫn được nhận nếu khớp duy nhất.
  */
-function validate_score_rows(PDO $pdo, int $periodId, int $subjectId, array $input): array {
+function validate_score_rows(PDO $pdo, int $periodId, int $subjectId, array $input, bool $correction = false): array {
     $subject = exam_subject_context($pdo, $periodId, $subjectId);
     $q = $pdo->prepare(
         'SELECT p.id,p.anonymous_code,p.paper_status,p.attendance_status,es.max_score,es.component_count
@@ -1019,7 +1017,7 @@ function validate_score_rows(PDO $pdo, int $periodId, int $subjectId, array $inp
         $paper = $papers[$code] ?? null;
         if (!$paper) $rowErrors[] = 'Số phách không tồn tại hoặc không thuộc môn thi.';
         elseif ($paper['attendance_status'] === 'absent') $rowErrors[] = 'Bài thi vắng mặt không được nhập điểm.';
-        elseif ($paper['paper_status'] !== 'coded') $rowErrors[] = 'Bài thi đã được nhập điểm trước đó.';
+        elseif ($correction ? !in_array($paper['paper_status'], ['scored', 'matched'], true) : $paper['paper_status'] !== 'coded') $rowErrors[] = 'Trạng thái bài thi không cho phép thao tác này.';
         $max = $paper ? (float)$paper['max_score'] : $maxDefault;
 
         $data = is_array($value) ? $value : ['total_score' => $value];
@@ -1126,6 +1124,34 @@ function save_scores(PDO $pdo, int $userId, int $periodId, int $subjectId, array
     match_scores_if_complete($pdo, $periodId, $subjectId);
 }
 
+function correct_entered_score(PDO $pdo, int $userId, int $periodId, int $subjectId, int $scoreId, string $total, string $previous, string $reason): void {
+    require_permission('score.enter');
+    if ($userId < 1 || $userId !== (int)auth_user()['id']) throw new InvalidArgumentException('Người sửa điểm không hợp lệ.');
+    $reason = trim($reason);
+    if ($reason === '' || mb_strlen($reason) > 500) throw new InvalidArgumentException('Nhập lý do sửa điểm (tối đa 500 ký tự).');
+    $pdo->beginTransaction();
+    try {
+        grading_editable($pdo, $periodId, $subjectId, 'scores');
+        if (grading_state($pdo, $periodId)) throw new RuntimeException('Điểm đã được rà soát và khóa.');
+        $q = $pdo->prepare('SELECT sc.*,p.anonymous_code AS paper_code FROM scores sc JOIN exam_papers p ON p.id=sc.exam_paper_id WHERE sc.id=? AND sc.entered_by=? AND p.admission_period_id=? AND p.exam_subject_id=? FOR UPDATE');
+        $q->execute([$scoreId, $userId, $periodId, $subjectId]);
+        $old = $q->fetch();
+        if (!$old) throw new InvalidArgumentException('Không tìm thấy điểm do bạn nhập trong môn thi này.');
+        if (!is_numeric($previous) || abs((float)$old['total_score'] - (float)$previous) > 0.00001) throw new RuntimeException('Điểm đã thay đổi. Tải lại trang trước khi sửa.');
+        council_score_assignment($pdo, (int)$old['exam_paper_id'], $userId);
+        $check = validate_score_rows($pdo, $periodId, $subjectId, [(string)$old['paper_code'] => ['total_score' => $total]], true);
+        if ($check['errors']) throw new InvalidArgumentException($check['errors'][0]['error']);
+        if (count($check['valid']) !== 1) throw new InvalidArgumentException('Chưa nhập điểm mới.');
+        $row = $check['valid'][0];
+        $pdo->prepare('UPDATE scores SET score_1=?,score_2=?,total_score=? WHERE id=?')->execute([$row['score_1'], $row['score_2'], $row['total_score'], $scoreId]);
+        period_event($pdo, $periodId, $userId, 'score_correction', ['score_id'=>$scoreId, 'subject_id'=>$subjectId, 'anonymous_code'=>$old['paper_code'], 'old'=>['score_1'=>$old['score_1'], 'score_2'=>$old['score_2'], 'total_score'=>$old['total_score']], 'new'=>$row['total_score'], 'reason'=>$reason]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
 function create_score_import_batch(PDO $pdo, int $userId, int $periodId, int $subjectId, string $fileName, array $parsedRows): int {
     if (!$parsedRows) throw new InvalidArgumentException('File không có dữ liệu.');
     // Chấp nhận tiêu đề tiếng Việt của file mẫu/file lỗi; cột "Dòng", "Lỗi" của file lỗi được bỏ qua khi tải lại (UC02 luồng 9.1).
@@ -1173,7 +1199,7 @@ function create_score_import_batch(PDO $pdo, int $userId, int $periodId, int $su
         $b = $pdo->prepare('INSERT INTO exam_score_import_batches(user_id,admission_period_id,exam_subject_id,file_name,valid_rows,invalid_rows,status) VALUES(:u,:p,:s,:f,0,0,"previewed")');
         $b->execute(['u' => $userId, 'p' => $periodId, 's' => $subjectId, 'f' => basename($fileName)]);
         $batchId = (int)$pdo->lastInsertId();
-        $ins = $pdo->prepare('INSERT INTO exam_score_import_rows(batch_id,row_number,anonymous_code,score_1,score_2,total_score,error_message,is_valid) VALUES(:b,:n,:c,:s1,:s2,:t,:e,:v)');
+        $ins = $pdo->prepare('INSERT INTO exam_score_import_rows(batch_id,`row_number`,anonymous_code,score_1,score_2,total_score,error_message,is_valid) VALUES(:b,:n,:c,:s1,:s2,:t,:e,:v)');
         foreach ($rowMeta as $meta) {
             $line = $meta['line']; $v = $validRows[$line] ?? null; $err = $errors[$line] ?? null;
             $ins->execute(['b' => $batchId, 'n' => $line, 'c' => ($resolved[$meta['code']] ?? $meta['code']) ?: null, 's1' => $v['score_1'] ?? null, 's2' => $v['score_2'] ?? null, 't' => $v['total_score'] ?? null, 'e' => $err, 'v' => $v ? 1 : 0]);
@@ -1195,7 +1221,7 @@ function save_score_import_batch(PDO $pdo, int $batchId, int $userId): void {
         $b->execute(['id' => $batchId, 'u' => $userId]); $batch = $b->fetch();
         if (!$batch) throw new InvalidArgumentException('Batch nhập điểm không tồn tại hoặc đã được xử lý.');
         grading_editable($pdo,(int)$batch['admission_period_id'],(int)$batch['exam_subject_id'],'scores');
-        $rows = $pdo->prepare('SELECT * FROM exam_score_import_rows WHERE batch_id=:b AND is_valid=1 ORDER BY row_number');
+        $rows = $pdo->prepare('SELECT * FROM exam_score_import_rows WHERE batch_id=:b AND is_valid=1 ORDER BY `row_number`');
         $rows->execute(['b' => $batchId]); $valid = [];
         foreach ($rows as $r) $valid[] = ['paper_id' => null, 'code' => $r['anonymous_code'], 'score_1' => $r['score_1'] !== null ? (float)$r['score_1'] : null, 'score_2' => $r['score_2'] !== null ? (float)$r['score_2'] : null, 'total_score' => (float)$r['total_score']];
         if (!$valid) throw new InvalidArgumentException('Không có dữ liệu hợp lệ để lưu.');

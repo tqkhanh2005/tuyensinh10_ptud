@@ -43,7 +43,7 @@ if (isset($_GET['download']) && $_GET['download'] === 'template') {
 
 if (isset($_GET['download']) && $_GET['download'] === 'errors' && $batchId > 0) {
     // UC02 luồng 9.1: file lỗi có sẵn cột Tổng điểm để sửa và TẢI LẠI trực tiếp (cột Dòng, Lỗi được bỏ qua khi tải lại).
-    $q = $pdo->prepare('SELECT row_number,anonymous_code,error_message FROM exam_score_import_rows r JOIN exam_score_import_batches b ON b.id=r.batch_id WHERE r.batch_id=:b AND b.user_id=:u AND r.is_valid=0 ORDER BY row_number');
+    $q = $pdo->prepare('SELECT r.`row_number`,anonymous_code,error_message FROM exam_score_import_rows r JOIN exam_score_import_batches b ON b.id=r.batch_id WHERE r.batch_id=:b AND b.user_id=:u AND r.is_valid=0 ORDER BY `row_number`');
     $q->execute(['b' => $batchId, 'u' => (int)auth_user()['id']]);
     $rows = [];
     foreach ($q as $r) $rows[] = [(string)$r['row_number'], (string)$r['anonymous_code'], '', (string)$r['error_message']];
@@ -57,9 +57,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if(in_array($action,['manual_preview','manual_save'],true)){
             $_POST['score']=array_filter((array)($_POST['score'] ?? []),static fn($row)=>is_array($row) && trim((string)($row['total_score'] ?? ''))!=='');
         }
-        $allowed=['upload_preview','import_save','manual_preview','manual_save'];
+        $allowed=['upload_preview','import_save','manual_preview','manual_save','correct_score'];
         if(!in_array($action,$allowed,true))throw new InvalidArgumentException('Thao tác không thuộc chức năng đang mở.');
-        if ($action === 'manual_preview') {
+        if ($action === 'correct_score') {
+            correct_entered_score($pdo, (int)auth_user()['id'], $periodId, $subjectId, (int)($_POST['score_id'] ?? 0), (string)($_POST['new_total'] ?? ''), (string)($_POST['previous_total'] ?? ''), (string)($_POST['correction_reason'] ?? ''));
+            $message = 'Đã sửa điểm và lưu lịch sử thay đổi.';
+        } elseif ($action === 'manual_preview') {
             $preview = validate_score_rows($pdo, $periodId, $subjectId, (array)($_POST['score'] ?? []));
         } elseif ($action === 'manual_save') {
             $result = validate_score_rows($pdo, $periodId, $subjectId, (array)($_POST['score'] ?? []));
@@ -94,6 +97,16 @@ $q->execute(['p' => $periodId, 's' => $subjectId]);
 $papers = $q->fetchAll();$paperCount=count($papers);$pageCount=max(1,(int)ceil($paperCount/50));$page=min($pageCount,max(1,(int)($_GET['page'] ?? 1)));$papers=array_slice($papers,($page-1)*50,50);
 $gradeLocked=(bool)grading_state($pdo,$periodId);
 $componentCount=1;if($subjectId)$componentCount=(int)exam_subject_context($pdo,$periodId,$subjectId)['component_count'];
+$enteredQ = $pdo->prepare('SELECT sc.id,sc.total_score,p.anonymous_code FROM scores sc JOIN exam_papers p ON p.id=sc.exam_paper_id WHERE sc.entered_by=? AND p.admission_period_id=? AND p.exam_subject_id=? ORDER BY p.anonymous_code');
+$enteredQ->execute([(int)auth_user()['id'], $periodId, $subjectId]);
+$enteredScores = $enteredQ->fetchAll();
+$correctionLock = null;
+$pdo->beginTransaction();
+try {
+    grading_editable($pdo, $periodId, $subjectId, 'scores');
+    if ($gradeLocked) $correctionLock = 'Điểm đã được rà soát và khóa.';
+} catch (Throwable $e) { $correctionLock = $e->getMessage(); }
+finally { $pdo->rollBack(); }
 
 require_once __DIR__ . '/../includes/layout/admin_layout.php';
 
@@ -215,7 +228,6 @@ echo '<p><a href="'.e(url('/ky-thi/grading.php?period_id='.$periodId)).'">Chấm
 
 
               <th>Tổng điểm</th>
-              <th>Trạng thái bài thi</th>
             </tr>
           </thead>
           <tbody>
@@ -226,14 +238,11 @@ echo '<p><a href="'.e(url('/ky-thi/grading.php?period_id='.$periodId)).'">Chấm
                 <td>
                   <input name="score[<?= e($p['anonymous_code']) ?>][total_score]" <?=$gradeLocked?'disabled':''?> type="number" step="<?=period_configuration($pdo,$periodId)?'0.25':'0.01'?>" min="0" max="10" class="form-control form-control-sm" style="max-width: 120px;" placeholder="Tổng điểm" value="<?=e((string)($_POST['score'][$p['anonymous_code']]['total_score'] ?? ''))?>">
                 </td>
-                <td>
-                  <span class="badge bg-light text-secondary border rounded-pill"><?= e($p['paper_status']) ?></span>
-                </td>
               </tr>
             <?php endforeach; ?>
             <?php if (!$papers): ?>
               <tr>
-                <td colspan="3" class="text-center py-5 text-muted">Chưa có bài thi nào được đánh số phách trong môn này.</td>
+                <td colspan="2" class="text-center py-5 text-muted">Chưa có bài thi nào được đánh số phách trong môn này.</td>
               </tr>
             <?php endif; ?>
           </tbody>
@@ -295,5 +304,44 @@ echo '<p><a href="'.e(url('/ky-thi/grading.php?period_id='.$periodId)).'">Chấm
 <?php
 endif;
 $pagePath=$scorePath;require __DIR__.'/../includes/core/list_pagination.php';
+?>
+<details class="card mt-4" <?= ($_POST['action'] ?? '') === 'correct_score' ? 'open' : '' ?>>
+  <summary class="card-header fw-bold">Xem và sửa điểm đã nhập (<?= count($enteredScores) ?> bài thi)</summary>
+  <div class="card-body">
+    <p class="text-muted">Điểm do bạn nhập trong môn đang chọn, gồm nhập trực tiếp và nhập từ Excel. Mỗi lần sửa cần ghi lý do và được lưu lịch sử.</p>
+    <?php if ($correctionLock): ?><div class="alert alert-info"><?= e($correctionLock) ?> Chỉ được xem điểm.</div><?php endif; ?>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Số phách</th><th>Điểm đã lưu</th><th>Sửa điểm nhập nhầm</th></tr></thead>
+        <tbody>
+        <?php foreach ($enteredScores as $entered): ?>
+          <tr>
+            <td class="font-monospace fw-bold"><?= e((string)$entered['anonymous_code']) ?></td>
+            <td><?= e((string)$entered['total_score']) ?></td>
+            <td>
+              <?php if ($correctionLock): ?>Đã khóa
+              <?php else: ?>
+                <form method="post" class="d-flex flex-wrap gap-2" onsubmit="return confirm('Xác nhận sửa điểm của số phách này?')">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="action" value="correct_score">
+                  <input type="hidden" name="period_id" value="<?= $periodId ?>">
+                  <input type="hidden" name="subject_id" value="<?= $subjectId ?>">
+                  <input type="hidden" name="score_id" value="<?= (int)$entered['id'] ?>">
+                  <input type="hidden" name="previous_total" value="<?= e((string)$entered['total_score']) ?>">
+                  <input type="number" name="new_total" aria-label="Điểm mới" class="form-control" style="max-width:120px" min="0" max="10" step="<?= period_configuration($pdo,$periodId) ? '0.25' : '0.01' ?>" value="<?= e((string)$entered['total_score']) ?>" required>
+                  <input type="text" name="correction_reason" aria-label="Lý do sửa điểm" class="form-control" style="max-width:360px" placeholder="Lý do sửa điểm" maxlength="500" required>
+                  <button class="btn btn-outline-primary" type="submit">Lưu sửa điểm</button>
+                </form>
+              <?php endif; ?>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+        <?php if (!$enteredScores): ?><tr><td colspan="3" class="text-muted">Bạn chưa nhập điểm cho môn này.</td></tr><?php endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>
+<?php
 admin_layout_end();
 
