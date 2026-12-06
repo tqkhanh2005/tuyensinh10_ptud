@@ -13,6 +13,23 @@ require_once __DIR__ . '/appeal_service.php';
 const UC03_TEMPLATE_HEADERS = ['Số phách', 'SBD', 'Điểm cũ', 'Người chấm phúc khảo', 'Điểm mới', 'Lý do/biên bản thay đổi'];
 const UC03_ERROR_HEADERS = ['Dòng', 'Số phách', 'SBD', 'Điểm cũ', 'Người chấm phúc khảo', 'Điểm mới', 'Lý do/biên bản thay đổi', 'Lỗi'];
 
+/** Cán bộ Hội đồng phúc khảo đang đăng nhập (null nếu không phải appeal_officer). */
+function uc03_officer_context(): ?array
+{
+    if (auth_actor() !== 'appeal_officer') return null;
+    $scope = auth_council_scope();
+    if (!$scope) return null;
+    $user = auth_user();
+    $q = db()->prepare('SELECT full_name FROM staff WHERE id=?');
+    $q->execute([(int)$scope['staff_id']]);
+    return [
+        'member_id' => (int)$scope['member_id'],
+        'staff_id'  => (int)$scope['staff_id'],
+        'user_id'   => (int)($user['user_id'] ?? $user['id'] ?? 0),
+        'name'      => (string)($q->fetchColumn() ?: ''),
+    ];
+}
+
 /** Đơn phúc khảo của một môn kèm người chấm theo phân công và người chấm ban đầu. */
 function uc03_subject_appeals(PDO $pdo, int $periodId, int $subjectId): array
 {
@@ -39,12 +56,24 @@ function uc03_subject_appeals(PDO $pdo, int $periodId, int $subjectId): array
     $q->execute(['p' => $periodId, 's' => $subjectId]);
     $rows = $q->fetchAll();
     $n = $pdo->prepare('SELECT exam_number FROM exam_candidate_numbers WHERE admission_period_id=? AND candidate_id=?');
+    $me = uc03_officer_context();
     foreach ($rows as &$r) {
         try { $n->execute([$periodId, $r['candidate_id']]); $num = $n->fetchColumn(); if ($num !== false && $num !== null) $r['candidate_code'] = $num; } catch (Throwable $e) {}
         $r['done'] = $r['status'] === 'completed' || !empty($r['result_id']);
+        // Thành viên Hội đồng phúc khảo: đơn chưa phân công thì tự nhận (lưu phân công khi bấm Lưu);
+        // đơn đã giao cho cán bộ khác thì không được cập nhật.
+        $r['other'] = false; $r['claim'] = false;
+        if ($me) {
+            if (empty($r['grader_member_id'])) {
+                $r['grader_member_id'] = $me['member_id']; $r['grader_staff_id'] = $me['staff_id'];
+                $r['grader_name'] = $me['name']; $r['grader_user_id'] = $me['user_id']; $r['claim'] = true;
+            } elseif ((int)$r['grader_member_id'] !== $me['member_id']) {
+                $r['other'] = true;
+            }
+        }
         // Đơn sẵn sàng: chưa có kết quả, đã có người chấm theo phân công và người đó không phải người chấm bài ban đầu.
         $r['conflict'] = !empty($r['grader_member_id']) && !empty($r['initial_staff_id']) && (int)$r['initial_staff_id'] === (int)$r['grader_staff_id'];
-        $r['ready'] = !$r['done'] && !empty($r['grader_member_id']) && !$r['conflict'];
+        $r['ready'] = !$r['done'] && !empty($r['grader_member_id']) && !$r['conflict'] && !$r['other'];
     }
     unset($r);
     return $rows;
@@ -144,6 +173,7 @@ function uc03_check_file(PDO $pdo, int $periodId, int $subjectId, array $parsed)
         elseif (isset($seen[$code])) $errs[] = 'Số phách bị lặp trong file (đã có ở dòng ' . $seen[$code] . ').';
         if ($a) {
             if ($a['done']) $errs[] = 'Đơn đã có kết quả, không thể cập nhật lại.';
+            elseif (!empty($a['other'])) $errs[] = 'Đơn do cán bộ phúc khảo khác phụ trách, bạn không thể cập nhật.';
             elseif (empty($a['grader_member_id'])) $errs[] = 'Đơn chưa có người chấm phúc khảo theo phân công.';
             elseif (!empty($a['initial_staff_id']) && (int)$a['initial_staff_id'] === (int)$a['grader_staff_id']) $errs[] = 'Người chấm phúc khảo trùng người chấm bài ban đầu.';
         }
@@ -215,6 +245,18 @@ function uc03_save_results(PDO $pdo, int $periodId, int $subjectId, array $items
             if (!$a || (int)$a['admission_period_id'] !== $periodId || (int)$a['exam_subject_id'] !== $subjectId) throw new RuntimeException($label . ': không thuộc môn thi đang cập nhật.');
             $dup->execute([$id]);
             if (!in_array($a['status'], ['pending', 'grading'], true) || $dup->fetchColumn()) throw new RuntimeException($label . ': đơn đã có kết quả (có thể vừa được cập nhật ở phiên khác). Vui lòng tải lên lại để kiểm tra.');
+            $me = uc03_officer_context();
+            if ($me) {
+                if (empty($a['council_member_id'])) {
+                    // Cán bộ tự nhận đơn chưa phân công.
+                    if (!empty($a['initial_staff_id']) && (int)$a['initial_staff_id'] === $me['staff_id']) throw new RuntimeException($label . ': người chấm phúc khảo trùng người chấm bài ban đầu.');
+                    appeal_assert_separate_staff($pdo, $id, $me['user_id']);
+                    $pdo->prepare('INSERT INTO appeal_grader_assignments(appeal_request_id,council_member_id,assigned_by_user_id) VALUES(?,?,?)')->execute([$id, $me['member_id'], $me['user_id']]);
+                    $a['council_member_id'] = $me['member_id']; $a['grader_user_id'] = $me['user_id']; $a['grader_staff_id'] = $me['staff_id'];
+                } elseif ((int)$a['council_member_id'] !== $me['member_id']) {
+                    throw new RuntimeException($label . ': đơn do cán bộ phúc khảo khác phụ trách.');
+                }
+            }
             if (empty($a['council_member_id']) || empty($a['grader_user_id'])) throw new RuntimeException($label . ': chưa có người chấm phúc khảo theo phân công.');
             if (!empty($a['initial_staff_id']) && (int)$a['initial_staff_id'] === (int)$a['grader_staff_id']) throw new RuntimeException($label . ': người chấm phúc khảo trùng người chấm bài ban đầu.');
             if ($reason === '') throw new InvalidArgumentException($label . ': thiếu lý do/biên bản thay đổi.');

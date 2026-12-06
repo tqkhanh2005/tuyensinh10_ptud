@@ -1,0 +1,42 @@
+& C:/xampp/php/php.exe tests/exam_directory_import_runtime.php
+Exit code: 0
+PASS 1: XLSX is a ZIP workbook, not renamed XLS
+PASS 2: XLSX preserves Vietnamese and leading zeroes without ext-zip
+PASS 3: CSV BOM and delimiter ","
+PASS 4: CSV BOM and delimiter ";"
+PASS 5: CSV BOM and delimiter "\t"
+PASS 6: Reject malformed XLSX
+PASS 7: Import valid site
+PASS 8: Duplicate existing code rejects whole batch
+PASS 9: Earlier batch rows rolled back
+PASS 10: Reject fractional capacity
+PASS 11: Reject duplicate code in file
+PASS 12: Reject missing headers
+PASS 13: Reject total room capacity above site
+PASS 14: Capacity error rolls back all rooms
+PASS 15: Import rooms at exact site capacity
+PASS 16: Room assignment automatically issues SBD
+PASS 17: Repeat assignment keeps existing SBD
+PASS 18: Additional student receives unique SBD
+PASS 19: Supplementary generation is idempotent
+PASS 20: Automatic numbering preserves configured prefix
+PASS 21: Bulk room allocation also generates SBD
+PASS 22: Released exam cards prevent directory changes
+PASS 23: Released exam cards prevent room assignment and numbering
+PASS 24: Closed period rejects import
+PASS 25: Closed period rejects numbering
+PASS 26: Council member XLSX round trip
+PASS 27: Council member CSV round trip
+
+& C:/xampp/php/php.exe tests/exam_publication_runtime.php
+Exit code: 0
+Passed 15 exam publication checks; no database writes.
+
+& C:/xampp/php/php.exe tests/appeal_publication_guard_runtime.php
+Exit code: 0
+Passed 10 cong-bo/appeal boundary checks; no database writes.
+
+& C:/xampp/php/php.exe tests/selection_preview_runtime.php
+Exit code: 0
+Passed 38 selection checks (no database writes).
+

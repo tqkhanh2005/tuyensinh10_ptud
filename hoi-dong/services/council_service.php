@@ -235,18 +235,39 @@ function council_name_slug(string $fullName): string
     return implode('',array_map(static fn(string $w):string=>ucfirst(strtolower($w)),$parts));
 }
 
-/** Tên tài khoản dạng CT_BuiQuangHuy; trùng thì thêm số 2, 3... phía sau. */
-function council_unique_username(PDO $pdo,string $type,string $fullName): string
+/** Tên tài khoản cố định theo loại hội đồng và họ tên, không thêm số. */
+function council_username(string $type,string $fullName): string
 {
     $base=council_username_prefix($type).'_'.(council_name_slug($fullName) ?: 'CanBo');
-    $base=substr($base,0,90);
-    $username=$base;$n=2;
-    $q=$pdo->prepare('SELECT 1 FROM users WHERE username=? LIMIT 1');
-    while(true){
-        $q->execute([$username]);
-        if(!$q->fetchColumn())return $username;
-        $username=$base.$n++;
+    return substr($base,0,90);
+}
+
+/** Called inside council_create's transaction. Reuse only this staff member's closed-period account. */
+function council_issue_account(PDO $pdo,string $type,string $fullName,int $staffId,string $role): array
+{
+    if(!$pdo->inTransaction())throw new LogicException('Cấp tài khoản hội đồng phải nằm trong giao dịch.');
+    $username=council_username($type,$fullName);
+    $q=$pdo->prepare('SELECT id FROM roles WHERE code=? AND active=1');$q->execute([$role]);$roleId=$q->fetchColumn();
+    if(!$roleId)throw new RuntimeException('Chưa cài đặt vai trò hội đồng.');
+    $q=$pdo->prepare('SELECT id,active FROM users WHERE username=? FOR UPDATE');$q->execute([$username]);$existing=$q->fetch();
+    $password=COUNCIL_DEFAULT_PASSWORD;
+    if($existing){
+        $q=$pdo->prepare('SELECT cm.staff_id,p.status FROM council_member_accounts ca JOIN council_members cm ON cm.id=ca.council_member_id JOIN councils c ON c.id=cm.council_id JOIN admission_periods p ON p.id=c.admission_period_id WHERE ca.user_id=? FOR UPDATE');
+        $q->execute([(int)$existing['id']]);$links=$q->fetchAll();
+        if(!$links || array_filter($links,static fn(array $link):bool=>(int)$link['staff_id']!==$staffId || $link['status']!=='closed')){
+            throw new InvalidArgumentException('Tên tài khoản '.$username.' đã được sử dụng bởi cán bộ khác hoặc hội đồng có kỳ chưa đóng. Hệ thống không tự thêm số vào tên tài khoản.');
+        }
+        $userId=(int)$existing['id'];
+        // Move the login to the new council; closed councils must not provide its current scope.
+        $pdo->prepare('DELETE FROM council_member_accounts WHERE user_id=?')->execute([$userId]);
+        $pdo->prepare('DELETE FROM user_roles WHERE user_id=?')->execute([$userId]);
+        $pdo->prepare('UPDATE users SET password_hash=?,full_name=?,role=?,active=1,must_change_password=0,last_login_at=NULL WHERE id=?')->execute([password_hash($password,PASSWORD_DEFAULT),$fullName,$role,$userId]);
+    }else{
+        $pdo->prepare('INSERT INTO users(username,password_hash,full_name,role,active,must_change_password) VALUES(?,?,?,?,1,0)')->execute([$username,password_hash($password,PASSWORD_DEFAULT),$fullName,$role]);
+        $userId=(int)$pdo->lastInsertId();
     }
+    $pdo->prepare('INSERT INTO user_roles(user_id,role_id) VALUES(?,?)')->execute([$userId,$roleId]);
+    return ['id'=>$userId,'username'=>$username,'password'=>$password];
 }
 
 function council_create(PDO $pdo, array $data): int
@@ -302,13 +323,8 @@ function council_create(PDO $pdo, array $data): int
             $memberId=(int)$pdo->lastInsertId();
             // Hội đồng ra đề và Cán bộ coi thi chỉ là thành viên, không có tài khoản đăng nhập riêng.
             if($type==='question' || $m['role_name']==='invigilator')continue;
-            $username=council_unique_username($pdo,$type,(string)$fullName);
-            $password=COUNCIL_DEFAULT_PASSWORD;
-            $q=$pdo->prepare('SELECT id FROM roles WHERE code=? AND active=1');$q->execute([$m['role_name']]);$roleId=$q->fetchColumn();
-            if(!$roleId)throw new RuntimeException('Chưa cài đặt vai trò hội đồng. Hãy chạy migration 020.');
-            $pdo->prepare('INSERT INTO users(username,password_hash,full_name,role,active,must_change_password) VALUES(?,?,?,?,1,0)')->execute([$username,password_hash($password,PASSWORD_DEFAULT),$fullName,$m['role_name']]);
-            $userId=(int)$pdo->lastInsertId();
-            $pdo->prepare('INSERT INTO user_roles(user_id,role_id) VALUES(?,?)')->execute([$userId,$roleId]);
+            $account=council_issue_account($pdo,$type,(string)$fullName,(int)$m['staff_id'],$m['role_name']);
+            $userId=$account['id'];$username=$account['username'];$password=$account['password'];
             $pdo->prepare('INSERT INTO council_member_accounts(council_member_id,user_id,role_code) VALUES(?,?,?)')->execute([$memberId,$userId,$m['role_name']]);
             $credentials[]=['name'=>$fullName,'username'=>$username,'password'=>$password,'role'=>council_member_roles($type)[$m['role_name']]];
         }

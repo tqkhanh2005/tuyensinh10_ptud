@@ -39,11 +39,11 @@ if ($appealMode === 'manual') {
     $open = !empty($req['chon']) || ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
     $subjectId = ($open && in_array($chosen, $subjectIds, true)) ? $chosen : 0;
     $subjectRow = null;
-    if ($subjectId) { $q = $pdo->prepare('SELECT id,name,subject_code FROM exam_subjects WHERE id=?'); $q->execute([$subjectId]); $subjectRow = $q->fetch() ?: null; }
+    if ($subjectId) { $q = $pdo->prepare('SELECT id,name,subject_code,max_score FROM exam_subjects WHERE id=?'); $q->execute([$subjectId]); $subjectRow = $q->fetch() ?: null; }
     $key = 'uc03_result_preview';
     $state = $_SESSION[$key] ?? null;
     if (!is_array($state) || (int)$state['user_id'] !== $currentUserId || (int)$state['period_id'] !== $periodId || (int)$state['subject_id'] !== $subjectId) $state = null;
-    $message = ''; $error = ''; $notice = '';
+    $message = ''; $error = ''; $notice = ''; $manualErrors = [];
 
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         try {
@@ -74,6 +74,25 @@ if ($appealMode === 'manual') {
                 if (!$state) throw new RuntimeException('Phiên xem trước đã hết hạn. Vui lòng tải file lên lại.');
                 $r = uc03_save_results($pdo, $periodId, $subjectId, $state['valid'], $currentUserId);
                 unset($_SESSION[$key]); $state = null;
+                $message = 'Đã lưu kết quả phúc khảo của ' . $r['saved'] . ' đơn (trạng thái "Đã hoàn tất"); ' . $r['changed'] . ' đơn có điểm thay đổi đã được cập nhật điểm chính thức và ghi log; đã gửi thông báo cho ' . $r['notified'] . ' thí sinh.';
+                if ($r['notified'] < $r['saved']) $message .= ' ' . ($r['saved'] - $r['notified']) . ' thí sinh chưa có tài khoản nên không nhận được thông báo trực tuyến.';
+            } elseif ($action === 'manual_save') {
+                // Nhập trực tiếp: gom các dòng có nhập điểm/lý do, kiểm tra bằng đúng quy tắc của file import rồi lưu.
+                $rowsIn = [['Số phách', 'Điểm mới', 'Lý do/biên bản thay đổi']];
+                foreach ((array)($_POST['appeal'] ?? []) as $code => $f) {
+                    if (!is_array($f)) continue;
+                    $nv = trim((string)($f['new'] ?? '')); $rs = trim((string)($f['reason'] ?? ''));
+                    if ($nv === '' && $rs === '') continue;
+                    $rowsIn[] = [(string)$code, $nv, $rs];
+                }
+                if (count($rowsIn) === 1) throw new InvalidArgumentException('Chưa nhập điểm mới cho đơn nào.');
+                $check = uc03_check_file($pdo, $periodId, $subjectId, $rowsIn);
+                if ($check['errors']) {
+                    $manualErrors = $check['errors'];
+                    throw new InvalidArgumentException('Có ' . count($check['errors']) . ' dòng chưa hợp lệ. Vui lòng sửa các dòng báo lỗi rồi lưu lại (chưa có dòng nào được lưu).');
+                }
+                $r = uc03_save_results($pdo, $periodId, $subjectId, $check['valid'], $currentUserId);
+                unset($_POST['appeal']);
                 $message = 'Đã lưu kết quả phúc khảo của ' . $r['saved'] . ' đơn (trạng thái "Đã hoàn tất"); ' . $r['changed'] . ' đơn có điểm thay đổi đã được cập nhật điểm chính thức và ghi log; đã gửi thông báo cho ' . $r['notified'] . ' thí sinh.';
                 if ($r['notified'] < $r['saved']) $message .= ' ' . ($r['saved'] - $r['notified']) . ' thí sinh chưa có tài khoản nên không nhận được thông báo trực tuyến.';
             } elseif ($action === 'cancel') {
@@ -131,13 +150,27 @@ if ($appealMode === 'manual') {
 <div class="card mb-3">
   <div class="card-header fw-semibold">Môn <?= e((string)$subjectRow['name']) ?> — <?= count($ready) ?> đơn chờ cập nhật kết quả</div>
   <div class="card-body">
-    <?php if ($unassigned): ?><div class="alert alert-secondary py-2 small"><?= count($unassigned) ?> đơn chưa có người chấm phúc khảo hợp lệ theo phân công (chưa phân công, hoặc người được phân công là người chấm bài ban đầu) nên chưa có trong file mẫu.</div><?php endif; ?>
+    <?php if ($unassigned): ?><div class="alert alert-secondary py-2 small"><?= count($unassigned) ?> đơn chưa thể cập nhật bởi bạn (đã giao cho cán bộ khác, hoặc bạn là người chấm bài ban đầu) nên không có trong file mẫu.</div><?php endif; ?>
     <?php if ($ready): ?>
-    <div class="table-responsive mb-3" style="max-height:260px">
-      <table class="table table-sm mb-0"><thead><tr><th>Số phách</th><th>SBD</th><th class="text-center">Điểm cũ</th><th>Người chấm phúc khảo</th></tr></thead><tbody>
-      <?php foreach ($ready as $a): ?><tr><td class="font-monospace"><?= e((string)$a['anonymous_code']) ?></td><td class="font-monospace"><?= e((string)$a['candidate_code']) ?></td><td class="text-center"><?= e(uc03_fmt_score((float)$a['original_score'])) ?></td><td><?= e((string)$a['grader_name']) ?></td></tr><?php endforeach; ?>
-      </tbody></table>
-    </div>
+    <h6 class="fw-semibold">Cách 1: nhập điểm trực tiếp</h6>
+    <?php if ($manualErrors): ?>
+      <div class="alert alert-danger py-2 small"><ul class="mb-0 ps-3"><?php foreach ($manualErrors as $er): ?><li>Số phách <span class="font-monospace"><?= e((string)$er['cells'][0]) ?></span>: <?= e(implode(' ', $er['errors'])) ?></li><?php endforeach; ?></ul></div>
+    <?php endif; ?>
+    <form method="post" class="mb-4">
+      <?= $hidden() ?><input type="hidden" name="action" value="manual_save">
+      <div class="table-responsive mb-2" style="max-height:420px">
+        <table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th>Số phách</th><th>SBD</th><th class="text-center">Điểm cũ</th><th>Người chấm phúc khảo</th><th style="width:140px">Điểm mới</th><th>Lý do/biên bản thay đổi</th></tr></thead><tbody>
+        <?php foreach ($ready as $a): $c = (string)$a['anonymous_code']; ?>
+          <tr><td class="font-monospace"><?= e($c) ?></td><td class="font-monospace"><?= e((string)$a['candidate_code']) ?></td><td class="text-center"><?= e(uc03_fmt_score((float)$a['original_score'])) ?></td><td><?= e((string)$a['grader_name']) ?></td>
+          <td><input type="number" step="0.25" min="0" max="<?= e((string)($subjectRow['max_score'] ?? 10)) ?>" name="appeal[<?= e($c) ?>][new]" class="form-control form-control-sm" value="<?= e((string)($_POST['appeal'][$c]['new'] ?? '')) ?>"></td>
+          <td><input type="text" maxlength="500" name="appeal[<?= e($c) ?>][reason]" class="form-control form-control-sm" placeholder="Lý do/biên bản" value="<?= e((string)($_POST['appeal'][$c]['reason'] ?? '')) ?>"></td></tr>
+        <?php endforeach; ?>
+        </tbody></table>
+      </div>
+      <div class="small text-muted mb-2">Chỉ những dòng có nhập điểm mới hoặc lý do mới được lưu. Mỗi dòng cần có cả điểm mới và lý do.</div>
+      <div class="text-end"><button class="btn btn-primary" onclick="return confirm('Lưu kết quả phúc khảo của các đơn đã nhập? Đơn có điểm thay đổi sẽ được cập nhật điểm chính thức và thí sinh nhận thông báo.')">Lưu điểm đã nhập</button></div>
+    </form>
+    <h6 class="fw-semibold">Cách 2: nhập hàng loạt bằng file Excel</h6>
     <div class="row g-3">
       <div class="col-md-4">
         <div class="small text-muted mb-1">Bước 1: tải file mẫu (đã có số phách, SBD, điểm cũ, người chấm).</div>

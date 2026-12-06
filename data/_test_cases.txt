@@ -1,0 +1,255 @@
+01|Thử phát sinh phách khi còn thí sinh chưa điểm danh.|Một bài attendance_status=unknown; các bài khác present.|Từ chối đánh phách; chưa thay đổi số phách của cả phòng.|Kỳ có cấu hình; chưa khóa điểm; còn một bài chưa điểm danh.
+01|Điểm danh có mặt, vắng và có xử phạt rồi xem trước phách.|Ba bài: present, absent, present_penalty; mức xử phạt hợp lệ.|Bài vắng không được cấp phách; bài có mặt/vi phạm có phách khác nhau; xem trước chưa ghi CSDL.
+01|Gửi hai số phách trùng trong cùng lần lưu.|Hai bài có mặt cùng phách 000123.|Từ chối cả lần lưu; không có bài nào nhận phách từ yêu cầu lỗi.
+01|Gửi số phách đã thuộc bài khác trong kỳ.|Phách 000123 đã được lưu cho bài khác.|Báo phách tồn tại trong kỳ; dữ liệu cũ giữ nguyên.
+01|Gửi thiếu một bài có mặt hoặc thêm bài ngoài phòng.|Danh sách N−1 bài; hoặc ID bài thuộc phòng/môn khác.|Không lưu; yêu cầu đủ đúng tập bài trong phạm vi được chọn.
+01|Cấp lại phách và sửa điểm danh sau khi đã chốt.|Bài đã có phách 000123; thử đổi thành 000124 và đổi present thành absent.|Không đổi phách đã cấp; không sửa điểm danh/xử phạt sau khi phòng/môn đã đánh phách.
+01|Mở hoặc gửi POST cho môn ngoài hội đồng.|paper_officer được phân công Toán; gửi subject_id của Ngữ văn.|Từ chối truy cập hoặc ghi ngoài phạm vi; không lộ danh sách bài môn khác.
+01|Lưu phách sau khi điểm thi đã công bố.|publication_events có exam_results=published.|Không cho sửa phách hoặc bài thi đã khóa.
+02|Nhập điểm tại hai biên hợp lệ và ngoài biên.|Lần lượt 0; 10; −0,25; 10,25 trên bài được phân công.|0 và 10 hợp lệ; điểm dưới 0 hoặc trên 10 bị từ chối; không ghi giá trị sai.
+02|Nhập điểm không theo bước 0,25.|7,25 và 7,30; kỳ có cấu hình theo năm.|7,25 được chấp nhận; 7,30 bị từ chối theo bước điểm của kỳ.
+02|Nhập điểm cho phách không tồn tại hoặc sai môn.|Phách KHONGCO; phách thuộc môn khác.|Báo lỗi theo dòng/phách; không gán điểm sang bài khác.
+02|Nhập tệp lặp phách ở hai dòng.|Hai dòng cùng mã phách, điểm 7,00 và 8,00.|Không âm thầm ghi đè; báo trùng dữ liệu để sửa trước xác nhận.
+02|Xem trước tệp rồi hủy, không xác nhận lưu.|Tệp đúng mẫu, hai dòng hợp lệ.|Chưa có điểm mới được ghi; lần tải trang sau không coi dữ liệu xem trước là điểm chính thức.
+02|Nhập điểm cho bài vắng hoặc chưa đánh phách.|attendance_status=absent hoặc anonymous_code=NULL.|Từ chối ghi điểm không đủ điều kiện; không tự tạo phách.
+02|Dùng tài khoản nhập điểm truy cập phòng/môn ngoài phân công.|score_officer A; bài thuộc hội đồng B.|Từ chối thao tác; điểm bài ngoài phạm vi không đổi.
+02|Sửa điểm sau khi công bố.|Điểm hiện tại 8; gửi điểm mới 9 sau publication_events published.|Không thay đổi điểm gốc; cập nhật sau công bố phải qua luồng phúc khảo hợp lệ.
+03|Cập nhật điểm phúc khảo bằng điểm cũ.|Điểm gốc 7,50; điểm mới 7,50; lý do hợp lệ.|Lưu kết quả hoàn tất; không làm tăng/giảm điểm chính thức ngoài giá trị xác nhận.
+03|Nhập điểm phúc khảo vượt thang hoặc sai bước.|−0,25; 10,25; 7,30 ở kỳ cấu hình.|Từ chối; đơn và điểm chính thức giữ trạng thái trước khi gửi.
+03|Giao bài phúc khảo cho chính người chấm ban đầu.|Mã cán bộ trùng người đã chấm bài cụ thể.|Từ chối phân công/chấm lại bài đó; không đồng nhất việc từng thuộc hội đồng với việc đã chấm chính bài này.
+03|Cập nhật kết quả của môn ngoài hội đồng phúc khảo.|appeal_officer Toán; gửi appeal_id Ngữ văn.|Không cho đọc/ghi kết quả ngoài phạm vi môn và kỳ.
+03|Tải tệp có điểm cũ không khớp hoặc phách không hợp lệ.|Điểm cũ trong tệp 6 nhưng CSDL là 7; phách lạ ở dòng khác.|Báo dòng lỗi khi xem trước; không cập nhật nhầm bài.
+03|Xác nhận lại kết quả đã hoàn tất hoặc đã có lượt xét tuyển.|Đơn completed; hoặc admission_runs đã có bản ghi của kỳ.|Từ chối cập nhật trái trạng thái; không tạo kết quả/log trùng.
+04|Chọn cùng một người làm Giám thị 1 và Giám thị 2.|staff1_id=staff2_id.|Từ chối; phòng chưa được lưu cặp giám thị không hợp lệ.
+04|Chọn cán bộ không thuộc hội đồng coi thi của điểm thi.|Cán bộ hoạt động nhưng thuộc hội đồng khác.|Từ chối phân công ngoài danh sách thành viên hợp lệ.
+04|Phân công phòng thuộc điểm thi của hội đồng khác.|council_chair A; room_id thuộc điểm B.|Bị chặn theo phạm vi; dữ liệu điểm B không thay đổi.
+04|Phân công môn không có lịch hoặc không thuộc kỳ.|Môn chưa có giờ thi; subject_id khác kỳ.|Không lưu lịch phân công không đủ thông tin hoặc sai kỳ.
+04|Đổi giám thị đã phân công bằng người hợp lệ.|Cặp cũ A/B; thay B bằng C không trùng lịch.|Lưu cặp mới và lịch sử thay đổi theo service; không tạo hai phân công hiện hành cho cùng phòng/môn.
+04|Gửi phân công sau khi phát hành phiếu/khóa tổ chức thi.|Kỳ cấu hình; released_at đã có giá trị.|Không cho thay đổi tổ chức thi bị khóa; báo nguyên nhân.
+05|Nhập email và số điện thoại sai định dạng.|Email abc@; phone abc.|Báo lỗi tương ứng; không tạo cán bộ hoặc tài khoản.
+05|Kiểm tra biên tên đăng nhập khi cấp tài khoản.|Tên dài 2, 3, 50, 51 ký tự; chuỗi có dấu cách.|Chấp nhận độ dài 3–50 với ký tự cho phép; từ chối các trường hợp còn lại.
+05|Kiểm tra mật khẩu cấp mới dưới mức tối thiểu.|Mật khẩu 5 và 6 ký tự; thông tin cán bộ hợp lệ.|5 ký tự bị từ chối; 6 ký tự đạt điều kiện độ dài của luồng cấp tài khoản cán bộ.
+05|Tạo tài khoản trùng tên đăng nhập đang có.|Tên trùng, kể cả khác chữ hoa/thường.|Không tạo thêm cán bộ/tài khoản dở dang; thông báo trùng tên.
+05|Cấp tài khoản với trường công tác không hoạt động.|school_id thuộc trường active=0 hoặc ID không tồn tại.|Không tạo tài khoản; yêu cầu trường đang hoạt động.
+05|Giáo viên gửi dữ liệu cán bộ của trường khác.|teacher_thcs trường A; chọn school_id trường B.|Bị chặn phạm vi trường; không tạo cán bộ ngoài trường phụ trách.
+06|Đổi email/số điện thoại thành dữ liệu sai.|Bản ghi đang hoạt động; email không hợp lệ.|Báo lỗi; bản ghi trong CSDL giữ thông tin trước khi sửa.
+06|Sửa để trùng cán bộ khác.|Họ tên/đơn vị/liên hệ thỏa điều kiện trùng của staff_has_duplicate.|Từ chối; không hợp nhất hoặc ghi đè cán bộ khác.
+06|Gửi ID cán bộ của trường khác.|Giáo viên trường A gửi id của trường B.|Từ chối truy cập/cập nhật ngoài phạm vi.
+06|Gửi POST thiếu hoặc sai CSRF.|Dữ liệu sửa hợp lệ; csrf_token rỗng/sai.|Không cập nhật bản ghi; yêu cầu hợp lệ hóa phiên.
+06|Hủy sửa sau khi thay đổi biểu mẫu.|Thay họ tên nhưng chọn quay lại, không gửi lưu.|Bản ghi cũ không thay đổi.
+06|Cập nhật tên cán bộ có tài khoản liên kết.|Đổi full_name của cán bộ đang có user_id.|Thông tin cán bộ và tên tài khoản liên kết được cập nhật nhất quán theo service.
+07|Ngừng hoạt động cán bộ đang được phân công.|Có quan hệ hội đồng/phân công hoạt động.|Từ chối ngừng hoạt động; giữ nguyên dữ liệu liên quan.
+07|Ngừng hoạt động cán bộ không có phụ thuộc.|Cán bộ active=1, không có phân công hoạt động.|Chuyển cán bộ sang inactive; kiểm tra tài khoản liên kết theo xử lý hiện tại, không còn quyền hoạt động trái trạng thái.
+07|Lặp yêu cầu ngừng hoạt động.|Cán bộ đã active=0.|Báo đã không hoạt động; không phát sinh thao tác xóa lặp.
+07|Gửi ID không tồn tại để xóa.|ID xác nhận không có trong dữ liệu kiểm thử.|Báo không tìm thấy; không tác động bản ghi khác.
+07|Hủy ở bước xác nhận xóa.|Chọn Hủy/quay lại trước POST.|Cán bộ vẫn hoạt động; không đổi tài khoản.
+07|Dùng giáo viên trường A xóa cán bộ trường B.|Hai trường kiểm thử TP.HCM khác nhau.|Từ chối theo phạm vi trường, kể cả gửi POST trực tiếp.
+08|Thiếu hoặc có hai chủ tịch hội đồng coi thi.|Danh sách không có council_chair; lần khác có hai người cùng vai trò.|Yêu cầu đúng một chủ tịch; không thành lập hội đồng lỗi.
+08|Chọn điểm thi thuộc kỳ khác.|period_id=K1, exam_site_id thuộc K2.|Không lưu; báo điểm thi không thuộc kỳ hiện tại.
+08|Chọn trùng cán bộ trong cùng danh sách.|Hai dòng cùng staff_id với vai trò khác nhau.|Từ chối toàn bộ lần thành lập.
+08|Chọn cán bộ đã thuộc hội đồng coi thi khác trong kỳ.|Cán bộ thuộc hội đồng A, thêm vào B cùng kỳ.|Từ chối; một cán bộ không thuộc hai hội đồng coi thi trong cùng kỳ.
+08|Nhập thành viên từ XLSX hoặc CSV rồi rà soát.|Đúng cột Họ và tên, Đơn vị công tác, Email, Vai trò, Nhiệm vụ; cán bộ có trong hệ thống.|Điền danh sách để rà soát; chưa tạo hội đồng cho đến khi xác nhận.
+08|Nhập thành viên không tìm thấy hoặc trùng nhận diện.|Email không tồn tại; họ tên/đơn vị khớp nhiều cán bộ.|Báo rõ dòng cần chỉnh; không chọn ngẫu nhiên một cán bộ.
+08|Tải mẫu khi máy không bật ZipArchive.|PHP có PharData; chọn mẫu .xlsx và .csv.|Tệp XLSX thật mở được; CSV UTF-8; không trả .xls trái định dạng form nhận.
+08|Nhập tệp quá dung lượng hoặc quá số dòng.|Tệp >2 MB; 301 thành viên hợp lệ.|Từ chối theo giới hạn; không tạo hội đồng một phần.
+09|Thành lập hội đồng thiếu cán bộ nhập phách hoặc nhập điểm.|Chỉ có paper_officer; hoặc chỉ có score_officer.|Từ chối; phải có cả hai vai trò do hai cán bộ khác nhau đảm nhiệm.
+09|Chọn nhiều môn hợp lệ thuộc cùng kỳ.|Toán và Ngữ văn bằng checkbox.|Lưu đủ môn được chọn; không ép thành chọn một môn.
+09|Gửi môn thuộc kỳ khác.|Kỳ K1 nhưng một subject_id thuộc K2.|Từ chối toàn bộ; không lưu danh sách môn một phần.
+09|Gửi cán bộ inactive hoặc vai trò không thuộc hội đồng chấm.|active=0; hoặc role_name=invigilator.|Từ chối; không cấp tài khoản trái vai trò.
+09|Nhập thành viên từ CSV có dấu chấm phẩy và BOM.|CSV UTF-8, tiêu đề đúng, hai vai trò bắt buộc.|Đọc đúng cột tiếng Việt; điền đúng người và vai trò để rà soát.
+09|Lưu khi kỳ đã đóng.|admission_periods.status=closed.|Không thành lập hội đồng hoặc tạo tài khoản thành viên.
+10|Chọn môn phúc khảo trên select mới.|Mở trang tạo hội đồng phúc khảo, chọn Toán.|Hiển thị select một môn; gửi đúng một exam_subject_ids; không còn radio chọn môn.
+10|Không chọn môn hoặc giả mạo POST nhiều môn.|Danh sách rỗng; lần khác gồm hai ID môn.|Bị chặn tại server; không dựa riêng vào giới hạn của select.
+10|Chọn môn không thuộc kỳ.|Kỳ K1; môn K2.|Từ chối; không lưu hội đồng sai kỳ.
+10|Nhập thành viên từ tệp có vai trò sai loại hội đồng.|CSV có invigilator thay vì vai trò phúc khảo.|Báo dòng/vai trò không phù hợp; danh sách không được nhập sai.
+10|Thành lập với cán bộ đã ngừng hoạt động.|staff.active=0.|Không thêm thành viên và không tạo tài khoản phúc khảo.
+10|Chuyển loại hội đồng trên form chung.|grading → appeal → invigilation.|Phúc khảo chỉ gửi select một môn; coi thi không gửi môn; mẫu tải xuống đổi theo loại đang chọn.
+11|Không chọn môn hoặc gửi nhiều môn ra đề.|0 môn; 2 môn cùng kỳ.|Từ chối; hội đồng ra đề phải có đúng một môn.
+11|Chọn vai trò không dành cho hội đồng ra đề.|Vai trò cán bộ nhập điểm/cán bộ coi thi.|Từ chối, chỉ nhận vai trò ra đề/phản biện/thẩm định theo cấu hình.
+11|Thành viên trùng hoặc không còn hoạt động.|Cùng staff_id hai lần; active=0.|Không thành lập hội đồng sai danh sách.
+11|Môn phụ trách khác kỳ.|Kỳ K1; môn thuộc K2.|Không ghi hội đồng hoặc quan hệ môn.
+11|Thành lập thành công rồi kiểm tra tài khoản phát sinh.|Thành viên ra đề hợp lệ.|Lưu hội đồng/thành viên/nhiệm vụ; không kỳ vọng cấp tài khoản riêng cho thành viên ra đề vì source bỏ qua bước này.
+11|Hủy sau khi nhập tệp thành viên.|Tệp hợp lệ đã điền danh sách; chọn Hủy.|Không lưu hội đồng, thành viên hay tài khoản mới.
+12|Truy cập URL bảo vệ sau khi đăng xuất.|Đăng xuất rồi mở lại trang quản trị bằng URL trực tiếp.|Yêu cầu đăng nhập lại; không phục hồi quyền chỉ từ lịch sử trình duyệt.
+12|Dùng nút Back rồi gửi thao tác ghi.|Trở lại form cũ sau logout; gửi POST bằng token cũ.|Không ghi dữ liệu bằng phiên đã kết thúc.
+12|Kiểm tra đăng xuất ở nhiều tab dùng cùng phiên.|Hai tab cùng tài khoản; logout ở tab 1, tải lại tab 2.|Tab 2 không tiếp tục thao tác được với phiên cũ.
+12|Gọi trực tiếp trang đăng xuất.|Mở /tai-khoan/logout.php khi đã đăng nhập.|Luồng hiện tại gọi auth_logout rồi chuyển về đăng nhập; không mặc định có hộp thoại xác nhận ở endpoint.
+12|Đăng nhập lại bằng tài khoản khác sau logout.|Thoát tài khoản A rồi đăng nhập B.|Phiên chỉ chứa danh tính/quyền B; không giữ thông tin vai trò của A.
+12|Kiểm tra cookie/phiên sau đăng xuất.|Quan sát request tiếp theo và nội dung trang bảo vệ.|Không còn trạng thái xác thực của phiên cũ; không lộ dữ liệu cá nhân từ phản hồi mới.
+13|Duyệt yêu cầu đã được xử lý.|Yêu cầu approved hoặc rejected.|Từ chối xử lý lặp; hồ sơ không bị áp lại dữ liệu cũ.
+13|Từ chối nhưng bỏ trống lý do.|Yêu cầu pending; quyết định reject; lý do rỗng.|Yêu cầu bổ sung lý do; không chốt kết quả thiếu thông tin.
+13|Hồ sơ đã thay đổi sau khi gửi yêu cầu.|Sửa hồ sơ sau lúc tạo snapshot old_data rồi duyệt.|Phát hiện dữ liệu cũ không còn khớp; không ghi đè cập nhật mới ngoài ý muốn.
+13|Duyệt thay đổi CCCD trùng thí sinh khác.|new_data.national_id đã được dùng bởi hồ sơ B.|Không duyệt thành công; hồ sơ gốc và yêu cầu không bị cập nhật nửa chừng.
+13|Giáo viên duyệt yêu cầu của trường khác.|teacher_thcs trường A; yêu cầu của trường B.|Từ chối theo phạm vi trường.
+13|Duyệt yêu cầu có trường THCS không hoạt động.|new_data.middle_school_id thuộc trường inactive.|Không cập nhật hồ sơ sang trường không hợp lệ.
+14|Gửi thay đổi với lý do trống.|Chỉnh địa chỉ; reason chỉ chứa khoảng trắng.|Báo thiếu lý do; chưa tạo yêu cầu.
+14|Gửi yêu cầu thay đổi hồ sơ người khác.|candidate A; candidate_id của B trong URL/POST.|HTTP 403 hoặc từ chối tương đương; không tạo yêu cầu cho B.
+14|Gửi CCCD trùng hoặc email sai.|CCCD hồ sơ B; email abc@.|Báo lỗi dữ liệu; không chờ đến duyệt mới phát hiện lỗi cơ bản.
+14|Giả mạo snapshot dữ liệu cũ từ client.|old_data khác giá trị CSDL.|Source lấy snapshot hồ sơ hiện tại từ CSDL; không tin dữ liệu cũ gửi lên.
+14|Rà soát khả năng tải minh chứng trên trang hiện tại.|Mở dieu-chinh/create.php.|Trang thông báo chưa hỗ trợ tải minh chứng; không đánh dấu ca upload trong mẫu là Pass khi chức năng chưa hiện thực.
+14|Giáo viên gửi điều chỉnh cho học sinh trường phụ trách.|teacher_thcs đúng trường; thông tin mới hợp lệ.|Cho phép theo phạm vi được cấp quyền; không gửi cho học sinh ngoài trường.
+15|Chọn trùng trường ở nhiều nguyện vọng.|NV1 và NV2 cùng THPT kiểm thử A.|Từ chối danh sách trùng trường; nguyện vọng đã lưu không đổi.
+15|Gửi quá số nguyện vọng cho phép.|Bốn nguyện vọng tại kỳ có cấu hình tối đa ba.|Báo vượt giới hạn; không lưu nguyện vọng thứ tư.
+15|Chọn trường THCS hoặc THPT ngừng hoạt động.|school_id cấp THCS hoặc active=0.|Không chấp nhận làm nguyện vọng tuyển sinh THPT.
+15|Chọn trường chưa đặt chỉ tiêu trong kỳ.|Trường hợp lệ nhưng không có admission_quotas của kỳ.|Từ chối; không lưu nguyện vọng tới trường ngoài danh sách chỉ tiêu.
+15|Hồ sơ không đủ điều kiện vẫn gửi đăng ký.|candidate.eligible=0 hoặc status=inactive.|Không lưu nguyện vọng; báo hồ sơ không đủ điều kiện.
+15|Gửi trước/sau thời hạn đăng ký trên cấu hình nghiêm ngặt.|Lần lượt T_bắt_đầu−1 giây, T_kết_thúc+1 giây.|Từ chối ngoài khoảng thời gian; với cờ bypass=true phải ghi nhận hành vi khác, không kết luận lỗi thời gian.|Bản kiểm thử cô lập; ADMISSION_BYPASS_TIME_LIMITS=false.
+15|Một dòng nguyện vọng lỗi trong lần thay toàn bộ danh sách.|NV1 hợp lệ; NV2 ID trường không tồn tại.|Toàn bộ lần cập nhật hoàn tác; không mất danh sách cũ.
+16|Xem phiếu trước và sau khi phát hành.|Đã có SBD/phòng/lịch nhưng released_at rỗng rồi được phát hành.|Kiểm tra điều kiện hiển thị theo trạng thái phát hành; không tự cấp phát hành khi người học chỉ xem.
+16|Thử lấy phiếu người khác bằng tham số URL.|candidate A; truyền ID của B.|Chỉ trả phiếu chính chủ hoặc từ chối; không lộ phiếu B.
+16|Xem phiếu đúng kỳ khi có dữ liệu hai kỳ.|Thí sinh có SBD/phòng khác nhau ở K1 và K2.|Phiếu khớp kỳ chọn; không lấy SBD/phòng từ kỳ còn lại.
+16|In phiếu nhiều lần.|Phiếu đủ điều kiện; bấm in rồi hủy/tiếp tục.|Nội dung nhất quán; không phát sinh SBD hay bản ghi phân phòng mới.
+16|Thiếu lịch một môn hoặc thiếu dữ liệu tổ chức.|SBD có nhưng môn chưa có giờ; phòng không còn hợp lệ.|Không hiển thị thông tin lịch/phòng giả; thông báo thiếu dữ liệu hoặc chặn phát hành theo chế độ nghiêm ngặt.
+16|Rà soát cờ cho phép phát hành khi chưa đủ điều kiện.|Thiếu một điều kiện readiness; thử với bypass true và false.|Ghi riêng kết quả hai chế độ; bản nghiêm ngặt phải chặn phát hành; không lấy chế độ demo làm bằng chứng nghiệm thu.
+17|Nhập trường thiếu trường bắt buộc hoặc email sai.|Tên/cấp học/địa chỉ thiếu; email abc@.|Báo từng lỗi; không tạo trường không hợp lệ.
+17|Thêm trường trùng dữ liệu nhận diện/liên hệ.|Hai dòng trùng tên/địa chỉ/điện thoại/email theo kiểm tra batch.|Đánh dấu lỗi trùng cần sửa; không tạo bản ghi trùng âm thầm.
+17|Nhập XLSX đúng mẫu có tiếng Việt và nhiều trường.|Hai trường kiểm thử TP.HCM, cấp THCS và THPT.|Đọc đúng các cột, giữ dấu tiếng Việt; rà soát trước khi lưu.
+17|Vượt giới hạn tệp và số trường một lần nhập.|Tệp >2 MB; hoặc 101 trường.|Từ chối; giới hạn luồng thêm trường là 100 trường/lần, không dùng giới hạn nhập điểm thi.
+17|Giả mạo nội dung XLSX hoặc tiêu đề trùng.|Đổi tên tệp văn bản thành .xlsx; hai cột tên trường.|Báo tệp/cấu trúc không hợp lệ; không điền nhầm cột.
+17|Dùng tài khoản giáo viên truy cập thêm trường.|teacher_thcs; mở URL hoặc gửi POST thêm trường.|Không có quyền tạo trường; không ghi dữ liệu.
+18|Cập nhật trường bằng đúng dữ liệu cũ.|Không thay đổi trường nào rồi lưu.|Không báo lỗi trùng chính bản ghi; nội dung CSDL không sai lệch.
+18|Sửa thành dữ liệu trùng trường khác.|Điện thoại/email hoặc thông tin định danh theo validator trùng trường B.|Báo xung đột; không ghi đè trường B.
+18|Sửa ID trường đã bị xóa/không tồn tại.|ID đã xác nhận không tồn tại.|Báo không tìm thấy; không tạo mới ngoài ý muốn.
+18|Gửi cấp học ngoài danh sách cho phép.|level=PRIMARY hoặc giá trị giả mạo.|Báo dữ liệu không hợp lệ; không lưu cấp học lạ.
+18|Thiếu CSRF hoặc không có quyền school.manage.|POST trực tiếp với token sai hoặc tài khoản giáo viên.|Từ chối; dữ liệu trường không thay đổi.
+18|Hủy sau khi sửa thông tin.|Đổi địa chỉ trên form rồi chọn Hủy.|Không cập nhật dữ liệu đã lưu.
+19|Xóa trường có cán bộ liên kết.|Có staff.school_id trỏ tới trường.|Từ chối xóa; bảo toàn quan hệ và bản ghi trường.
+19|Xóa trường có nguyện vọng/kết quả liên quan.|Trường có dữ liệu nghiệp vụ tham chiếu.|Từ chối; không xóa dây chuyền kết quả/thí sinh.
+19|Xóa trường không tồn tại hoặc đã được xóa.|ID không có trong CSDL.|Báo không tìm thấy; không báo xóa thành công giả.
+19|Hủy xác nhận xóa.|Trường không phụ thuộc; chọn Hủy trước POST.|Trường còn nguyên.
+19|Phụ thuộc xuất hiện giữa lúc xem và lúc xóa.|Mở xác nhận; tiến trình khác thêm dữ liệu tham chiếu.|Kiểm tra lại khi xóa; từ chối/hoàn tác nếu ràng buộc phát sinh.
+19|Gửi thao tác xóa không hợp lệ về quyền/CSRF.|Tài khoản không có school.manage hoặc token sai.|Không xóa trường; trả lỗi quyền/yêu cầu hợp lệ.
+20|Nhập chỉ tiêu âm, thập phân hoặc không phải số.|−1; 12,5; abc.|Báo chỉ tiêu không hợp lệ; không chuyển kiểu rồi lưu sai giá trị.
+20|Gán chỉ tiêu cho THCS hoặc THPT inactive.|school_id thuộc THCS; hoặc trường active=0.|Từ chối; chỉ nhận trường THPT đang hoạt động.
+20|Sửa chỉ tiêu khi kỳ cấu hình không còn bản nháp.|Kỳ status=published hoặc closed.|Từ chối sửa theo trạng thái; không phụ thuộc riêng cờ bỏ qua thời gian.
+20|Lưu biểu mẫu chỉ tiêu đã cũ.|Revision/snapshot cũ, một người khác đã sửa dữ liệu.|Yêu cầu tải lại và rà soát; không ghi đè thay đổi mới.
+20|Import thiếu cột, trùng mã trường hoặc mã không tồn tại.|Tệp mẫu bị xóa cột chỉ tiêu; mã lạ; mã lặp.|Báo lỗi tương ứng; không tự tạo trường hay chỉ tiêu sai.
+20|Một chỉ tiêu lỗi trong lần lưu nhiều trường.|Trường A hợp lệ, trường B có số sai.|Hoàn tác toàn bộ lần lưu; không lưu riêng A rồi bỏ B.
+20|Kiểm tra chỉ tiêu trước và sau công bố.|Chỉ tiêu đã lưu nhưng chưa công bố; sau đó công bố đúng kỳ.|Trang công khai chỉ nhận dữ liệu đủ điều kiện công bố; không lộ bản nháp.
+21|Xem trước xét tuyển nhưng chưa xác nhận.|Bộ hồ sơ/điểm/chỉ tiêu hợp lệ.|Tạo báo cáo xem trước; không coi đó là kết quả đã lưu/công bố.
+21|Xác nhận bằng hash xem trước đã cũ.|Sau xem trước, thay một điểm hoặc chỉ tiêu trong bản sao test.|Từ chối lưu; yêu cầu chạy xem trước lại.
+21|Đồng điểm xét tuyển nhưng khác tổng điểm gốc.|Hai thí sinh cùng điểm xét tuyển; một người tổng gốc cao hơn.|Áp dụng ưu tiên theo thuật toán hiện tại; không chọn tùy ý theo thứ tự dữ liệu.
+21|Đồng cả điểm gốc tại ranh giới chỉ tiêu.|Hai người bằng điểm, còn một chỗ.|Đánh dấu nhóm đồng điểm cần xử lý; không tự lưu kết quả hoàn chỉnh khi chưa giải quyết.
+21|Một hồ sơ thiếu điểm/thiếu SBD/có phúc khảo chưa hoàn tất.|Một hồ sơ lỗi và hai hồ sơ đủ điều kiện.|Thuật toán loại riêng hồ sơ không hợp lệ, ghi lý do; tiếp tục xét các hồ sơ hợp lệ theo source.
+21|Thí sinh vắng hoặc có môn điểm 0.|Một môn absent; lần khác điểm 0.|Không đủ điều kiện xét tuyển; không được phân chỗ trúng tuyển.
+21|Xét NV2/NV3 với chỉ tiêu còn lại.|Hết chỗ NV1; NV2/NV3 còn chỗ.|Xét theo thứ tự nguyện vọng và chỉ tiêu còn lại; mỗi thí sinh tối đa một nguyện vọng trúng tuyển.
+21|Dùng kết quả phúc khảo đã hoàn tất khi tính điểm.|Điểm gốc 7,50; điểm phúc khảo 9,00 completed.|Điểm xét tuyển dùng kết quả phúc khảo hợp lệ thay điểm cũ.
+21|Tất cả hồ sơ không hợp lệ hoặc thiếu cấu hình môn toàn kỳ.|Bộ toàn hồ sơ thiếu điểm; lần khác thiếu môn thi của kỳ.|Bộ toàn hồ sơ lỗi cho kết quả rỗng kèm lý do; lỗi cấu hình chung chặn xét cả kỳ.
+22|Công bố khi chưa có bài/điểm đủ điều kiện.|Danh sách rỗng hoặc có bài chưa ghép phách.|Không công bố; chỉ ra điều kiện còn thiếu.
+22|Công bố khi số phách điểm không khớp bài thi.|anonymous_code và score_code khác nhau.|Báo sai ghép phách; chưa tạo sự kiện công bố thành công.
+22|Điểm bằng 0 hoặc điểm ngoài thang.|0; −1; 11; chuỗi không phải số.|0 là điểm có thể công bố; các giá trị ngoài thang/sai kiểu bị chặn. Không nhầm với điều kiện xét tuyển của UC21.
+22|Thí sinh vắng nhưng hệ thống có điểm.|absent + total_score=5; đối chứng absent + NULL.|Bản có điểm bất hợp lệ bị chặn; bản vắng không cần bịa điểm để công bố.
+22|Gửi công bố lần thứ hai.|Kỳ đã có exam_results published.|Không tạo công bố trùng; trả thông báo trạng thái hiện tại.
+22|Sửa điểm sau khi công bố bằng POST cũ.|Form điểm mở trước công bố, gửi sau công bố.|Điểm bị khóa ở server; dữ liệu gốc không đổi.
+23|Công bố khi chưa có lượt xét tuyển hoàn tất.|Không có admission_runs calculated.|Từ chối; không công bố dữ liệu rỗng như kết quả chính thức.
+23|Công bố lượt xét chưa được duyệt.|Có calculated nhưng snapshot chưa reviewed.|Yêu cầu duyệt lượt hiện tại trước khi công bố.
+23|Công bố khi dữ liệu đã đổi sau xét tuyển.|Sửa điểm/chỉ tiêu/nguyện vọng trong bản sao test.|Phát hiện snapshot/hash không khớp; từ chối công bố kết quả cũ.
+23|Công bố với mã lượt xét cũ.|expectedRun khác lượt mới nhất.|Từ chối; yêu cầu tải lại và xác nhận đúng lượt.
+23|Công bố lặp hoặc hai yêu cầu đồng thời.|Hai request cùng kỳ/lượt.|Không nhân đôi kết quả/sự kiện; chỉ trạng thái công bố hợp lệ được lưu.
+23|Tài khoản không có quyền công bố gửi POST.|candidate hoặc teacher_thcs.|Bị chặn; kết quả vẫn chưa công bố.
+24|Xem điểm đã lưu nhưng chưa công bố.|scores có giá trị; chưa có publication_events published.|Không lộ điểm trước công bố; hiển thị trạng thái chưa công bố.
+24|Xem điểm người khác bằng ID giả mạo.|candidate A; candidate_id của B.|Chỉ xem chính chủ hoặc bị từ chối; không trả điểm B.
+24|Hiển thị thí sinh vắng khác điểm 0.|Một môn absent/NULL; một môn present/0.|Phân biệt vắng/chưa có điểm và điểm 0; không tự thay NULL thành 0 gây hiểu nhầm.
+24|Xem sau khi có kết quả phúc khảo hợp lệ.|Điểm phúc khảo completed khác điểm cũ.|Hiển thị điểm chính thức theo kết quả phúc khảo, đúng môn/kỳ.
+24|Chuyển giữa hai kỳ có kết quả.|K1 và K2 có điểm khác nhau cho cùng thí sinh.|Mỗi lần chỉ hiển thị điểm của kỳ đã chọn và đã công bố.
+24|Tải lại trang xem nhiều lần.|Gửi lặp GET trang điểm.|Không tạo điểm/log cập nhật mới chỉ vì xem dữ liệu.
+25|Xem lượt đã tính nhưng chưa công bố.|admission_runs calculated, chưa có công bố.|Không hiển thị như kết quả chính thức.
+25|Xem hồ sơ không trúng tuyển nguyện vọng nào.|Có kết quả công bố, tất cả nguyện vọng không admitted.|Thông báo đúng kết quả; không hiện nút xác nhận nhập học trái điều kiện.
+25|Xem kết quả khi đã trúng tuyển một nguyện vọng.|NV1 không trúng; NV2 admitted; NV3 không được nhận thêm.|Hiển thị trạng thái từng nguyện vọng nhất quán; chỉ một trường trúng tuyển.
+25|Dùng ID/URL để xem kết quả thí sinh khác.|candidate A; ID B.|Không lộ kết quả B.
+25|Có nhiều lượt xét nhưng chỉ một lượt cuối đã công bố.|Lượt cũ calculated; lượt cuối finalized.|Tra cứu kết quả của lượt công bố phù hợp; không trộn kết quả nhiều lượt.
+25|Xem kết quả hai kỳ khác nhau.|K1 đã công bố; K2 chưa công bố.|Chỉ K1 được hiển thị kết quả chính thức; K2 có trạng thái chờ phù hợp.
+26|Xác nhận khi không có kết quả trúng tuyển công bố.|Không admitted hoặc chưa published.|Không tạo enrollment_confirmations; báo không đủ điều kiện.
+26|Gửi xác nhận cho hồ sơ người khác.|actor_user_id của A, candidate_id B.|Từ chối quyền chính chủ; không cấp biên nhận cho B.
+26|Gửi lại xác nhận đã thành công.|Hai request cùng hồ sơ/kỳ.|Trả lại biên nhận đã có; không tạo bản ghi hay mã biên nhận mới.
+26|Xác nhận ngoài hạn trong chế độ nghiêm ngặt.|T_bắt_đầu−1 giây; T_kết_thúc+1 giây.|Không cho xác nhận ngoài hạn; vẫn cho xem biên nhận đã có nếu đủ điều kiện.|ADMISSION_BYPASS_TIME_LIMITS=false trên bản sao test.
+26|Kết quả công bố bị thay đổi không khớp snapshot.|Đổi school_id/admission_score của kết quả trong bản sao.|Từ chối; yêu cầu quản trị đối chiếu, không xác nhận trường sai.
+26|Kiểm tra biên nhận sau xác nhận thành công.|Hồ sơ hợp lệ, trường THPT hoạt động.|Có mã biên nhận duy nhất, đúng trường/kỳ/người xác nhận; trạng thái kết quả đổi confirmed và có thông báo.
+26|Trường trúng tuyển hoặc tài khoản đã ngừng hoạt động.|school.active=0 hoặc users.active=0 trước lần xác nhận đầu.|Không xác nhận mới; không tạo biên nhận dở dang.
+27|Đăng ký trước khi điểm được công bố.|Có scores nhưng chưa publication_events exam_results.|Chặn xem môn đủ điều kiện và gửi đơn, kể cả khi bỏ qua giới hạn thời gian.
+27|Bỏ trống lý do phúc khảo.|reason rỗng hoặc chỉ dấu cách.|Không tạo đơn; báo thiếu lý do.
+27|Gửi lặp đơn cùng môn/kỳ.|Đã có đơn cho candidate, subject, period.|Báo đã đăng ký; không tạo đơn thứ hai.
+27|Đăng ký môn thí sinh vắng hoặc chưa có điểm.|attendance_status=absent; hoặc chưa matched/total_score NULL.|Không đủ điều kiện phúc khảo; không tạo đơn cho bài này.
+27|Giả mạo môn hoặc kỳ của bài thi.|Môn không thuộc kỳ chọn hoặc không phải bài của thí sinh.|Không ghi đơn sai quan hệ; không lộ bài của người khác.
+27|Kiểm tra trạng thái phí mà không thanh toán trực tuyến.|fee_amount=NULL, 0, số dương.|Ghi trạng thái không yêu cầu/chờ phí theo cấu hình; không tuyên bố đã tích hợp cổng thanh toán.
+27|Đăng ký khi đã có lượt xét tuyển của kỳ.|admission_runs đã tồn tại.|Chặn thay đổi phúc khảo ảnh hưởng lượt xét theo guard hiện tại.
+28|Xem danh sách khi chưa gửi đơn nào.|Thí sinh chưa có appeal_requests.|Hiển thị trạng thái rỗng; không hiển thị đơn của người khác.
+28|Theo dõi đơn đang chờ và đang chấm.|Đơn pending rồi grading.|Hiển thị đúng trạng thái; không hiện điểm phúc khảo chưa được chốt.
+28|Theo dõi đơn đã hoàn tất và điểm không đổi.|completed, điểm mới bằng điểm gốc.|Hiển thị kết quả hoàn tất và điểm đúng; không coi điểm không đổi là không có kết quả.
+28|Đổi URL sang yêu cầu của người khác.|candidate A gửi appeal_id B.|Từ chối hoặc không tìm thấy trong phạm vi chính chủ.
+28|Đổi kỳ tuyển sinh khi có đơn ở nhiều kỳ.|K1 và K2 mỗi kỳ có đơn khác nhau.|Danh sách đúng kỳ; không trộn lịch sử môn hoặc điểm.
+28|Tải lại trạng thái nhiều lần.|GET lặp cho cùng đơn.|Không sinh đơn/điểm/log ghi mới; dữ liệu nghiệp vụ không thay đổi.
+29|Đăng nhập sai CAPTCHA.|Đúng tên/mật khẩu nhưng CAPTCHA sai.|Không đăng nhập; báo mã xác nhận không hợp lệ.
+29|Dùng CAPTCHA hết hạn hoặc đã dùng.|Token hết thời hạn; gửi lại token đã tiêu thụ.|Không chấp nhận; cần tải mã xác nhận mới.
+29|Đăng nhập tài khoản hoặc vai trò bị khóa.|users.active=0; lần khác roles.active=0.|Không lập phiên có quyền truy cập.
+29|Tài khoản có không hoặc nhiều vai trò hoạt động.|Không có role; hoặc đồng thời hai role active.|Không đăng nhập hợp lệ theo chính sách một actor hiện tại.
+29|Bỏ trống tên hoặc mật khẩu.|username rỗng; password rỗng.|Thông báo nhập đủ thông tin; không gọi thao tác xác thực thành công.
+29|Thiếu CSRF hoặc thử chuỗi SQL ở tên đăng nhập.|Token sai; username chứa dấu nháy và chuỗi OR.|Yêu cầu sai token bị chặn; chuỗi nhập không vượt qua xác thực hoặc gây lộ SQL.
+29|Sau import CSDL thiếu các view ánh xạ.|Có taikhoan nhưng chưa users/user_roles; chỉ làm trên DB sao chép.|Đăng nhập báo không thể thực hiện; sau configure_vietnamese_schema.php --apply, kiểm tra lại bằng tài khoản hợp lệ; không đổi mật khẩu để chữa lỗi schema.
+29|Đăng nhập từng vai trò rồi mở URL ngoài quyền.|candidate, teacher_thcs, teacher_thpt, so_gdtd, council_chair, paper_officer, score_officer, appeal_officer.|Đi đúng trang theo vai trò; URL trái quyền bị chặn ở server, không chỉ ẩn menu.
+30|Mật khẩu xác nhận không khớp.|Mật khẩu mới Abcd123!; xác nhận Abcd124!.|Báo không khớp; mật khẩu cũ vẫn dùng được.
+30|Kiểm tra chính sách mật khẩu mới.|Chuỗi 7/8 ký tự; thiếu chữ hoa, chữ thường, số hoặc ký tự đặc biệt.|Chỉ đạt khi ít nhất 8 ký tự và đủ các nhóm ký tự theo source.
+30|Mật khẩu mới giống mật khẩu hiện tại.|Nhập đúng mật khẩu hiện tại ở cả ba ô.|Từ chối; yêu cầu mật khẩu mới khác mật khẩu cũ.
+30|Bỏ trống một trong ba trường.|Mật khẩu hiện tại/mới/xác nhận bị thiếu.|Không cập nhật; yêu cầu nhập đủ thông tin.
+30|Đổi mật khẩu bằng phiên không hợp lệ hoặc CSRF sai.|Chưa đăng nhập; hoặc phiên hợp lệ nhưng token sai.|Không cập nhật mật khẩu.
+30|Đăng nhập lại sau đổi mật khẩu thành công.|Thử mật khẩu cũ rồi mật khẩu mới.|Mật khẩu cũ bị từ chối; mật khẩu mới đăng nhập được; CSDL lưu hash, không lưu plaintext.
+31|Ngày sinh không có thực.|2026-02-30 hoặc chuỗi sai định dạng.|Báo ngày sinh không hợp lệ; không tự chuẩn hóa thành ngày khác.
+31|Thiếu ngày sinh/giới tính/trường THCS.|Bỏ lần lượt từng trường; giới tính ngoài Nam/Nữ.|Form thêm hồ sơ từ chối dữ liệu chưa đầy đủ.
+31|Thêm trùng số định danh.|national_id đã thuộc một hồ sơ khác.|Không tạo thêm hồ sơ/tài khoản trùng.
+31|Chọn trường ngoài phạm vi giáo viên.|teacher_thcs A; school_id B.|Bị chặn; không tạo học sinh cho trường khác.
+31|Nhập CSV sai tiêu đề hoặc không phải UTF-8.|Bỏ cột bắt buộc; mã hóa lỗi.|Báo lỗi tệp/dòng; không tạo tài khoản hàng loạt từ dữ liệu sai.
+31|Nhập CSV có một dòng lỗi trong lô.|Một hồ sơ hợp lệ và một CCCD trùng.|Kiểm tra báo lỗi trước ghi và tính nhất quán của lô; không chấp nhận bản ghi dở dang trái quy trình import.
+31|Kiểm tra hồ sơ và tài khoản sau thêm thành công.|Thí sinh giả lập TP.HCM; national_id chưa dùng.|Có liên kết hồ sơ–tài khoản–vai trò candidate đúng; chỉ truy cập được hồ sơ chính chủ.
+32|Sửa CCCD thành số đã thuộc người khác.|Hồ sơ A đổi national_id sang giá trị B.|Từ chối; dữ liệu A và B không đổi.
+32|Sửa sang ngày không có thực/email sai.|2026-02-30; abc@.|Báo lỗi; không lưu thay đổi.
+32|Giáo viên sửa ID học sinh ngoài trường.|teacher_thcs A; candidate_id trường B.|Từ chối cả truy cập form lẫn POST trực tiếp.
+32|Sửa hồ sơ không tồn tại.|ID không có trong fixture.|Báo không tìm thấy; không sinh hồ sơ mới.
+32|Gửi cập nhật thiếu CSRF.|Dữ liệu hợp lệ nhưng token rỗng/sai.|Không ghi dữ liệu.
+32|Hủy thay đổi hoặc lưu dữ liệu không đổi.|Sửa rồi Hủy; lần khác gửi đúng thông tin hiện có.|Hủy không ghi; lưu không đổi không làm mất liên kết tài khoản/trường.
+33|Xóa hồ sơ có nguyện vọng, bài thi hoặc kết quả.|Có ít nhất một bản ghi phụ thuộc.|Từ chối ngừng hoạt động vì dữ liệu liên quan; không xóa dây chuyền.
+33|Ngừng hoạt động hồ sơ không có phụ thuộc.|status=active; có tài khoản liên kết; chưa phát sinh nghiệp vụ.|Hồ sơ chuyển inactive; kiểm tra xử lý xóa tài khoản liên kết theo source và việc không đăng nhập lại được.
+33|Gửi xóa lặp với hồ sơ inactive.|Hồ sơ đã ngừng hoạt động.|Báo đã không hoạt động; không phát sinh lỗi xóa nhầm.
+33|Gửi ID không tồn tại.|ID ngoài danh sách fixture.|Báo không tìm thấy, không thay đổi hồ sơ khác.
+33|Xóa hồ sơ ngoài trường phụ trách.|Giáo viên A; hồ sơ trường B.|Từ chối quyền/phạm vi.
+33|Gửi POST xóa với CSRF không hợp lệ.|Hồ sơ đủ điều kiện xóa nhưng token sai.|Không ngừng hoạt động và không xóa tài khoản.
+34|Xem/tải danh sách của trường THPT khác.|teacher_thpt trường A; school_id B.|Chỉ dữ liệu trường A hoặc bị chặn; không xuất danh sách B.
+34|Lọc theo trạng thái nhập học.|confirmed, pending trong kỳ đã công bố.|Danh sách và tệp tải về cùng bộ lọc; số lượng khớp.
+34|Kỳ đã công bố nhưng trường không có người trúng tuyển.|Danh sách admitted rỗng.|Hiển thị rỗng rõ ràng; không sinh dữ liệu minh họa như kết quả thật.
+34|Kiểm tra tệp xuất tiếng Việt và SBD có số 0 đầu.|Tên có dấu; SBD/phách dạng chuỗi có số 0.|Giữ nguyên tên và mã; không mất số 0 hoặc trộn dữ liệu giữa các cột.
+34|Chuyển kỳ tuyển sinh trước khi tải.|K1/K2 có kết quả khác nhau.|Tệp thuộc đúng kỳ đang lọc, không lấy kỳ mới nhất mặc định trái lựa chọn.
+34|Dùng tài khoản thí sinh gọi URL tải danh sách.|candidate gửi request export của chức năng giáo viên.|Không tải được danh sách cá nhân hàng loạt ngoài quyền.
+35|Tra cứu khi chỉ tiêu còn bản nháp.|Có admission_quotas nhưng chưa đủ trạng thái công bố.|Không hiển thị chỉ tiêu nháp như số liệu chính thức.
+35|Lọc tên có dấu, mã trường, khu vực không tồn tại.|Tên kiểm thử TP.HCM; từ khóa KHONGCO.|Lọc đúng; trường hợp không khớp hiển thị trạng thái rỗng.
+35|Chuyển kỳ tuyển sinh.|K1/K2 có chỉ tiêu khác nhau.|Chỉ tiêu khớp kỳ chọn, không lẫn số liệu các kỳ.
+35|Xem khi chưa có dữ liệu TP.HCM công bố.|Không có kỳ/chỉ tiêu phù hợp.|Hiển thị chưa có dữ liệu; không lấy số liệu Cần Thơ rồi đổi nhãn.
+35|Nhập ký tự đặc biệt vào bộ lọc.|Dấu nháy, ký tự HTML và chuỗi tìm kiếm dài.|Không làm thay đổi câu truy vấn hoặc chạy HTML/script; trả kết quả/lỗi đầu vào phù hợp.
+35|Tải lại trang xem chỉ tiêu nhiều lần.|GET lặp, thay đổi bộ lọc.|Không cập nhật chỉ tiêu hoặc trạng thái công bố.
+36|Chọn loại thống kê không được hỗ trợ.|type=unknown hoặc giá trị giả mạo.|Từ chối loại không hợp lệ; không chạy truy vấn tùy ý.
+36|Xem thống kê kết quả trước khi công bố.|Có lượt xét nhưng chưa published.|Không công khai thống kê kết quả chưa công bố ngoài chính sách nguồn dữ liệu.
+36|Đối chiếu số tổng và bộ lọc trên fixture nhỏ.|3 hồ sơ, 2 admitted, 1 confirmed theo dữ liệu test đã thiết lập.|Số liệu đúng theo định nghĩa từng chỉ số; không nhân bản khi JOIN nhiều nguyện vọng.
+36|Thống kê với kỳ không có dữ liệu.|Kỳ hợp lệ nhưng chưa có hồ sơ/kết quả.|Trạng thái rỗng hoặc số 0 đúng nghĩa; không lỗi chia cho 0.
+36|Kiểm tra phạm vi giáo viên trên trang báo cáo riêng.|Giáo viên trường A, gửi tham số trường B.|Không thấy dữ liệu ngoài trường; không mặc định có quyền trang thống kê Sở.
+36|Xử lý lỗi truy vấn có kiểm soát.|Giả lập lỗi kết nối trong môi trường cô lập.|Thông báo thân thiện; không xuất mật khẩu, stack trace hoặc SQL nội bộ cho người dùng.
+37|Phân bố vào điểm thuộc kỳ khác.|period_id K1; site_id K2.|Từ chối; không lưu phân bố sai kỳ.
+37|Phân bố hồ sơ không hoạt động/không đủ điều kiện.|status=inactive hoặc eligible=0.|Không đưa hồ sơ không hợp lệ vào danh sách phân bổ.
+37|Chạy tự động hai lần với cùng dữ liệu.|Đã phân bố toàn bộ trước lần chạy thứ hai.|Không nhân đôi thí sinh/phân bố; sức chứa vẫn chính xác.
+37|Chuyển thí sinh sang điểm đã đầy.|Điểm B đủ capacity; thí sinh đang ở A.|Từ chối chuyển; thí sinh vẫn ở A, bộ đếm không sai lệch.
+37|Nhập điểm thi bằng XLSX/CSV đúng mẫu.|Mã điểm thi, Tên điểm thi, Địa chỉ, Sức chứa; hai điểm giả lập TP.HCM.|Tạo đúng kỳ đang chọn; không yêu cầu địa chỉ thật ngoài dữ liệu được người dùng cung cấp.
+37|Nhập mã điểm trùng trong tệp hoặc với CSDL.|Hai dòng DT01; hoặc DT01 đã có.|Báo dòng lỗi; không lưu dòng đầu rồi thất bại dòng sau.
+37|Nhập sức chứa không phải số nguyên dương.|0; −1; 1,5; abc.|Từ chối toàn bộ lô; không tạo điểm có sức chứa sai.
+37|Nhập tệp thiếu/trùng tiêu đề hoặc rỗng.|Thiếu Sức chứa; hai cột Mã điểm thi; chỉ có header.|Báo cấu trúc hoặc không có dữ liệu; không tạo điểm thi.
+37|Nhập tệp vượt giới hạn.|1001 dòng; tệp >2 MB; tệp .xls hoặc .exe.|Từ chối theo giới hạn; chỉ nhận .xlsx/.csv, tối đa 1000 dòng, 2 MB.
+37|Nhập tệp CSV theo thiết lập vùng Excel.|UTF-8 BOM; dấu phân cách phẩy, chấm phẩy, tab.|Đọc đúng tiêu đề/dữ liệu; mã dạng 001 được giữ nguyên.
+37|Tạo điểm thi khi kỳ đóng hoặc đã phát hành phiếu.|status=closed; hoặc released_at có giá trị ở kỳ cấu hình.|Từ chối thêm; không mở lại cấu hình tổ chức thi đã khóa.
+38|Xếp thí sinh vào phòng của điểm thi khác.|Thí sinh đã phân điểm A; room_id thuộc B.|Từ chối; không chuyển điểm thi ngầm qua chức năng xếp phòng.
+38|Xếp phòng đủ đúng sức chứa rồi thêm một người.|Phòng capacity=24, lần đầu 24 người, lần sau thêm người 25.|Lần đầu hợp lệ; lần sau bị chặn, không vượt sức chứa.
+38|Xếp phòng thành công rồi kiểm tra SBD tự động.|Hai thí sinh hợp lệ có nguyện vọng và phân điểm, chưa có SBD.|Tự cấp SBD riêng theo kỳ ngay trong luồng xếp phòng; không cần nhập tiền tố thủ công.
+38|Xếp lại phòng hoặc cấp bổ sung nhiều lần.|Thí sinh A đã có SBD; thêm thí sinh B rồi cấp lại.|Giữ SBD A; chỉ cấp số mới cho B; không tạo trùng SBD trong kỳ.
+38|Kỳ đã có tiền tố SBD cũ.|number_prefix=OLD26; thêm thí sinh mới đủ điều kiện.|Giữ tiền tố đã cấu hình; không đổi SBD cũ hoặc tự thay tiền tố.
+38|Xếp điểm và phòng toàn kỳ tự động.|Đủ sức chứa điểm/phòng cho thí sinh hợp lệ.|Lưu phân điểm/phòng và cấp SBD tự động; không bỏ bước cấp SBD ở luồng toàn kỳ.
+38|Nhập phòng thi từ XLSX/CSV đúng mẫu.|Mã phòng, Tên phòng, Sức chứa; P01/P02 mỗi phòng 24; điểm capacity=48.|Tạo hai phòng tại đúng điểm do hội đồng phụ trách; tổng sức chứa bằng 48 được chấp nhận.
+38|Nhập phòng làm vượt tổng sức chứa điểm.|Điểm capacity=48; tệp tạo phòng 24 và 25.|Từ chối toàn bộ lô; không giữ lại phòng 24 của dòng đầu.
+38|Nhập mã phòng trùng và thiếu tên.|Mã P01 lặp trong tệp/đã có; tên phòng rỗng.|Báo dòng lỗi; không tạo phòng sai hoặc ghi đè phòng cũ.
+38|Chủ tịch hội đồng nhập phòng cho điểm ngoài phạm vi.|Chair A thay site_id thành điểm B trong POST.|Bị chặn ở server; phòng không được tạo ở điểm B.
+38|Xếp phòng/cấp SBD khi kỳ đóng hoặc đã phát hành phiếu.|Kỳ closed; hoặc released_at khác NULL.|Không đổi phân phòng/SBD; dữ liệu đã khóa giữ nguyên.
+38|Kiểm tra lỗi giữa xếp phòng và cấp SBD.|Giả lập lỗi ghi SBD trong bản sao kiểm thử.|Giao dịch hoàn tác cả xếp phòng và cấp số; không để thí sinh ở trạng thái lưu một nửa.
