@@ -51,9 +51,60 @@ function council_list(PDO $pdo, int $periodId, ?string $type = null): array
     return $q->fetchAll();
 }
 
-function council_staff(PDO $pdo): array
+function council_normalize_subject_text(string $text): string
 {
-    return $pdo->query('SELECT id,full_name,workplace,staff_role,active FROM staff ORDER BY active DESC,full_name,id')->fetchAll();
+    $text = mb_strtolower(trim($text), 'UTF-8');
+    $text = council_ascii($text);
+    return preg_replace('/[^a-z0-9]+/', ' ', strtolower($text)) ?? '';
+}
+
+/** Infer staff subject scope from the existing staff_role text until a dedicated subject column is available. */
+function council_staff_subject_ids(PDO $pdo, int $periodId, int $staffId): array
+{
+    if ($periodId < 1 || $staffId < 1) return [];
+    $q = $pdo->prepare('SELECT id,subject_code,name FROM exam_subjects WHERE admission_period_id=:period ORDER BY id');
+    $q->execute(['period' => $periodId]);
+    $subjects = $q->fetchAll();
+    $staff = $pdo->prepare('SELECT staff_role FROM staff WHERE id=:id');
+    $staff->execute(['id' => $staffId]);
+    $role = council_normalize_subject_text((string)$staff->fetchColumn());
+    if ($role === '') return [];
+
+    $aliases = [
+        'ngữ văn' => ['ngu van', 'van'],
+        'toán' => ['toan'],
+        'ngoại ngữ' => ['ngoai ngu', 'tieng anh', 'anh', 'english'],
+    ];
+    $ids = [];
+    foreach ($subjects as $subject) {
+        $normalizedName = council_normalize_subject_text((string)$subject['name']);
+        $normalizedCode = council_normalize_subject_text((string)$subject['subject_code']);
+        $terms = [$normalizedName, $normalizedCode];
+        foreach ($aliases as $subjectName => $subjectAliases) {
+            $normalizedAliasName = council_normalize_subject_text($subjectName);
+            if (str_contains($normalizedName, $normalizedAliasName)) {
+                $terms = array_merge($terms, $subjectAliases);
+            }
+        }
+        foreach ($terms as $term) {
+            $term = trim((string)$term);
+            if ($term !== '' && preg_match('/(^| )'.preg_quote($term,'/').'($| )/', $role)) {
+                $ids[] = (int)$subject['id'];
+                break;
+            }
+        }
+    }
+    return array_values(array_unique($ids));
+}
+
+function council_staff(PDO $pdo, int $periodId = 0): array
+{
+    $staff = $pdo->query('SELECT id,full_name,workplace,staff_role,active FROM staff ORDER BY active DESC,full_name,id')->fetchAll();
+    foreach ($staff as &$row) {
+        $row['subject_ids'] = council_staff_subject_ids($pdo, $periodId, (int)$row['id']);
+    }
+    unset($row);
+    return $staff;
 }
 
 function council_subjects(PDO $pdo, int $periodId): array
@@ -70,7 +121,7 @@ function council_sites(PDO $pdo, int $periodId): array
     return $q->fetchAll();
 }
 
-function council_validate_members(PDO $pdo, array $members, string $type, int $periodId = 0): array
+function council_validate_members(PDO $pdo, array $members, string $type, int $periodId = 0, array $subjectIds = []): array
 {
     if (!$members) {
         if($type==='grading')throw new InvalidArgumentException('Hội đồng chấm thi phải có ít nhất một Cán bộ nhập phách và một Cán bộ nhập điểm.');
@@ -101,6 +152,22 @@ function council_validate_members(PDO $pdo, array $members, string $type, int $p
         $roles=array_column($normalized,'role_name');
         if(!in_array('paper_officer',$roles,true) || !in_array('score_officer',$roles,true)){
             throw new InvalidArgumentException('Hội đồng chấm thi phải có ít nhất một Cán bộ nhập phách và một Cán bộ nhập điểm.');
+        }
+    }
+    if ($type === 'question') {
+        if (count($subjectIds) !== 1) {
+            throw new InvalidArgumentException('Hội đồng ra đề phải gắn đúng một môn thi.');
+        }
+        $questionSubjectId = (int)$subjectIds[0];
+        foreach ($normalized as $member) {
+            $staffId = (int)$member['staff_id'];
+            $matchedSubjectIds = council_staff_subject_ids($pdo, $periodId, $staffId);
+            if (!in_array($questionSubjectId, $matchedSubjectIds, true)) {
+                $q = $pdo->prepare('SELECT full_name,staff_role FROM staff WHERE id=?');
+                $q->execute([$staffId]);
+                $staff = $q->fetch();
+                throw new InvalidArgumentException('Cán bộ '.$staff['full_name'].' không dạy môn thi đang chọn (vai trò hiện tại: '.$staff['staff_role'].').');
+            }
         }
     }
     $placeholders=implode(',',array_fill(0,count($ids),'?'));
@@ -277,7 +344,7 @@ function council_create(PDO $pdo, array $data): int
     $name=trim((string)($data['name']??''));
     $siteId=(int)($data['exam_site_id']??0);
     $subjectIds=array_values(array_unique(array_map('intval',(array)($data['exam_subject_ids']??[]))));
-    $members=council_validate_members($pdo,(array)($data['members']??[]),$type,$periodId);
+    $members=council_validate_members($pdo,(array)($data['members']??[]),$type,$periodId,$subjectIds);
     if($periodId<1 || !in_array($type,COUNCIL_TYPES,true) || $name==='') throw new InvalidArgumentException('Thông tin hội đồng không hợp lệ.');
     if(!empty($data['start_at']) && !empty($data['end_at']) && strtotime((string)$data['end_at']) < strtotime((string)$data['start_at'])) throw new InvalidArgumentException('Thời gian kết thúc không được trước thời gian bắt đầu.');
 

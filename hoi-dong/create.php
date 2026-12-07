@@ -30,7 +30,7 @@ if(isset($_GET['template'])){
  if (($_GET['format'] ?? '') === 'csv') excel_csv_download('mau_thanh_vien_hoi_dong.csv',council_import_headers(),$templateRows);
  excel_xlsx_download('mau_thanh_vien_hoi_dong.xlsx',council_import_headers(),$templateRows);
 }
-$staff=council_staff($pdo);$sites=council_sites($pdo,$periodId);$subjects=council_subjects($pdo,$periodId);
+$staff=council_staff($pdo,$periodId);$sites=council_sites($pdo,$periodId);$subjects=council_subjects($pdo,$periodId);
 if($_SERVER['REQUEST_METHOD']==='POST'){
  require_csrf();
  $data=['council_type'=>(string)($_POST['council_type']??''),'name'=>trim((string)($_POST['name']??'')),'exam_site_id'=>(string)($_POST['exam_site_id']??''),'exam_subject_ids'=>array_values(array_filter(array_map('intval',(array)($_POST['exam_subject_ids']??[])))),'start_at'=>(string)($_POST['start_at']??''),'end_at'=>(string)($_POST['end_at']??''),'location'=>trim((string)($_POST['location']??'')),'members'=>[]];
@@ -86,7 +86,7 @@ admin_layout_start($councilTitle, 'councils', ['Hội đồng thi' => url('/hoi-
 <div id="multiple_subjects" <?=($data['council_type']==='question')?'hidden':''?>><?php foreach($subjects as $s):?><label class="form-check"><input class="form-check-input council-subject" type="checkbox" name="exam_subject_ids[]" value="<?=(int)$s['id']?>" <?=in_array((int)$s['id'],$data['exam_subject_ids'],true)?'checked':''?> <?= !in_array($data['council_type'],['grading','appeal'],true)?'disabled':'' ?>><span class="form-check-label"><?=e($s['subject_code'].' — '.$s['name'])?></span></label><?php endforeach;?></div>
 <div class="form-text" id="subject_hint">Hội đồng chấm thi và phúc khảo chọn một hoặc nhiều môn. Hội đồng ra đề chọn đúng một môn.</div>
 <?php endif;?></fieldset>
-<hr class="my-4"><h2 class="h5 fw-bold">Thành viên</h2><p class="text-muted small">Chỉ cán bộ đang hoạt động mới được chọn. Hội đồng chấm thi phải có ít nhất một Cán bộ nhập phách và một Cán bộ nhập điểm, do hai cán bộ khác nhau đảm nhiệm.</p>
+<hr class="my-4"><h2 class="h5 fw-bold">Thành viên</h2><p class="text-muted small">Chỉ cán bộ đang hoạt động mới được chọn. Hội đồng chấm thi phải có ít nhất một Cán bộ nhập phách và một Cán bộ nhập điểm, do hai cán bộ khác nhau đảm nhiệm. Với hội đồng ra đề, hãy nhập môn giảng dạy trong trường “Vai trò nghiệp vụ” của cán bộ, ví dụ: Giáo viên môn Toán, Giáo viên môn Ngữ văn.</p>
 <div class="border rounded-3 p-3 mb-3 bg-light">
 <div class="fw-semibold mb-1">Nhập nhanh thành viên từ Excel (.xlsx) hoặc CSV (.csv)</div>
 <div class="small text-muted mb-2">File gồm các cột: Họ và tên, Đơn vị công tác, Email (không bắt buộc), Vai trò, Nhiệm vụ. Thay các dòng minh họa bằng cán bộ đang có trong hệ thống. Cán bộ được nhận diện theo Email, hoặc theo Họ tên + Đơn vị công tác. Hội đồng coi thi: để trống Vai trò thì tính là Cán bộ coi thi. Tối đa 2 MB.
@@ -98,21 +98,53 @@ admin_layout_start($councilTitle, 'councils', ['Hội đồng thi' => url('/hoi-
 </form></div></div></div>
 <script>
 const initialMembers=<?=json_encode($data['members'],JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;
-const staff=<?=json_encode(array_map(fn($s)=>['id'=>(int)$s['id'],'name'=>$s['full_name'].' - '.$s['workplace'],'active'=>(int)$s['active']],$staff),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;
+const staff=<?=json_encode(array_map(fn($s)=>['id'=>(int)$s['id'],'name'=>$s['full_name'].' - '.$s['workplace'],'active'=>(int)$s['active'],'subject_ids'=>array_map('intval',$s['subject_ids'] ?? [])],$staff),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;
 const box=document.getElementById('members');const type=document.getElementById('council_type');
 function html(value){return String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const councilRoles=<?=json_encode(array_combine(COUNCIL_TYPES,array_map('council_member_roles',COUNCIL_TYPES)),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;
 function roleOptions(value=''){
  return '<option value="">-- Chọn vai trò --</option>'+Object.entries(councilRoles[type.value]||{}).map(([code,label])=>`<option value="${html(code)}" ${code===value?'selected':''}>${html(label)}</option>`).join('');
-}function addMember(row={}){const d=document.createElement('div');d.className='row g-2 align-items-end mb-2 member-row';let opts='<option value="">-- Chọn cán bộ --</option>';staff.filter(s=>s.active===1).forEach(s=>opts+=`<option value="${s.id}" ${String(row.staff_id||'')===String(s.id)?'selected':''}>${html(s.name)}</option>`);d.innerHTML=`<div class="col-md-4"><label class="form-label">Cán bộ</label><select class="form-select" name="staff_id[]" required>${opts}</select></div><div class="col-md-3 role"><label class="form-label">Vai trò</label><select class="form-select" name="role_name[]" required>${roleOptions(row.role_name||'')}</select></div><div class="col-md-4"><label class="form-label">Nhiệm vụ</label><input class="form-control" name="task_name[]" value="${html(row.task_name||'')}"></div><div class="col-md-1"><button type="button" class="btn btn-outline-danger remove">Xóa</button></div>`;d.querySelector('.remove').onclick=()=>d.remove();box.appendChild(d);}
+}function memberOptions(selectedId='',subjectId=0){
+ let opts='<option value="">-- Chọn cán bộ --</option>';
+ staff.filter(s=>{
+   if(s.active!==1)return false;
+   if(type.value==='question'){
+     if(!subjectId)return false;
+     return s.subject_ids.includes(Number(subjectId));
+   }
+   return true;
+ }).forEach(s=>opts+=`<option value="${s.id}" ${String(selectedId||'')===String(s.id)?'selected':''}>${html(s.name)}</option>`);
+ return opts;
+}
+function addMember(row={}){
+ const d=document.createElement('div');d.className='row g-2 align-items-end mb-2 member-row';
+ const subjectId=type.value==='question'?parseInt(document.getElementById('single_subject')?.value||'0',10):0;
+ d.innerHTML=`<div class="col-md-4"><label class="form-label">Cán bộ</label><select class="form-select" name="staff_id[]" required>${memberOptions(row.staff_id||'',subjectId)}</select></div><div class="col-md-3 role"><label class="form-label">Vai trò</label><select class="form-select" name="role_name[]" required>${roleOptions(row.role_name||'')}</select></div><div class="col-md-4"><label class="form-label">Nhiệm vụ</label><input class="form-control" name="task_name[]" value="${html(row.task_name||'')}"></div><div class="col-md-1"><button type="button" class="btn btn-outline-danger remove">Xóa</button></div>`;
+ d.querySelector('.remove').onclick=()=>d.remove();box.appendChild(d);
+}
 function sync(){
 const single=type.value==='question';
-document.getElementById('create_council').disabled=type.value!=='invigilation' && !document.querySelector('.council-subject');
 const select=document.getElementById('single_subject');
+const subjectId=single?parseInt(select?.value||'0',10):0;
+document.querySelectorAll('.member-row').forEach(row=>{
+ const memberSelect=row.querySelector('[name="staff_id[]"]');
+ if(memberSelect){
+   const selected=memberSelect.value;
+   memberSelect.innerHTML=memberOptions(selected,subjectId);
+ }
+});
 const multiple=document.getElementById('multiple_subjects');
 if(select){
  if(single && select.disabled){const checked=document.querySelector('.council-subject:checked');if(checked)select.value=checked.value;}
  select.disabled=!single;select.required=single;select.hidden=!single;
+ select.onchange=sync;
+}
+if(type.value==='question'){
+ document.getElementById('create_council').disabled=!select || !select.value;
+}else if(type.value==='grading'||type.value==='appeal'){
+ document.getElementById('create_council').disabled=!document.querySelector('.council-subject:checked');
+}else{
+ document.getElementById('create_council').disabled=false;
 }
 if(multiple)multiple.hidden=single;
 document.querySelectorAll('.council-subject').forEach(input=>{
